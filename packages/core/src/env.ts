@@ -8,7 +8,7 @@ export const env = {
   adminUrl: process.env.NEXT_PUBLIC_ADMIN_URL ?? 'https://admin.northem.group',
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://northem.group',
   // Productions casting runs as its own app (the CastingCall repo).
-  castingUrl: (process.env.NEXT_PUBLIC_CASTING_URL ?? 'https://casting.northem.group').replace(/\/$/, ''),
+  castingUrl: (process.env.NEXT_PUBLIC_CASTING_URL ?? 'https://casting.prod.northem.group').replace(/\/$/, ''),
 };
 
 /** True when Supabase is configured. Without it the public sites show demo content. */
