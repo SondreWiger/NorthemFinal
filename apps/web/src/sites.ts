@@ -20,11 +20,11 @@ const base: FieldSpec[] = [
 export const SITE_CONFIG: Record<SiteKey, SiteConfig> = {
   landing: {
     key: 'landing', name: 'Northem', short: 'Northem', division: null,
-    description: 'Northem makes films, tools, impossible shots and social. Perfect imperfections.',
+    description: 'Northem is a small group from Oslo making films, software, difficult shoots and social series.',
     nav: [{ href: '/work', label: 'Work' }, { href: '/people', label: 'People' }, { href: '/podcast', label: 'Podcast' }, { href: '/join', label: 'Join' }, { href: '/contact', label: 'Contact' }],
     workVariant: 'posters',
     form: {
-      form: 'contact', title: 'Say hello', intro: 'Questions, ideas, a wild plan. One inbox, read by humans.', submit: 'Send message', success: 'Message sent',
+      form: 'contact', title: 'Say hello', intro: 'Questions, ideas or a plan. A person reads every message.', submit: 'Send message', success: 'Message sent',
       fields: [...base, { name: 'subject', label: 'What is it about', type: 'select', options: ['A film or video', 'Software or a website', 'An extreme shoot', 'Social media', 'Working with us', 'Press', 'Something else'], wide: true },
         { name: 'message', label: 'Message', type: 'textarea', required: true }],
     },
@@ -44,7 +44,7 @@ export const SITE_CONFIG: Record<SiteKey, SiteConfig> = {
   },
   specprod: {
     key: 'specprod', name: 'Specprod', short: 'Specprod', division: 'specprod',
-    description: 'Specialist crews for storms, volcanoes, glaciers, altitude and minus thirty.',
+    description: 'Specialist crews for shoots in storms, cold, heights and other places cameras are not built for.',
     nav: [{ href: '/work', label: 'Field work' }, { href: '/people', label: 'Crew' }, { href: '/join', label: 'Join a crew' }, { href: '/contact', label: 'Book a shoot' }],
     workVariant: 'frames',
     form: {
@@ -72,11 +72,11 @@ export const SITE_CONFIG: Record<SiteKey, SiteConfig> = {
   },
   so: {
     key: 'so', name: 'SoNorthem', short: 'SoNorthem', division: 'sonorthem',
-    description: 'Social-first series, formats and channels that people actually follow.',
-    nav: [{ href: '/work', label: 'Work' }, { href: '/people', label: 'Creators' }, { href: '/join', label: 'Join' }, { href: '/contact', label: 'Let\'s grow' }],
+    description: 'Series and channels made for social, planned like television and cut for the phone.',
+    nav: [{ href: '/work', label: 'Work' }, { href: '/people', label: 'Creators' }, { href: '/join', label: 'Join' }, { href: '/contact', label: 'Start a series' }],
     workVariant: 'posters',
     form: {
-      form: 'client', title: 'Let\'s grow', intro: 'Brand, creator or a wild format idea. Tell us where you are and where you want to be.', submit: 'Send it', success: 'Sent!',
+      form: 'client', title: 'Start a series', intro: 'Brand, creator or a format idea. Tell us where you are now and what you want to make.', submit: 'Send it', success: 'Message sent',
       fields: [...base, { name: 'handle', label: 'Your handle or brand' },
         { name: 'platforms', label: 'Platforms', type: 'chips', options: ['TikTok', 'Instagram', 'YouTube', 'Shorts', 'Snapchat', 'LinkedIn'], wide: true },
         { name: 'goal', label: 'Goal', type: 'select', options: ['Grow an audience', 'Launch something', 'A series / format', 'Content production', 'Strategy'], wide: true },

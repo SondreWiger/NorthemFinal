@@ -3,7 +3,7 @@
 :root {
   --bg: #0f0f10; --panel: #161618; --panel-2: #1d1d20; --fg: #ececee; --muted: #9a9aa3; --faint: #6b6b74; --line: #26262a; --line-2: #33333a;
   --accent: #ff5a1f; --accent-fg: #0f0f10; --ok: #3ccf91; --warn: #f5b942; --bad: #ff5d5d; --info: #6aa8ff;
-  --radius: 8px; --font: var(--f-inter, 'Inter'), system-ui, sans-serif; --font-display: var(--f-space, 'Space Grotesk'), system-ui, sans-serif; --mono: var(--f-jet, 'JetBrains Mono'), ui-monospace, monospace;
+  --radius: 8px; --font: var(--f-sans, 'Inter'), system-ui, sans-serif; --font-display: var(--f-space, 'Space Grotesk'), system-ui, sans-serif; --mono: var(--f-jet, 'JetBrains Mono'), ui-monospace, monospace;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {

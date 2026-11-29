@@ -384,3 +384,30 @@ button { font: inherit; color: inherit; }
 .nm-pcard-art { position: relative; display: block; }
 .nm-chip { position: relative; overflow: hidden; }
 .nm-chip:hover { border-color: var(--accent); }
+
+/* ---- Calm pass (Nov 2026): fewer tricks, more type. See DESIGN.md. ------
+   Labels in the body face and sentence case, no tilt, glow or shimmer, and
+   cards that only change their title colour on hover. */
+.nm-kicker, .nm-pcard-meta small, .nm-field label, .nm-facts dt, .nm-stats span, .nm-credit-group h3,
+.nm-diary time, .nm-person-stats span, .nm-jump, .nm-film-year h3, .nm-daylight figcaption {
+  font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 14px;
+}
+.nm-field label { color: var(--fg); font-weight: 500; }
+.nm-btn { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
+.nm-btn:hover { transform: none; }
+.nm-btn-primary::before { display: none; }
+.nm-pcard:hover .nm-poster, .nm-pcard.fx-tilting .nm-poster { transform: none; box-shadow: none; }
+.nm-pcard .nm-poster::after { display: none; }
+.nm-pcard-meta strong { font-family: var(--font-body); font-weight: 500; }
+.nm-pcard:hover .nm-pcard-meta strong { color: var(--accent); }
+.nm-block > h2, .nm-project-head h1, .nm-person-hero h1 { text-transform: none; letter-spacing: -.01em; }
+.nm-block > h2::after { display: none; }
+.nm-pod-no { background: none; color: var(--muted); padding: 0; font-family: var(--font-body); font-size: 14px; }
+.nm-pod { background: none; }
+.nm-stats strong { color: var(--fg); }
+.fx-lit { background-image: none; }
+
+/* Poster without an image: a plain typographic plate. */
+.nm-poster-plate { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; background: var(--surface); border: 1px solid var(--line); }
+.nm-poster-plate .nm-poster-title { font-family: var(--font-display); font-weight: 500; font-size: clamp(20px, 2.4vw, 30px); line-height: 1.05; text-transform: none; letter-spacing: -.01em; color: var(--fg); overflow-wrap: anywhere; }
+.nm-poster-plate .nm-poster-year { font-family: var(--font-body); font-size: 13px; color: var(--muted); opacity: 1; }

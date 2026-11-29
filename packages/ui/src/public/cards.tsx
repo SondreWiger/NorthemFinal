@@ -1,7 +1,6 @@
 import type { Division, Opening, Project, SiteKey } from '@northem/core/types';
 import { KIND_LABEL, STATUS_LABEL } from '@northem/core/format';
 import { Poster } from '../poster';
-import { FocusMarks } from '../micro';
 import { projectHref } from './links';
 
 export function ProjectGrid({ projects, divisions, site, variant = 'posters' }: { projects: Project[]; divisions: Division[]; site: SiteKey; variant?: 'posters' | 'list' | 'frames' }) {
@@ -13,7 +12,6 @@ export function ProjectGrid({ projects, divisions, site, variant = 'posters' }: 
           <a href={projectHref(p, divisions, site)} className="nm-pcard">
             <span className="nm-pcard-art">
               <Poster title={p.title} seed={p.id} kind={p.kind} src={p.poster_url} year={p.year} hint={`${p.locations.join(' ')} ${p.theme_overrides?.texture ?? ''}`} />
-              <FocusMarks />
             </span>
             <span className="nm-pcard-meta">
               <strong>{p.title}</strong>

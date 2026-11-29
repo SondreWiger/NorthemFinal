@@ -1,107 +1,85 @@
 import { getDivisions, listOpenings, listPeople, listProjects } from '@northem/core/queries';
-import { Daylight, Grain, Slate, Sprockets } from '@northem/ui/micro';
-import { Avatar, ClapSlate, OpeningList, ProjectGrid, Timecode } from '@northem/ui/public';
+import { OpeningList, ProjectGrid } from '@northem/ui/public';
 import { SiteForm } from '@northem/ui/forms';
 import { submitForm } from '@/actions';
 import { SITE_CONFIG } from '@/sites';
 
 export const revalidate = 60;
 
-const DAY = [
-  ['04:10', 'Call time', 'Coffee in the van. Nobody talks yet.'],
-  ['05:30', 'First light (almost)', 'We roll on the walk in. The best stuff happens before people remember the camera.'],
-  ['09:00', 'Interview', 'One light, one chair, no list of questions.'],
-  ['12:40', 'Lunch with the subject', 'Camera off. This is where we learn what the film is about.'],
-  ['15:10', 'Light is gone', 'Hands, windows, kettles. Close-ups by lamp light.'],
-  ['22:00', 'Dailies', 'We watch everything. Keep the mistakes. Plan tomorrow.'],
+const BELIEFS = [
+  ['No narrator', 'If someone has to explain the person on screen, we filmed them wrong. We let people speak for themselves.'],
+  ['Stay longer', 'The useful part usually starts after everyone thinks we are done, so we plan the days with room for it.'],
+  ['Keep the mistakes', 'A shaky frame of something true is worth more to us than a clean frame of something staged.'],
 ];
 
-const BELIEFS = [
-  ['No narrator', 'If someone has to explain the person, we filmed them wrong.'],
-  ['Stay longer', 'The good part starts after everyone thinks we are done.'],
-  ['Keep the mistakes', 'A shaky frame of a true moment beats a perfect lie.'],
+const DAY = [
+  ['Before sunrise', 'Call time. Coffee in the van, kit checks, nobody says much.'],
+  ['First light', 'We start rolling on the walk in, before people remember the camera is there.'],
+  ['Midday', 'One interview, one light, one chair. Then lunch with the camera off.'],
+  ['Afternoon', 'Hands, windows, small things. In winter the light is gone by three.'],
+  ['Evening', 'We watch everything we shot and plan the next day around what we found.'],
 ];
 
 export default async function ProdHome() {
   const [divisions, projects, people, openings] = await Promise.all([getDivisions(), listProjects('productions', 9), listPeople(), listOpenings('productions')]);
   const c = SITE_CONFIG.prod;
-  const now = projects.find((p) => ['production', 'pre_production', 'post_production'].includes(p.status));
+  const lead = projects.find((p) => p.cover_url);
   return (
     <>
-      <section className="p-hero">
-        <Sprockets count={60} className="p-sprockets" />
-        <Grain opacity={0.16} />
-        <div className="p-viewfinder" aria-hidden><i /><i /><i /><i /><span className="p-vf-read">ISO 800 · 1/50 · f/2.8 · 3200K</span><span className="p-vf-bat">▮▮▮▯</span></div>
-        <div className="nm-wrap p-hero-inner">
-          <p className="nm-kicker p-reel"><span className="p-rec" /> REC <Timecode className="p-tc" /> · Reel 01 · Northem Productions</p>
-          <h1>The parts of people <em>nobody films.</em></h1>
-          <p className="p-lede">Documentaries, films and commercials about bakers at four in the morning, fishermen selling their boats, and towns with forty people left. Real people, no narrator, mistakes included.</p>
-          <div className="p-cta">
-            <a className="nm-btn nm-btn-primary" href="/contact">Pitch us a story</a>
-            <a className="nm-btn" href="/work">Watch the films</a>
-          </div>
-          <aside className="p-note" aria-label="A note from set">
-            <span>note from set —</span> &ldquo;the light was gone by 15:10. we filmed her hands instead. best shot of the week.&rdquo;
-          </aside>
-        </div>
-        <Sprockets count={60} className="p-sprockets" />
+      <section className="p-hero nm-wrap">
+        <h1>The parts of people nobody films.</h1>
+        <p className="p-lede">Documentaries, short films and commercials about people at four in the morning, fishermen selling their boats and towns with forty people left. Small crews, real people, no narrator.</p>
+        <p className="p-cta">
+          <a className="nm-btn nm-btn-primary" href="/contact">Pitch us a story</a>
+          <a className="p-link" href="/work">Watch the films</a>
+        </p>
       </section>
 
-      {now ? (
-        <a className="p-now nm-wrap" href={`/p/${now.slug}`}>
-          <ClapSlate className="p-now-slate"><Slate /></ClapSlate>
-          <span className="nm-kicker">Now on the slate</span>
-          <strong>{now.title}</strong>
-          <span>{now.logline}</span>
+      {lead ? (
+        <a className="p-still" href={`/p/${lead.slug}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={lead.cover_url!} alt="" />
+          <span className="nm-wrap"><strong>{lead.title}</strong>{lead.year ? `, ${lead.year}` : ''}</span>
         </a>
       ) : null}
 
-      <section className="nm-wrap p-section">
-        <h2 className="p-h2">The films</h2>
+      <section className="nm-wrap p-section" aria-labelledby="films">
+        <div className="p-head"><h2 id="films" className="p-h2">Films</h2><a href="/work" className="p-link">All films</a></div>
         <ProjectGrid projects={projects} divisions={divisions} site="prod" />
       </section>
 
-      <section className="nm-wrap p-section">
-        <h2 className="p-h2">A day on set</h2>
-        <ol className="p-day">
-          {DAY.map(([t, h, d]) => <li key={t}><time>{t}</time><strong>{h}</strong><p>{d}</p></li>)}
-        </ol>
+      <section className="nm-wrap p-section p-beliefs" aria-labelledby="how">
+        <h2 id="how" className="p-h2">How we work</h2>
+        <dl>
+          {BELIEFS.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}
+        </dl>
       </section>
 
-      <section className="nm-wrap p-section p-light">
-        <div>
-          <h2 className="p-h2">We chase the light</h2>
-          <p className="p-lede">In December Oslo gets about six hours of daylight. In June it barely gets dark. Every shoot is planned around this line, and the films look the way they do because of it.</p>
-        </div>
-        <Daylight className="p-daylight" />
+      <section className="nm-wrap p-section p-day" aria-labelledby="day">
+        <h2 id="day" className="p-h2">A shoot day</h2>
+        <dl>
+          {DAY.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}
+        </dl>
       </section>
 
-      <section className="nm-wrap p-section p-beliefs">
-        {BELIEFS.map(([t, d], i) => (
-          <div key={t}><span className="p-num">{String(i + 1).padStart(2, '0')}</span><h3>{t}</h3><p>{d}</p></div>
-        ))}
-      </section>
+      {people.length ? (
+        <section className="nm-wrap p-section" aria-labelledby="crew">
+          <div className="p-head"><h2 id="crew" className="p-h2">Cast and crew</h2><a href="/people" className="p-link">Everyone</a></div>
+          <ul className="credit-list">
+            {people.slice(0, 15).map((p) => <li key={p.id}><a href={`/people/${p.slug}`}>{p.name}</a>{p.known_for ? <span>{p.known_for}</span> : null}</li>)}
+          </ul>
+        </section>
+      ) : null}
 
-      <section className="nm-wrap p-section">
-        <h2 className="p-h2">Faces <a href="/people">everyone →</a></h2>
-        <ul className="p-faces">
-          {people.slice(0, 8).map((p, i) => (
-            <li key={p.id} style={{ ['--r' as string]: `${((i * 53) % 9) - 4}deg` }}>
-              <a href={`/people/${p.slug}`}><Avatar name={p.name} src={p.photo_url} size={150} className="p-face" /><strong>{p.name}</strong><small>{p.known_for}</small></a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="nm-wrap p-section">
-        <h2 className="p-h2">Casting real people</h2>
+      <section className="nm-wrap p-section" aria-labelledby="casting">
+        <h2 id="casting" className="p-h2">Casting and open calls</h2>
         <OpeningList openings={openings} />
       </section>
 
-      <section className="nm-wrap p-section p-pitch">
+      <section className="nm-wrap p-section p-pitch" aria-labelledby="pitch">
         <div>
-          <h2 className="p-h2">{c.form.title}</h2>
-          <p className="p-lede">{c.form.intro}</p>
+          <h2 id="pitch" className="p-h2">{c.form.title}</h2>
+          <p className="p-sub">{c.form.intro}</p>
         </div>
         <SiteForm action={submitForm} form={c.form.form} division={c.division} fields={c.form.fields} submitLabel={c.form.submit} successTitle={c.form.success} />
       </section>

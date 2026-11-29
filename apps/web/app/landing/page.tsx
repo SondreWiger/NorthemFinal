@@ -1,130 +1,133 @@
 import { getDivisions, listPeople, listPodcasts, listProjects } from '@northem/core/queries';
 import { siteUrl } from '@northem/core/env';
-import { Aurora, Blueprint, Compass, Crystal, Daylight, Grain, Radar, Slate, Sprockets, StarField, Sticker, Telemetry, Topo } from '@northem/ui/micro';
-import { Avatar, ClapSlate, LocalClock, PodcastList, ProjectGrid } from '@northem/ui/public';
+import { KIND_LABEL, STATUS_LABEL } from '@northem/core/format';
+import type { Division, Project } from '@northem/core/types';
+import { Poster } from '@northem/ui/poster';
+import { PodcastList, projectHref } from '@northem/ui/public';
 import { SiteForm } from '@northem/ui/forms';
 import { submitForm } from '@/actions';
 import { SITE_CONFIG } from '@/sites';
 
 export const revalidate = 60;
 
-const DOORS = [
-  { site: 'prod' as const, slug: 'productions', name: 'Productions', line: 'Films, documentaries and ads about the parts of people nobody films.', art: <Sprockets count={16} className="door-art door-sprockets" /> },
-  { site: 'dev' as const, slug: 'development', name: 'Development', line: 'Websites, apps and tools. Many of them for people who make films.', art: <Blueprint className="door-art" /> },
-  { site: 'specprod' as const, slug: 'specprod', name: 'Specprod', line: 'Storms, volcanoes, glaciers, minus thirty. Shots from places cameras should not go.', art: <div className="door-art door-spec"><Radar seed="door" className="door-radar" /><Crystal size={44} /><Telemetry label="LIVE" /></div> },
-  { site: 'so' as const, slug: 'sonorthem', name: 'SoNorthem', line: 'Social-first series and channels that people actually follow.', art: <div className="door-art door-so"><Sticker tilt={-8}>for you ✦</Sticker><Sticker tilt={6} color="#ff3d7f">+12k</Sticker></div> },
+const HOUSES = [
+  { site: 'prod' as const, slug: 'productions', name: 'Northem Productions', host: 'prod.northem.group',
+    line: 'Documentaries, short films and commercials about real people. Small crews, long days, no narrator.' },
+  { site: 'dev' as const, slug: 'development', name: 'Northem Development', host: 'dev.northem.group',
+    line: 'Websites, apps and platforms. We also build and run our own tools, like Screenplay Studio and Graphite.' },
+  { site: 'specprod' as const, slug: 'specprod', name: 'Specprod', host: 'specprod.northem.group',
+    line: 'Shoots that need more than a camera crew: storms, glaciers, heights, deep cold.' },
+  { site: 'so' as const, slug: 'sonorthem', name: 'SoNorthem', host: 'so.northem.group',
+    line: 'Series and channels made for social, planned like television and cut for the phone.' },
 ];
 
-const INTENTS = [
-  { href: siteUrl('prod', '/contact'), k: 'Pitch', t: 'I have a story', d: 'A person, a place, an idea worth filming.' },
-  { href: siteUrl('dev', '/contact'), k: 'Build', t: 'I need software', d: 'A site, an app, a tool, a platform.' },
-  { href: siteUrl('specprod', '/contact'), k: 'Book', t: 'I need the impossible shot', d: 'Cold, heat, wind, height, water.' },
-  { href: siteUrl('so', '/contact'), k: 'Grow', t: 'I want to be seen', d: 'Social series, formats, channels.' },
-  { href: '/join', k: 'Join', t: 'I want to work with you', d: 'Crew, cast, developers, creators.' },
-  { href: '/press', k: 'Press', t: 'I am writing about you', d: 'Press kits, stills, interviews.' },
+const ASKS = [
+  { href: siteUrl('prod', '/contact'), t: 'Pitch a film or a commercial' },
+  { href: siteUrl('dev', '/contact'), t: 'Get a website, app or tool built' },
+  { href: siteUrl('specprod', '/contact'), t: 'Book a difficult shoot' },
+  { href: siteUrl('so', '/contact'), t: 'Start a social series' },
+  { href: '/join', t: 'Work with us, on set or in code' },
+  { href: '/press', t: 'Press and interviews' },
 ];
+
+const hrefFor = (p: Project, ds: Division[]) => projectHref(p, ds, 'landing');
+const meta = (p: Project) => [KIND_LABEL[p.kind], p.year, ['released', 'live'].includes(p.status) ? null : STATUS_LABEL[p.status]].filter(Boolean).join(', ');
 
 export default async function Home() {
-  const [divisions, projects, people, pods] = await Promise.all([getDivisions(), listProjects(null, 8), listPeople(), listPodcasts(3)]);
+  const [divisions, projects, people, pods] = await Promise.all([getDivisions(), listProjects(null, 9), listPeople(), listPodcasts(3)]);
   const c = SITE_CONFIG.landing;
+  const lead = projects.find((p) => p.cover_url || p.poster_url);
+  const rest = projects.filter((p) => p !== lead).slice(0, 6);
   return (
     <>
-      <section className="l-hero">
-        <StarField seed="northem-sky" className="l-hero-stars" />
-        <Topo seed="northem" className="l-hero-topo" />
-        <Aurora className="l-hero-aurora" />
-        <Grain opacity={0.09} />
-        <div className="l-hero-inner nm-wrap">
-          <p className="l-coords nm-kicker"><span>59.91° N</span><span>10.75° E</span><LocalClock /></p>
-          <h1 className="l-word" aria-label="Northem">
-            <ClapSlate className="l-slate"><Slate /></ClapSlate>
-            {'NORTH'.split('').map((ch, i) => <span key={i} className="l-letter" style={{ ['--i' as string]: i }}>{ch}</span>)}
-            <span className="l-em">{'EM'.split('').map((ch, i) => <span key={i} className="l-letter" style={{ ['--i' as string]: i + 5 }}>{ch}</span>)}</span>
-          </h1>
-          <p className="l-tag">Perfect imperfections.</p>
-          <p className="l-lede">We make films about the people at the edge of the frame, build tools that get out of the way, shoot where cameras freeze, and make social people actually watch.</p>
-          <div className="l-cta">
-            <a className="nm-btn nm-btn-primary" href="#reach-out">Work with us</a>
-            <a className="nm-btn" href="/work">See the work</a>
-          </div>
-          <Compass className="l-compass" />
+      <section className="l-hero nm-wrap">
+        <div className="l-hero-text">
+          <h1>Films, software and the shots nobody else will get.</h1>
+          <p className="l-lede">
+            Northem is a small group from Oslo. We make documentaries and short films about real people,
+            build the tools we wish existed, and take cameras where they usually break.
+          </p>
+          <p className="l-cta">
+            <a className="nm-btn nm-btn-primary" href="#start">Tell us what you&rsquo;re making</a>
+            <a className="l-link" href="/work">See the work</a>
+          </p>
         </div>
-        <a href="#houses" className="l-scroll" aria-label="Scroll to the four houses"><span /></a>
+        {lead ? (
+          <a className="l-lead" href={hrefFor(lead, divisions)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={(lead.cover_url || lead.poster_url)!} alt="" className={lead.cover_url ? 'is-wide' : 'is-tall'} />
+            <span className="l-caption"><strong>{lead.title}</strong> {meta(lead)}</span>
+          </a>
+        ) : null}
       </section>
 
-      <section className="l-band" aria-label="Northem in numbers">
-        <div className="nm-wrap l-band-inner">
-          <ul className="l-numbers">
-            <li><strong data-count={String(projects.length)}>{projects.length}</strong><span>projects on this page</span></li>
-            <li><strong data-count={String(people.length)}>{people.length}</strong><span>people in the credits</span></li>
-            <li><strong data-count="4">4</strong><span>houses, one north</span></li>
-            <li><strong data-count="−31 °C">−31 °C</strong><span>coldest shoot so far</span></li>
-          </ul>
-          <Daylight className="l-daylight" />
-        </div>
-      </section>
-
-      <section className="l-doors nm-wrap" aria-labelledby="houses">
-        <h2 id="houses" className="l-h2"><span className="nm-kicker">01</span> Four houses, one north</h2>
-        <p className="l-h2-sub">Each house has its own look, its own crew and its own front door. Same values underneath: show up, stay longer, keep the mistakes.</p>
+      <section className="l-houses nm-wrap" aria-labelledby="houses">
+        <h2 id="houses" className="l-h2">Four houses</h2>
         <ul>
-          {DOORS.map((d, i) => {
-            const div = divisions.find((x) => x.slug === d.slug);
+          {HOUSES.map((h) => {
+            const d = divisions.find((x) => x.slug === h.slug);
+            const recent = d ? projects.filter((p) => p.division_id === d.id).slice(0, 3) : [];
             return (
-              <li key={d.site}>
-                <a href={siteUrl(d.site, '/')} className={`door door-${d.site}`} style={{ ['--i' as string]: i }}>
-                  <span className="door-num nm-kicker">0{i + 1} / 04</span>
-                  {d.art}
-                  <span className="door-name">{div?.name ?? d.name}</span>
-                  <span className="door-line">{div?.tagline ?? d.line}</span>
-                  <span className="door-go" aria-hidden>Enter →</span>
-                </a>
+              <li key={h.site} className={`l-house l-house-${h.site}`}>
+                <a href={siteUrl(h.site, '/')} className="l-house-name">{d?.name ?? h.name}</a>
+                <p>{h.line}</p>
+                <p className="l-house-recent">
+                  {recent.length ? recent.map((p, i) => (
+                    <span key={p.id}>{i ? ', ' : 'Recent: '}<a href={hrefFor(p, divisions)}>{p.title}</a></span>
+                  )) : <span>{h.host}</span>}
+                </p>
               </li>
             );
           })}
         </ul>
       </section>
 
-      <section className="nm-wrap l-section" aria-labelledby="work">
-        <h2 id="work" className="l-h2"><span className="nm-kicker">02</span> Recent work <a href="/work" className="l-more">All work →</a></h2>
-        <ProjectGrid projects={projects} divisions={divisions} site="landing" />
-      </section>
-
-      <section className="l-people" aria-labelledby="people">
-        <div className="nm-wrap">
-          <h2 id="people" className="l-h2"><span className="nm-kicker">03</span> The people <a href="/people" className="l-more">Everyone →</a></h2>
-        </div>
-        <div className="l-marquee" aria-label="People who work with us">
-          <ul>
-            {[...people, ...people].map((p, i) => (
-              <li key={`${p.id}-${i}`} aria-hidden={i >= people.length || undefined}>
-                <a href={`/people/${p.slug}`} tabIndex={i >= people.length ? -1 : undefined}><Avatar name={p.name} src={p.photo_url} size={72} /><strong>{p.name}</strong><small>{p.known_for}</small></a>
+      {rest.length ? (
+        <section className="nm-wrap l-section" aria-labelledby="work">
+          <div className="l-head"><h2 id="work" className="l-h2">Recent work</h2><a href="/work" className="l-link">All work</a></div>
+          <ul className="l-work">
+            {rest.map((p) => (
+              <li key={p.id}>
+                <a href={hrefFor(p, divisions)}>
+                  <Poster title={p.title} seed={p.id} kind={p.kind} src={p.poster_url} year={p.year} />
+                  <strong>{p.title}</strong>
+                  <small>{meta(p)}</small>
+                </a>
               </li>
             ))}
           </ul>
-        </div>
-      </section>
+        </section>
+      ) : null}
+
+      {people.length ? (
+        <section className="nm-wrap l-section l-people" aria-labelledby="people">
+          <div className="l-head"><h2 id="people" className="l-h2">People</h2><a href="/people" className="l-link">Everyone</a></div>
+          <p className="l-sub">The crews change from project to project. These are some of the people in the credits.</p>
+          <ul>
+            {people.slice(0, 18).map((p) => (
+              <li key={p.id}><a href={`/people/${p.slug}`}>{p.name}</a>{p.known_for ? <span>{p.known_for}</span> : null}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {pods.length ? (
         <section className="nm-wrap l-section" aria-labelledby="pod">
-          <h2 id="pod" className="l-h2"><span className="nm-kicker">04</span> The podcast <a href="/podcast" className="l-more">Every episode →</a></h2>
+          <div className="l-head"><h2 id="pod" className="l-h2">Podcast</h2><a href="/podcast" className="l-link">Every episode</a></div>
           <PodcastList items={pods} showProject />
         </section>
       ) : null}
 
-      <section id="reach-out" className="nm-wrap l-section l-reach" aria-labelledby="reach">
-        <h2 id="reach" className="l-h2"><span className="nm-kicker">05</span> Reach out</h2>
-        <p className="l-reach-lede">Pick the door that fits. Every message lands with a real person.</p>
-        <ul className="l-intents">
-          {INTENTS.map((x) => (
-            <li key={x.k}><a href={x.href}><span className="nm-kicker">{x.k}</span><strong>{x.t}</strong><small>{x.d}</small><span aria-hidden className="l-intent-arrow">↗</span></a></li>
-          ))}
-        </ul>
-        <div className="l-reach-form">
-          <div>
-            <h3>{c.form.title}</h3>
-            <p className="nm-sub">{c.form.intro}</p>
-          </div>
+      <section id="start" className="nm-wrap l-section l-start" aria-labelledby="start-h">
+        <div>
+          <h2 id="start-h" className="l-h2">Start something</h2>
+          <p className="l-sub">Write to the house that fits, or use the form and we&rsquo;ll pass it on. A person reads every message, usually within two working days.</p>
+          <ul className="l-asks">
+            {ASKS.map((a) => <li key={a.t}><a href={a.href}>{a.t}</a></li>)}
+          </ul>
+        </div>
+        <div className="l-form">
+          <h3>{c.form.title}</h3>
           <SiteForm action={submitForm} form={c.form.form} fields={c.form.fields} submitLabel={c.form.submit} successTitle={c.form.success} />
         </div>
       </section>

@@ -78,13 +78,12 @@ export function Poster({ title, seed, kind, src, year, className, hint }: {
       {src
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={src} alt={`${title} poster`} loading="lazy" />
-        : <GenArt seed={seed} mood={mood} label={`${title} poster art`} />}
-      {!src && (
-        <div className="nm-poster-type">
-          <span className="nm-poster-title">{title}</span>
-          {year ? <span className="nm-poster-year">{year}</span> : null}
-        </div>
-      )}
+        : (
+          <div className="nm-poster-plate" role="img" aria-label={`${title}, no poster yet`}>
+            <span className="nm-poster-title">{title}</span>
+            {year ? <span className="nm-poster-year">{year}</span> : null}
+          </div>
+        )}
     </div>
   );
 }

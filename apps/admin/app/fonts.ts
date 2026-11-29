@@ -3,7 +3,7 @@ import { Archivo, Bricolage_Grotesque, Caveat, Inter, JetBrains_Mono, Playfair_D
 // Loaded once in the root layout as CSS variables. Each site picks its own
 // in its stylesheet, so a visitor only downloads the faces that site uses.
 export const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '700'], variable: '--f-space', display: 'swap' });
-export const inter = Inter({ subsets: ['latin'], variable: '--f-inter', display: 'swap' });
+export const inter = Inter({ subsets: ['latin'], variable: '--f-sans', display: 'swap' });
 export const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--f-jet', display: 'swap' });
 export const playfair = Playfair_Display({ subsets: ['latin'], style: ['normal', 'italic'], weight: ['500', '700'], variable: '--f-playfair', display: 'swap', preload: false });
 export const caveat = Caveat({ subsets: ['latin'], weight: ['500'], variable: '--f-caveat', display: 'swap', preload: false });

@@ -11,7 +11,7 @@ const COLORS: [keyof ThemeTokens, string][] = [['bg', 'Background'], ['surface',
 export const FONTS: [string, string][] = [
   ['', 'Site default'], ["var(--f-space), 'Space Grotesk', sans-serif", 'Space Grotesk'], ["var(--f-archivo), 'Archivo', sans-serif", 'Archivo (wide, gritty)'],
   ["var(--f-playfair), Georgia, serif", 'Playfair (classic)'], ["var(--f-bricolage), sans-serif", 'Bricolage (bold, playful)'],
-  ["var(--f-caveat), cursive", 'Caveat (handwritten)'], ["var(--f-jet), ui-monospace, monospace", 'JetBrains Mono (technical)'], ["var(--f-inter), system-ui, sans-serif", 'Inter (neutral)'],
+  ["var(--f-caveat), cursive", 'Caveat (handwritten)'], ["var(--f-jet), ui-monospace, monospace", 'JetBrains Mono (technical)'], ["var(--f-sans), system-ui, sans-serif", 'Instrument Sans (neutral)'],
 ];
 const PRESETS: { name: string; t: ThemeTokens }[] = [
   { name: 'Polar night', t: { bg: '#07111c', surface: '#0e1b2a', fg: '#e8f3ff', muted: '#8aa3bd', accent: '#9fd8ff', accent2: '#7de2c3', line: '#1b2d42', texture: 'frost' } },

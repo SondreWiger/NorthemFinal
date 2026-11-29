@@ -33,3 +33,42 @@
 .people-grid a { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; text-decoration: none; padding: 16px 8px; border-radius: var(--radius); transition: background .2s; }
 .people-grid a:hover { background: var(--surface); }
 .people-grid small { color: var(--muted); font-size: 13px; }
+
+/* Calm pass: sentence-case headings and quieter chrome. */
+.site-logo { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.site-head { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--bg); }
+.site-foot-h { font-size: 14px; color: var(--fg); margin-bottom: 4px; }
+.page-head h1 { text-transform: none; letter-spacing: -.02em; font-weight: 500; line-height: 1.02; text-wrap: balance; }
+.form-panel h2 { text-transform: none; }
+
+/* House pages share one plain layout; each site.css only changes the voice
+   (colours, faces, a few details). */
+.credit-list { list-style: none; margin: 0; padding: 0; columns: 3 240px; column-gap: 40px; }
+.credit-list li { break-inside: avoid; padding: 10px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+.credit-list a { color: var(--fg); text-decoration: none; }
+.credit-list a:hover { color: var(--accent); }
+.credit-list span { color: var(--muted); font-size: 14px; text-align: right; }
+
+.h-hero { padding-top: clamp(64px, 11vw, 144px); padding-bottom: clamp(40px, 6vw, 80px); }
+.h-hero h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(40px, 6.4vw, 88px); line-height: 1.02; letter-spacing: -.02em; margin: 0 0 28px; max-width: 15ch; text-wrap: balance; }
+.h-lede { font-size: clamp(17px, 1.5vw, 19px); line-height: 1.6; color: var(--muted); max-width: 58ch; margin: 0; text-wrap: pretty; }
+.h-cta { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin: 32px 0 0; }
+.h-link { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.h-link:hover { text-decoration-color: var(--accent); }
+.h-section { padding-top: clamp(72px, 10vw, 128px); }
+.h-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.h-head .h-h2 { margin: 0; }
+.h-h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(28px, 3.4vw, 42px); line-height: 1.08; letter-spacing: -.01em; margin: 0 0 28px; text-wrap: balance; }
+.h-sub { color: var(--muted); max-width: 56ch; line-height: 1.6; margin: -12px 0 28px; }
+.h-rows { margin: 0; }
+.h-rows > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px 40px; padding: 20px 0; border-top: 1px solid var(--line); }
+.h-rows > div:last-child { border-bottom: 1px solid var(--line); }
+.h-rows dt { font-family: var(--font-display); font-size: clamp(20px, 2vw, 24px); font-weight: 500; }
+.h-rows dd { margin: 0; color: var(--muted); line-height: 1.6; max-width: 62ch; }
+.h-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: clamp(32px, 6vw, 80px); }
+.h-split .h-h2 { margin-bottom: 12px; }
+.h-split .h-sub { margin: 0; }
+.h-plain { color: var(--muted); line-height: 1.6; max-width: 62ch; }
+.h-plain strong { color: var(--fg); font-weight: 500; }
+@media (max-width: 860px) { .h-split { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .h-rows > div { grid-template-columns: 1fr; } }

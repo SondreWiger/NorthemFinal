@@ -1,102 +1,77 @@
 import { getDivisions, listOpenings, listProjects } from '@northem/core/queries';
-import { Crystal, Grain, Hazard, Radar, Telemetry, Topo } from '@northem/ui/micro';
-import { LocalClock, OpeningList, ProjectGrid, WindChill } from '@northem/ui/public';
+import { OpeningList, ProjectGrid } from '@northem/ui/public';
 import { SiteForm } from '@northem/ui/forms';
 import { submitForm } from '@/actions';
 import { SITE_CONFIG } from '@/sites';
 
 export const revalidate = 60;
 
-const ENVIRONMENTS = [
-  { code: 'ENV-01', name: 'Arctic', limit: '−40 °C', note: 'Heated battery rigs, frost-proof lenses, ski-mobile camera teams.', icon: 'crystal' },
-  { code: 'ENV-02', name: 'Volcanic', limit: '18 m from lava', note: 'Gas monitoring, heat-shielded drones, evacuation plans written first.', icon: 'ash' },
-  { code: 'ENV-03', name: 'Storm', limit: '41 m/s gusts', note: 'Weather routing, anchored rigs, crews who read a low like a script.', icon: 'storm' },
-  { code: 'ENV-04', name: 'Altitude', limit: '6 000 m', note: 'Rope access camera ops, acclimatised crews, lightweight cinema kits.', icon: 'alt' },
-  { code: 'ENV-05', name: 'Ocean', limit: 'Beaufort 9', note: 'Stabilised marine rigs, safety boats, cold-water certified divers.', icon: 'sea' },
-  { code: 'ENV-06', name: 'Aerial', limit: 'FPV to heavy-lift', note: 'Certified pilots, BVLOS planning, cine drones built to fly in weather.', icon: 'air' },
+const PLACES = [
+  ['Cold', 'Batteries kept warm, lenses that do not fog, and a plan for how long anyone stands still outside.'],
+  ['Weather', 'Rigs that are anchored, crews who read a forecast like a script, and a day held in reserve.'],
+  ['Height', 'Rope access camera work with guides on the call sheet, and kit light enough to carry up.'],
+  ['Water', 'Boat and shoreline work with a safety boat and people trained for cold water.'],
+  ['Air', 'Drone work with certified pilots, planned for wind, not for a calm day.'],
 ];
 
-function EnvIcon({ kind }: { kind: string }) {
-  if (kind === 'crystal') return <Crystal size={46} />;
-  const paths: Record<string, string> = {
-    ash: 'M8 40 L22 14 L30 26 L36 18 L46 40 Z M22 10 q4 -6 0 -8 M30 12 q4 -5 1 -9',
-    storm: 'M6 22 q8 -10 18 -4 q6 -10 16 -2 q8 0 8 8 H6 Z M20 30 l-4 10 h6 l-4 10 M32 30 l-4 10 h6 l-4 10',
-    alt: 'M4 44 L18 18 L26 30 L34 10 L48 44 Z M34 10 v-8 l8 3 l-8 3',
-    sea: 'M2 22 q6 -6 12 0 t12 0 t12 0 t12 0 M2 32 q6 -6 12 0 t12 0 t12 0 t12 0 M2 42 q6 -6 12 0 t12 0 t12 0 t12 0',
-    air: 'M10 14 h10 M32 14 h10 M15 14 v6 M37 14 v6 M15 20 h22 v8 h-22 z M26 28 v6 M18 38 l8 -4 l8 4',
-  };
-  return <svg viewBox="0 0 52 52" width="46" height="46" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d={paths[kind]} /></svg>;
-}
+const SAFETY = [
+  ['Recon', 'We scout the place or find someone local who knows it, before we give you a price.'],
+  ['Plan', 'A written risk assessment, a rescue plan and clear reasons to stop, agreed before anything is packed.'],
+  ['Crew', 'Guides, medics and pilots are part of the budget, not something we add if there is money left.'],
+  ['Calling it', 'Anyone on the crew can stop the shoot. Nobody argues, and we try again the next day.'],
+];
 
 export default async function SpecHome() {
   const [divisions, projects, openings] = await Promise.all([getDivisions(), listProjects('specprod', 6), listOpenings('specprod')]);
   const c = SITE_CONFIG.specprod;
+  const lead = projects.find((p) => p.cover_url);
   return (
     <>
-      <section className="s-hero">
-        <Topo seed="specprod-ridge" lines={18} className="s-topo" />
-        <div className="s-snow" aria-hidden />
-        <Grain opacity={0.14} />
-        <Radar seed="specprod-hero" className="s-radar" />
-        <div className="nm-wrap s-hero-inner">
-          <Telemetry temp="−31" wind="24" alt="1 833" label="FIELD UNIT 03" />
-          <h1>We shoot<br />where it <span>hurts.</span></h1>
-          <p className="s-lede">Specialist crews for storms, volcanoes, glaciers and minus thirty. When the shot is worth it and the place is not built for cameras, we plan it, rig it, keep everyone alive and bring the footage home.</p>
-          <div className="s-cta">
-            <a className="nm-btn nm-btn-primary" href="/contact">Book a shoot</a>
-            <a className="nm-btn" href="/work">Field work</a>
-          </div>
-        </div>
-        <div className="s-readout nm-wrap" aria-hidden>
-          <span>LAT 78.22 N</span><span>LON 15.65 E</span><LocalClock tz="Arctic/Longyearbyen" place="Longyearbyen" /><span>VIS 400 M</span><span>WINDCHILL −47</span><span className="s-batt">BATT <b>61%</b></span>
-        </div>
-      </section>
-      <Hazard />
-
-      <section className="nm-wrap s-section">
-        <h2 className="s-h2"><span>01 /</span> Operating envelope</h2>
-        <ul className="s-envs">
-          {ENVIRONMENTS.map((e) => (
-            <li key={e.code}>
-              <div className="s-env-top"><span className="nm-kicker">{e.code}</span><EnvIcon kind={e.icon} /></div>
-              <strong>{e.name}</strong>
-              <span className="s-limit">{e.limit}</span>
-              <p>{e.note}</p>
-            </li>
-          ))}
-        </ul>
+      <section className="h-hero nm-wrap">
+        <h1>Cameras in places that are not built for them.</h1>
+        <p className="h-lede">Specprod is the part of Northem that takes on storms, glaciers, heights and deep cold. We plan the shoot, rig it, keep the crew safe and come home with the footage.</p>
+        <p className="h-cta">
+          <a className="nm-btn nm-btn-primary" href="/contact">Book a shoot</a>
+          <a className="h-link" href="/work">See field work</a>
+        </p>
       </section>
 
-      <section className="nm-wrap s-section">
-        <h2 className="s-h2"><span>02 /</span> Field work <a href="/work">all →</a></h2>
-        <ProjectGrid projects={projects} divisions={divisions} site="specprod" variant="frames" />
+      {lead ? (
+        <a className="s-still" href={`/p/${lead.slug}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={lead.cover_url!} alt="" />
+          <span className="nm-wrap"><strong>{lead.title}</strong>{lead.year ? `, ${lead.year}` : ''}</span>
+        </a>
+      ) : null}
+
+      <section className="nm-wrap h-section" aria-labelledby="places">
+        <h2 id="places" className="h-h2">Where we work</h2>
+        <dl className="h-rows">{PLACES.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
       </section>
 
-      <section className="nm-wrap s-section">
-        <h2 className="s-h2"><span>03 /</span> Field calculator</h2>
-        <p className="s-lede s-calc-lede">Drag the sliders. This is the first number we look at when planning a cold shoot, and it decides how long anyone stands outside.</p>
-        <WindChill />
+      {projects.length ? (
+        <section className="nm-wrap h-section" aria-labelledby="work">
+          <div className="h-head"><h2 id="work" className="h-h2">Field work</h2><a href="/work" className="h-link">All of it</a></div>
+          <ProjectGrid projects={projects} divisions={divisions} site="specprod" />
+        </section>
+      ) : null}
+
+      <section className="nm-wrap h-section" aria-labelledby="safety">
+        <h2 id="safety" className="h-h2">Safety comes before the shot</h2>
+        <dl className="h-rows">{SAFETY.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
       </section>
 
-      <section className="nm-wrap s-section s-safety">
-        <h2 className="s-h2"><span>04 /</span> Safety is the first shot</h2>
-        <ol>
-          <li><strong>Recon</strong><span>We scout or source local knowledge before we quote.</span></li>
-          <li><strong>Plan</strong><span>Risk assessment, abort criteria and rescue plan, signed before kit is packed.</span></li>
-          <li><strong>Crew</strong><span>Mountain guides, medics and certified pilots on the call sheet, not optional extras.</span></li>
-          <li><strong>Call it</strong><span>Anyone can stop the shoot. Nobody argues. We come back tomorrow.</span></li>
-        </ol>
-      </section>
+      {openings.length ? (
+        <section className="nm-wrap h-section" aria-labelledby="crew">
+          <h2 id="crew" className="h-h2">Join a field crew</h2>
+          <OpeningList openings={openings} />
+        </section>
+      ) : null}
 
-      <section className="nm-wrap s-section">
-        <h2 className="s-h2"><span>05 /</span> Join a field crew</h2>
-        <OpeningList openings={openings} />
-      </section>
-
-      <section className="nm-wrap s-section s-book">
+      <section className="nm-wrap h-section h-split" aria-labelledby="book">
         <div>
-          <h2 className="s-h2"><span>06 /</span> {c.form.title}</h2>
-          <p className="s-lede">{c.form.intro}</p>
+          <h2 id="book" className="h-h2">{c.form.title}</h2>
+          <p className="h-sub">{c.form.intro}</p>
         </div>
         <SiteForm action={submitForm} form={c.form.form} division={c.division} fields={c.form.fields} submitLabel={c.form.submit} successTitle={c.form.success} />
       </section>
