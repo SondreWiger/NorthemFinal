@@ -1,0 +1,13 @@
+/* so.northem.group: warm paper, deep ink, one bright pink. Friendly and
+   quick, with a heavier display face, but no stickers or fake numbers. */
+.site-so {
+  --bg: #fbf6f1; --surface: #ffffff; --fg: #1d1320; --muted: #645868; --accent: #d61f5c; --line: #e6dcd4; --radius: 12px;
+  --font-display: var(--f-bricolage), system-ui, sans-serif; --font-body: var(--f-sans), system-ui, sans-serif; --font-mono: var(--f-jet), ui-monospace, monospace;
+  color-scheme: light;
+}
+body:has(.site-so) { background: #fbf6f1; color: #1d1320; }
+.site-so .site-mark { color: var(--accent); }
+.site-so .h-hero h1, .site-so .h-h2, .site-so .page-head h1, .site-so .nm-block > h2, .site-so .nm-project-head h1, .site-so .nm-person-hero h1 { font-weight: 800; letter-spacing: -.025em; }
+.site-so .nm-btn { border-radius: 999px; }
+.site-so .nm-btn-primary { color: #fff; }
+.site-so .nm-poster, .site-so .nm-poster-plate, .site-so .nm-shot { border-radius: var(--radius); overflow: hidden; }

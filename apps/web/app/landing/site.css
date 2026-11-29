@@ -1,0 +1,83 @@
+/* northem.group: the front door. Warm near-black, one orange, real images,
+   type does the work. See DESIGN.md in the repo root. */
+.site-landing {
+  --bg: #0f0e0d; --surface: #181614; --fg: #efe9e1; --muted: #a89f94; --accent: #ff5a1f; --line: #2b2723; --radius: 2px;
+  --font-display: var(--f-space), system-ui, sans-serif; --font-body: var(--f-sans), system-ui, sans-serif; --font-mono: var(--f-jet), ui-monospace, monospace;
+}
+body:has(.site-landing) { background: #0f0e0d; }
+
+.l-link { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; transition: text-decoration-color .2s; }
+.l-link:hover { text-decoration-color: var(--accent); }
+
+/* Hero: a sentence and, when we have one, a real frame from a real project. */
+.l-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: end; padding-top: clamp(56px, 10vw, 128px); padding-bottom: clamp(48px, 7vw, 96px); }
+.l-hero:not(:has(.l-lead)) { grid-template-columns: minmax(0, 1fr); }
+.l-hero h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(38px, 5.6vw, 76px); line-height: 1.02; letter-spacing: -.02em; margin: 0 0 24px; max-width: 16ch; text-wrap: balance; }
+.l-lede { font-size: clamp(17px, 1.5vw, 19px); line-height: 1.55; color: var(--muted); max-width: 52ch; margin: 0; text-wrap: pretty; }
+.l-cta { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin: 32px 0 0; }
+.l-lead { display: block; text-decoration: none; color: inherit; }
+.l-lead img { display: block; width: 100%; object-fit: cover; background: var(--surface); }
+.l-lead img.is-wide { aspect-ratio: 4 / 3; }
+.l-lead img.is-tall { aspect-ratio: 4 / 5; max-height: 640px; }
+.l-caption { display: block; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.l-caption strong { color: var(--fg); font-weight: 500; margin-right: 6px; }
+.l-lead:hover .l-caption strong { color: var(--accent); }
+@media (max-width: 860px) { .l-hero { grid-template-columns: 1fr; align-items: start; } }
+
+.l-h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.01em; margin: 0; }
+.l-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.l-sub { color: var(--muted); max-width: 60ch; margin: -12px 0 28px; line-height: 1.55; }
+.l-section { padding-top: clamp(72px, 10vw, 136px); }
+
+/* Houses: four rows, not four cards. */
+.l-houses { padding-top: clamp(40px, 6vw, 72px); border-top: 1px solid var(--line); }
+.l-houses .l-h2 { margin-bottom: 8px; }
+.l-houses ul { list-style: none; margin: 0; padding: 0; }
+.l-house { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .9fr); gap: 12px 40px; padding: 28px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.l-house p { margin: 0; color: var(--muted); line-height: 1.5; }
+.l-house-name { font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 30px); font-weight: 500; text-decoration: none; color: var(--fg); transition: color .2s; }
+.l-house-name::after { content: '\00a0→'; color: var(--muted); transition: color .2s; }
+.l-house-prod .l-house-name:hover, .l-house-prod .l-house-name:hover::after { color: #d9a54a; }
+.l-house-dev .l-house-name:hover, .l-house-dev .l-house-name:hover::after { color: #5fc8e6; }
+.l-house-specprod .l-house-name:hover, .l-house-specprod .l-house-name:hover::after { color: #ff5a1f; }
+.l-house-so .l-house-name:hover, .l-house-so .l-house-name:hover::after { color: #ff5c8a; }
+.l-house-recent { font-size: 14px; }
+.l-house-recent a { color: var(--fg); text-decoration: none; }
+.l-house-recent a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 900px) { .l-house { grid-template-columns: 1fr; gap: 8px; } }
+
+/* Work: posters in a plain grid, captions in the body face. */
+.l-work { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; }
+.l-work a { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; }
+.l-work .nm-poster { margin-bottom: 10px; }
+.l-work strong { font-weight: 500; font-size: 17px; }
+.l-work small { color: var(--muted); font-size: 14px; }
+.l-work a:hover strong { color: var(--accent); }
+@media (max-width: 760px) { .l-work { grid-template-columns: 1fr 1fr; gap: 28px 14px; } }
+
+/* People: a credit list. */
+.l-people ul { list-style: none; margin: 0; padding: 0; columns: 3 240px; column-gap: 40px; }
+.l-people li { break-inside: avoid; padding: 10px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+.l-people li a { color: var(--fg); text-decoration: none; }
+.l-people li a:hover { color: var(--accent); }
+.l-people li span { color: var(--muted); font-size: 14px; text-align: right; }
+
+/* Start: the way in. */
+.l-start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 80px); padding-bottom: clamp(56px, 8vw, 112px); }
+.l-start .l-sub { margin-top: 16px; }
+.l-asks { list-style: none; margin: 0; padding: 0; }
+.l-asks a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; }
+.l-asks li:last-child a { border-bottom: 1px solid var(--line); }
+.l-asks a::after { content: '→'; color: var(--muted); transition: transform .2s; }
+.l-asks a:hover { color: var(--accent); }
+.l-asks a:hover::after { color: var(--accent); transform: translateX(3px); }
+.l-form h3 { font-family: var(--font-display); font-weight: 500; font-size: 22px; margin: 0 0 20px; }
+@media (max-width: 860px) { .l-start { grid-template-columns: 1fr; } }
+
+/* /pro */
+.pro-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); max-width: 860px; }
+.pro-card { background: var(--bg); padding: 28px; display: flex; flex-direction: column; gap: 6px; }
+.pro-card strong { font-family: var(--font-display); font-weight: 500; font-size: 44px; line-height: 1; }
+.pro-card small { color: var(--muted); }
+.pro-card-hot strong { color: var(--accent); }
+@media (max-width: 640px) { .pro-cards { grid-template-columns: 1fr; } }

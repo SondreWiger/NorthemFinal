@@ -1,0 +1,12 @@
+/* dev.northem.group: paper white, ink, one deep teal. Reads like good
+   documentation. Mono only where something is actually code. */
+.site-dev {
+  --bg: #f5f4f0; --surface: #ffffff; --fg: #16181a; --muted: #5b6066; --accent: #0b6e8c; --line: #dcdad3; --radius: 4px;
+  --font-display: var(--f-space), system-ui, sans-serif; --font-body: var(--f-sans), system-ui, sans-serif; --font-mono: var(--f-jet), ui-monospace, monospace;
+  color-scheme: light;
+}
+body:has(.site-dev) { background: #f5f4f0; color: #16181a; }
+.site-dev .site-mark { color: var(--accent); }
+.site-dev .nm-btn-primary { color: #fff; }
+.site-dev .nm-poster, .site-dev .nm-poster-plate { border: 1px solid var(--line); }
+.site-dev .d-stack { margin-top: 28px; }

@@ -1,0 +1,18 @@
+/* specprod.northem.group: cold grey, a condensed face, one safety orange.
+   Plain and direct, like a call sheet. */
+.site-specprod {
+  --bg: #111416; --surface: #191d20; --fg: #e9eef1; --muted: #9aa5ad; --accent: #ff6a2b; --line: #2a3137; --radius: 0px;
+  --font-display: var(--f-archivo), 'Arial Narrow', sans-serif; --font-body: var(--f-sans), system-ui, sans-serif; --font-mono: var(--f-jet), ui-monospace, monospace;
+}
+body:has(.site-specprod) { background: #111416; }
+.site-specprod .site-mark { color: var(--accent); }
+.site-specprod .h-hero h1, .site-specprod .h-h2, .site-specprod .h-rows dt, .site-specprod .page-head h1, .site-specprod .nm-block > h2, .site-specprod .nm-project-head h1, .site-specprod .nm-person-hero h1 {
+  font-stretch: 75%; font-weight: 700; letter-spacing: -.005em;
+}
+.site-specprod .h-hero h1 { font-size: clamp(44px, 7.6vw, 108px); line-height: .98; max-width: 13ch; }
+.site-specprod .nm-btn-primary { color: #111416; }
+
+.s-still { display: block; text-decoration: none; color: inherit; }
+.s-still img { display: block; width: 100%; max-height: 78vh; aspect-ratio: 21 / 9; object-fit: cover; }
+.s-still span { display: block; padding-top: 10px; font-size: 14px; color: var(--muted); }
+.s-still strong { color: var(--fg); font-weight: 500; }
