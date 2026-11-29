@@ -1,6 +1,7 @@
 import { getDivisions, listOpenings, listPeople, listProjects } from '@northem/core/queries';
 import { OpeningList, ProjectGrid } from '@northem/ui/public';
 import { SiteForm } from '@northem/ui/forms';
+import { env } from '@northem/core/env';
 import { submitForm } from '@/actions';
 import { SITE_CONFIG } from '@/sites';
 
@@ -73,7 +74,9 @@ export default async function ProdHome() {
 
       <section className="nm-wrap p-section" aria-labelledby="casting">
         <h2 id="casting" className="p-h2">Casting and open calls</h2>
-        <OpeningList openings={openings} />
+        <p className="p-sub">Actors apply once through our casting page. You get a profile you can keep up to date, add self-tapes to and use for every role we cast.</p>
+        <p className="p-cta"><a className="nm-btn nm-btn-primary" href={`${env.castingUrl}/apply`}>Apply here</a><a className="p-link" href={`${env.castingUrl}/casting`}>See what we are casting</a></p>
+        <div style={{ marginTop: 40 }}><OpeningList openings={openings} /></div>
       </section>
 
       <section className="nm-wrap p-section p-pitch" aria-labelledby="pitch">
