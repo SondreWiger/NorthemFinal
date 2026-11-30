@@ -247,7 +247,7 @@ export interface DocumentRow {
 export interface ProjectLink {
   id: string;
   project_id: string;
-  provider: 'screenplay_studio' | 'graphite' | 'cinderra' | 'castingcall' | 'github' | 'other';
+  provider: 'screenplay_studio' | 'graphite' | 'cinderra' | 'castingcall' | 'philia' | 'github' | 'other';
   external_id: string;
   external_url: string | null;
   label: string | null;

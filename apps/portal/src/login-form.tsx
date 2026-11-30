@@ -2,8 +2,8 @@
 import { useActionState, useState } from 'react';
 import { authAction, resetPassword, type AuthState } from './auth-actions';
 
-export function LoginForm({ next, email: initialEmail, allowSignup = true }: { next: string; email?: string; allowSignup?: boolean }) {
-  const [mode, setMode] = useState<'password' | 'magic' | 'signup'>('password');
+export function LoginForm({ next, email: initialEmail, allowSignup = true, startInSignup = false }: { next: string; email?: string; allowSignup?: boolean; startInSignup?: boolean }) {
+  const [mode, setMode] = useState<'password' | 'magic' | 'signup'>(startInSignup ? 'signup' : 'password');
   const [state, run, pending] = useActionState<AuthState | null, FormData>(authAction, null);
   const [reset, runReset] = useActionState<AuthState | null, FormData>(resetPassword, null);
   const msg = reset?.message ? reset : state;

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { refreshSession } from '@northem/core/supabase/proxy';
 
 // Keep the Supabase session fresh and send signed-out visitors to /login.
-const PUBLIC = ['/login', '/auth', '/invite', '/no-access'];
+const PUBLIC = ['/login', '/auth', '/invite', '/no-access', '/start'];
 
 export async function proxy(request: NextRequest) {
   const { response, user } = await refreshSession(request);

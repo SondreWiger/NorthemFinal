@@ -22,6 +22,7 @@ export default async function Login(props: PageProps<'/login'>) {
         {!hasSupabase ? <div className="notice notice-bad">Supabase isn&apos;t configured for this deployment yet. See SETUP.md.</div> : null}
         {typeof sp.error === 'string' ? <div className="notice notice-bad">That link didn&apos;t work. It may have expired, so try again.</div> : null}
         <LoginForm next={next} />
+        <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>Running a company or a production? <a href="/start">Set it up on the Northem Suite</a>.</p>
       </div>
     </main>
   );

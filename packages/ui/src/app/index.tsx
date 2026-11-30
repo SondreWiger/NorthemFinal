@@ -22,8 +22,10 @@ export function UserAvatar({ name, src, size = 32 }: { name: string; src?: strin
   );
 }
 
-export function AppShell({ brand, product, accent, logoUrl, nav, me, children }: {
+export function AppShell({ brand, product, accent, logoUrl, nav, me, orgs, children }: {
   brand: string; product: string; accent?: string; logoUrl?: string | null; nav: NavItem[];
+  /** Companies this person belongs to; shows a switcher when there's more than one. */
+  orgs?: { current: string; list: { slug: string; name: string }[] };
   me: { name: string; sub: string; avatar?: string | null; href: string }; children: ReactNode;
 }) {
   const side = (
@@ -33,6 +35,17 @@ export function AppShell({ brand, product, accent, logoUrl, nav, me, children }:
         {logoUrl ? <img src={logoUrl} alt="" /> : <NorthemMark />}
         <span>{brand}<small>{product}</small></span>
       </a>
+      {orgs ? (
+        <form action="/suite/switch" method="post" className="app-orgs">
+          <label className="app-nav-label" htmlFor="org-switch">Company</label>
+          <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+            <select id="org-switch" name="org" className="input" defaultValue={orgs.current}>
+              {orgs.list.map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}
+            </select>
+            <button className="btn btn-sm">Go</button>
+          </div>
+        </form>
+      ) : null}
       <NavLinks items={nav} />
       <div className="app-me">
         <UserAvatar name={me.name} src={me.avatar} />

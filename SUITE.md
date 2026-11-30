@@ -1,0 +1,55 @@
+# Northem Suite
+
+Any company can set itself up on the portal and get Screenplay Studio, Philia, Graphite and Cinderra with one account, already connected to each other.
+
+## For a company
+
+1. Go to `portal.northem.group/start`, make an account, name the company. You're its owner.
+2. Invite the team from admin. Their portal role is their role in every app.
+3. Open any app from **Apps** in the portal (or from the suite switcher inside each app). The first open makes the company's workspace in that app.
+
+| App | The company gets | Portal role → app role |
+| --- | --- | --- |
+| Screenplay Studio | a company (`companies.northem_org_slug`) | owner → owner, admin → admin, producer/crew → member, cast/press/guest → viewer |
+| Philia | a workspace (a server with `kind = 'workspace'`): Slack/Teams-style intranet | owner → owner, admin → admin, everyone else → member |
+| Graphite | a workspace | owner/admin → editor (owner of the workspace is the company account), producer/crew → editor, cast/press/guest → viewer |
+| Cinderra | a person account per member, plus the company account that owns shared boards | as Graphite |
+
+Removing someone on the portal takes them out of the company in each app the next time they open it (each sign-in re-syncs the role; no role means removed).
+
+## Protocol (sign-in hand-off)
+
+The same protocol Cinderra already uses for "Log in with Screenplay Studio", with the portal as the partner called `northem`.
+
+```
+app  GET /auth/partner/northem?next=/x          → sets state cookie
+     302 portal/oauth/<aud>?state&redirect_uri   (redirect_uri = app origin + /auth/partner/northem/callback)
+portal  signs the person in if needed
+     302 redirect_uri?state&assertion
+app  GET /auth/partner/northem/callback         → verify, provision, start session, go to next
+```
+
+`assertion = base64url(JSON) + "." + base64url(HMAC_SHA256(key, body))`, `key = HMAC_SHA256(secret, "<aud>-sso-v1")`.
+
+Body: `iss: "northem"`, `aud` (`sps`, `graphite`, `cinderra`, `philia`), `sub` (portal user id), `name`, `email`, `avatar_url`, `org: { id, slug, name, role, logo_url, accent }` (absent when the person has no company), `state`, `iat`, `exp` (two minutes).
+
+The app must check: signature (constant time), `iss`, `aud`, `exp`, and that `state` equals the one in its own cookie.
+
+Portal code: `packages/core/src/suite.ts` (registry, signing), `apps/portal/app/oauth/[app]` (the hand-off), `apps/portal/app/suite/open` (open an app signed in), `apps/portal/app/start` (self-serve company), `apps/portal/app/(app)/apps` (launcher). Database: `supabase/migrations/0010_suite.sql`.
+
+## Configuration
+
+Each app gets one secret shared with the portal only. Generate with `openssl rand -base64 48`.
+
+| Portal (apps/portal on Vercel) | In the app |
+| --- | --- |
+| `SUITE_SECRET_SPS` | Screenplay Studio: `NORTHEM_SUITE_SECRET` |
+| `SUITE_SECRET_GRAPHITE` | Graphite: `NORTHEM_SUITE_SECRET` |
+| `SUITE_SECRET_CINDERRA` | Cinderra: `NORTHEM_PARTNER_SECRET` |
+| `SUITE_SECRET_PHILIA` | Philia: `NORTHEM_SUITE_SECRET` |
+| `SPS_BASE_URL`, `GRAPHITE_BASE_URL`, `CINDERRA_BASE_URL`, `PHILIA_BASE_URL` | each app: `NORTHEM_PORTAL_URL=https://portal.northem.group` |
+| `SUITE_ORIGINS_<APP>` (optional, comma-separated extra origins such as previews) | |
+
+An app without its secret shows as "Link only" in the portal and opens without the hand-off.
+
+Cinderra and Graphite share one Supabase project, so they also share the person's account: signing in to one through the suite and then the other lands in the same account.
