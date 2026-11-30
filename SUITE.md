@@ -15,7 +15,9 @@ Any company can set itself up on the portal and get Screenplay Studio, Philia, G
 | Graphite | a workspace | owner/admin → editor (owner of the workspace is the company account), producer/crew → editor, cast/press/guest → viewer |
 | Cinderra | a person account per member, plus the company account that owns shared boards | as Graphite |
 
-Removing someone on the portal takes them out of the company in each app the next time they open it (each sign-in re-syncs the role; no role means removed).
+Each sign-in through the portal re-syncs the person's role in that company's workspace. Removing someone from a company on the portal stops the portal from signing them in to it; taking them out of the workspaces they already joined inside each app is still done in that app (a server-to-server removal call is the next step).
+
+Screenplay Studio matches an existing account by address when the portal says the address is confirmed (`email_verified`), so people who already use it keep their scripts. Graphite and Cinderra use a separate suite account (shared between the two).
 
 ## Protocol (sign-in hand-off)
 
@@ -31,7 +33,7 @@ app  GET /auth/partner/northem/callback         → verify, provision, start ses
 
 `assertion = base64url(JSON) + "." + base64url(HMAC_SHA256(key, body))`, `key = HMAC_SHA256(secret, "<aud>-sso-v1")`.
 
-Body: `iss: "northem"`, `aud` (`sps`, `graphite`, `cinderra`, `philia`), `sub` (portal user id), `name`, `email`, `avatar_url`, `org: { id, slug, name, role, logo_url, accent }` (absent when the person has no company), `state`, `iat`, `exp` (two minutes).
+Body: `iss: "northem"`, `aud` (`sps`, `graphite`, `cinderra`, `philia`), `sub` (portal user id), `name`, `email`, `email_verified`, `avatar_url`, `org: { id, slug, name, role, logo_url, accent }` (absent when the person has no company), `state`, `iat`, `exp` (two minutes).
 
 The app must check: signature (constant time), `iss`, `aud`, `exp`, and that `state` equals the one in its own cookie.
 

@@ -122,6 +122,8 @@ export interface SuiteClaims {
   sub: string;
   name: string;
   email?: string;
+  /** True when the portal has confirmed the person owns `email`. */
+  email_verified?: boolean;
   avatar_url?: string;
   org?: { id: string; slug: string; name: string; role: OrgRole; logo_url?: string; accent?: string };
   /** Where in the app to land, if the portal asked for somewhere specific. */

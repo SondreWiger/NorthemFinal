@@ -45,8 +45,11 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/oauth/[app]'
     }
   }
 
+  // Apps may match an existing account by address, so say whether we checked it.
+  const { data: who } = await (await supabaseServer()).auth.getUser();
   const assertion = signAssertion(app, state, {
     sub: s.userId,
+    email_verified: Boolean(who.user?.email_confirmed_at),
     name: s.profile.display_name || s.email.split('@')[0] || 'Member',
     email: s.email || undefined,
     avatar_url: s.profile.avatar_url ?? undefined,
