@@ -141,6 +141,28 @@ export function signAssertion(app: SuiteAppInfo, state: string, claims: SuiteCla
   return `${body}.${sig}`;
 }
 
+/**
+ * A one-minute bearer for the app's API, acting as portal user `sub`, so the
+ * portal can read scripts, pages and records live without a pasted token.
+ * Same secret as sign-in, different key label ("<aud>-api-v1") and audience,
+ * so neither can be replayed as the other. The apps treat it as read-only and
+ * only honour it for someone who has opened the app from the portal before.
+ */
+export function signApiToken(app: SuiteAppInfo, sub: string): string {
+  const secret = secretOf(app);
+  if (!secret) throw new Error(`${app.secretEnv} is not set`);
+  const aud = `${app.aud}-api`;
+  const key = createHmac('sha256', secret).update(`${aud}-v1`).digest();
+  const now = Math.floor(Date.now() / 1000);
+  const body = Buffer.from(JSON.stringify({ iss: 'northem', aud, sub, scope: 'read', iat: now, exp: now + 60 })).toString('base64url');
+  return `nst_${body}.${createHmac('sha256', key).update(body).digest('base64url')}`;
+}
+
+/** The shared secret, for apps whose partner API takes it as a bearer (Cinderra). */
+export function partnerSecret(app: SuiteAppInfo): string {
+  return secretOf(app);
+}
+
 /** A link that opens `app` signed in, landing on `to` inside it. */
 export function suiteOpenHref(app: SuiteApp, to?: string): string {
   const q = new URLSearchParams({ app });

@@ -73,7 +73,7 @@ export default async function Apps(props: PageProps<'/apps'>) {
       <section className="card">
         <div className="card-head"><h2>How they fit together</h2></div>
         <ul className="list">
-          <li><strong>One account.</strong> <span className="muted">Signing in here signs you in everywhere. Leaving the company here removes you from its workspaces the next time you open them.</span></li>
+          <li><strong>One account.</strong> <span className="muted">Signing in here signs you in everywhere. Joining, leaving or changing role here reaches every app straight away (see <a href="/team">Team</a>).</span></li>
           <li><strong>One company.</strong> <span className="muted">Each app keeps one workspace for {s.org.name}: a company in Screenplay Studio, a workspace in Graphite and Cinderra, and an intranet in Philia. Your role here decides what you can do there.</span></li>
           <li><strong>Projects link everything.</strong> <span className="muted">A project here links its script and schedule, its wiki pages, its boards and its chat channel, so the people on it find them all in one place.</span></li>
           <li><strong>Northem Pro</strong> <span className="muted">unlocks Pro in every app at once.</span></li>
