@@ -1,0 +1,32 @@
+/* /brand on every site. Colours and faces come from the site's own tokens. */
+.b-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px !important; }
+.b-hero { display: grid; place-items: center; padding: clamp(40px, 8vw, 96px) 24px; border: 1px solid var(--line); border-radius: var(--radius); }
+.b-hero img { width: min(520px, 80%); height: auto; }
+.b-formats { margin-top: 20px; }
+.b-sec .h-sub { margin-top: -16px; }
+.b-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.b-tile { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.b-art { display: grid; place-items: center; aspect-ratio: 16 / 9; padding: 12% 14%; border: 1px solid var(--line); border-radius: var(--radius); }
+.b-art img { width: 100%; height: 100%; object-fit: contain; }
+.b-art-tall { padding: 14% 30%; }
+.b-tile figcaption, .b-icons figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.b-files { display: inline-flex; gap: 10px; }
+.b-files a { color: var(--fg); font-size: 13px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.b-files a:hover { text-decoration-color: var(--accent); color: var(--accent); }
+.b-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 24px 16px; }
+.b-icons figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.b-icons img { width: 96px; height: 96px; }
+.b-pngs { width: 96px; height: 96px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); font-size: 13px; }
+.b-swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 32px; }
+.b-swatches li { display: flex; gap: 16px; align-items: flex-start; padding: 16px 0; border-top: 1px solid var(--line); }
+.b-swatches i { flex: none; width: 56px; height: 56px; border-radius: var(--radius); border: 1px solid var(--line); }
+.b-swatches div { display: grid; gap: 2px; }
+.b-swatches strong { font-weight: 500; }
+.b-swatches code { font-family: var(--font-mono); font-size: 14px; color: var(--fg); }
+.b-swatches span { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.b-type dt { display: flex; flex-direction: column; gap: 6px; }
+.b-dl { font-family: var(--font-body); font-size: 14px; font-weight: 400; color: var(--muted); }
+.b-type dd { display: grid; gap: 6px; }
+.b-sample { font-size: clamp(26px, 3vw, 36px); line-height: 1.15; color: var(--fg); overflow-wrap: anywhere; }
+.b-houses dt img { height: 56px; width: auto; max-width: 100%; padding: 14px 18px; border-radius: var(--radius); border: 1px solid var(--line); }
+.b-houses dd { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }

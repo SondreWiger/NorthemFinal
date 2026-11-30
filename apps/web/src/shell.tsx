@@ -44,6 +44,7 @@ export function SiteShell({ site, children, logo }: { site: SiteKey; children: R
             <span className="site-foot-h">More</span>
             {c.nav.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
             <a href={siteUrl('landing', '/press')}>Press</a>
+            <a href="/brand">Brand and logos</a>
             <a href={siteUrl('landing', '/pro')}>Northem Pro</a>
             <a href={`${env.portalUrl}/login`}>Crew login</a>
           </nav>
