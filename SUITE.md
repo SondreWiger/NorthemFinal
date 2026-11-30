@@ -10,10 +10,10 @@ Any company can set itself up on the portal and get Screenplay Studio, Philia, G
 
 | App | The company gets | Portal role → app role |
 | --- | --- | --- |
-| Screenplay Studio | a company (`companies.northem_org_slug`) | owner → owner, admin → admin, producer/crew → member, cast/press/guest → viewer |
+| Screenplay Studio | a company (`companies.northem_org_id`, `northem_org_slug`), owned by a company account | owner → owner, admin → admin, producer → manager, crew → member, cast/press/guest → viewer |
 | Philia | a workspace (a server with `kind = 'workspace'`): Slack/Teams-style intranet | owner → owner, admin → admin, everyone else → member |
-| Graphite | a workspace | owner/admin → editor (owner of the workspace is the company account), producer/crew → editor, cast/press/guest → viewer |
-| Cinderra | a person account per member, plus the company account that owns shared boards | as Graphite |
+| Graphite | a workspace owned by a company account | owner/admin → owner, producer/crew → editor, cast → commenter, press/guest → viewer |
+| Cinderra | a company board (and everything under it) owned by a company account | owner to crew → editor, cast/press/guest → viewer |
 
 Each sign-in through the portal re-syncs the person's role in that company's workspace. Removing someone from a company on the portal stops the portal from signing them in to it; taking them out of the workspaces they already joined inside each app is still done in that app (a server-to-server removal call is the next step).
 
