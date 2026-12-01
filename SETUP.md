@@ -1,5 +1,7 @@
 # Setting up Northem (one time)
 
+Setting up the suite apps and onboarding companies: see [SUITE-SETUP.md](SUITE-SETUP.md).
+
 Three Vercel projects from this one repo, one Supabase project, Resend for mail.
 
 | Vercel project | Root directory | Domains |
