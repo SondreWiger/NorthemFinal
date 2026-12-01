@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { requireMember } from '@northem/core/session';
 import { redirect } from 'next/navigation';
-import type { InvBooking, InvCategory, InvItemRow, InvKit, InvLog, InvPlace, InvSighting } from '@northem/core/inventory';
+import { DEFAULT_SETTINGS, type InvBooking, type InvCategory, type InvItemRow, type InvKit, type InvLog, type InvPlace, type InvSettings, type InvSighting } from '@northem/core/inventory';
 
 /** Crew and up use the inventory; managers (inventory.manage) change it. */
 export async function requireGear(next = '/inventory') {
@@ -22,9 +22,15 @@ export const gearBasics = cache(async (orgId: string) => {
   return { kits: (kits as InvKit[]) ?? [], categories: (cats as InvCategory[]) ?? [], places: (places as InvPlace[]) ?? [] };
 });
 
+export const gearSettings = cache(async (orgId: string): Promise<InvSettings> => {
+  const db = await supabaseServer();
+  const { data } = await db.from('inv_settings').select('*').eq('org_id', orgId).maybeSingle();
+  return (data as InvSettings | null) ?? { org_id: orgId, ...DEFAULT_SETTINGS };
+});
+
 export interface ItemFilter {
   q?: string; kit?: number; category?: number; status?: string; project?: string; holder?: string; limit?: number;
-  kits?: number[]; categories?: number[]; needsLabel?: boolean; parent?: string;
+  kits?: number[]; categories?: number[]; needsLabel?: boolean; parent?: string; powered?: boolean;
 }
 
 export async function listItems(orgId: string, f: ItemFilter = {}) {
@@ -36,6 +42,7 @@ export async function listItems(orgId: string, f: ItemFilter = {}) {
   if (f.categories?.length) q = q.in('category_code', f.categories);
   if (f.needsLabel) q = q.eq('needs_label', true);
   if (f.parent) q = q.eq('parent_id', f.parent);
+  if (f.powered) q = q.neq('power', 'none');
   if (f.status === 'all') { /* retired too */ }
   else if (f.status) q = f.status === 'active' ? q.neq('state', 'retired') : q.eq('status', f.status);
   else q = q.neq('state', 'retired');

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Notice, PageHeader, Submit } from '@northem/ui/app';
-import { CONDITION_LABEL, INV_CONDITIONS } from '@northem/core/inventory';
+import { CONDITION_LABEL, INV_CONDITIONS, INV_POWER, POWER_LABEL } from '@northem/core/inventory';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { gearBasics, itemByCode, projectsForPicker, requireGear } from '@/inventory/data';
 import { AddGearWizard } from '@/inventory/wizard';
@@ -56,6 +56,8 @@ export default async function NewItem(props: PageProps<'/inventory/new'>) {
         <div className="field"><label>Serial number</label><input name="serial" /></div>
         <div className="field"><label>Condition</label>
           <select name="condition" defaultValue="good">{INV_CONDITIONS.map((c) => <option key={c} value={c}>{CONDITION_LABEL[c]}</option>)}</select></div>
+        <div className="field"><label>Power</label>
+          <select name="power" defaultValue="none">{INV_POWER.map((p) => <option key={p} value={p}>{POWER_LABEL[p]}</option>)}</select></div>
         <div className="field"><label>Value (NOK)</label><input name="value_nok" type="number" min={0} step="1" /></div>
         <div className="field"><label>Bought</label><input name="purchased_at" type="date" /></div>
         <div className="field"><label>Warranty until</label><input name="warranty_until" type="date" /></div>

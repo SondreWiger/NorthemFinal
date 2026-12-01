@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 import { ConfirmSubmit, Notice, PageHeader, Submit } from '@northem/ui/app';
-import { gearBasics, requireGear } from '@/inventory/data';
+import { gearBasics, gearSettings, requireGear } from '@/inventory/data';
+import { WEEKDAYS } from '@northem/core/inventory';
 import { GearMap } from '@/inventory/map';
 import { LocateFields } from '@/inventory/client';
-import { deletePlace, saveCategories, savePlace } from '../actions';
+import { deletePlace, saveCategories, saveChargeSettings, savePlace } from '../actions';
 
 export const metadata: Metadata = { title: 'Gear settings' };
 
 export default async function GearSettings(props: PageProps<'/inventory/settings'>) {
   const s = await requireGear('/inventory/settings');
   const sp = await props.searchParams;
-  const { categories, places } = await gearBasics(s.org.id);
+  const [{ categories, places }, settings] = await Promise.all([gearBasics(s.org.id), gearSettings(s.org.id)]);
   const byCode = new Map(categories.map((c) => [c.code, c]));
   return (
     <>
@@ -31,6 +32,22 @@ export default async function GearSettings(props: PageProps<'/inventory/settings
           <div><Submit>Save categories</Submit></div>
         </form>
         <div className="stack">
+          <form action={saveChargeSettings} className="card stack" id="charging">
+            <h2>Charging</h2>
+            <p className="small muted" style={{ margin: 0 }}>Batteries must be marked charged on charging day, and the day before a booking starts. Reminders go out by mail in the morning, and again in the afternoon if some are still not marked.</p>
+            <div className="field"><label htmlFor="charge_day">Charging day</label>
+              <select id="charge_day" name="charge_day" defaultValue={settings.charge_day}>
+                <option value={0}>No weekly charging day</option>
+                {WEEKDAYS.slice(1).map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+              </select></div>
+            <div className="field"><label htmlFor="stale_days">Warn when a charge is older than (days)</label>
+              <input id="stale_days" name="stale_days" type="number" min={1} max={365} defaultValue={settings.stale_days} /></div>
+            <label className="check"><input type="checkbox" name="remind_before_booking" defaultChecked={settings.remind_before_booking} /> Remind the day before a booking starts</label>
+            <div className="field"><label htmlFor="remind_emails">Send reminders to</label>
+              <input id="remind_emails" name="remind_emails" defaultValue={settings.remind_emails.join(', ')} placeholder="Everyone who manages gear" />
+              <small>Comma-separated addresses. Leave empty to mail everyone with the &quot;Manage gear inventory&quot; permission.</small></div>
+            <div><Submit>Save charging</Submit></div>
+          </form>
           <form action={savePlace} className="card stack">
             <h2>Add a place</h2>
             <GearMap pins={[]} places={places.map((p) => ({ lat: p.lat, lng: p.lng, radius: p.radius_m, name: p.name }))} pick height={260} />

@@ -73,3 +73,7 @@ export function submissionAlertMail(p: { brand: string; formLabel: string; name:
 export function replyMail(p: { brand: string; subject: string; body: string }) {
   return { subject: p.subject, ...layout(p.brand, p.subject, p.body.split(/\n{2,}/)) };
 }
+
+export function chargeMail(p: { brand: string; title: string; lines: string[]; url: string; foot?: string }) {
+  return { subject: p.title, ...layout(p.brand, p.title, p.lines, { label: 'Open the charging list', url: p.url }, p.foot ?? 'Mark them charged on the charging list, or scan them in Gear → Scan.') };
+}

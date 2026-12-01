@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CONDITION_LABEL, INV_CONDITIONS, type InvCondition } from '@northem/core/inventory';
+import { CONDITION_LABEL, INV_CONDITIONS, INV_POWER, POWER_LABEL, type InvCondition, type InvPower } from '@northem/core/inventory';
 import { wizardCreate, wizardNextCode } from '../../app/(app)/inventory/actions';
 
 type Kit = { code: number; name: string; color: string | null; count: number };
@@ -46,6 +46,7 @@ export function AddGearWizard({ kits, categories, projects, canManage, initialKi
   const [newKit, setNewKit] = useState<string | null>(null);
   const [serial, setSerial] = useState('');
   const [condition, setCondition] = useState<InvCondition>('good');
+  const [power, setPower] = useState<InvPower>('none');
   const [value, setValue] = useState('');
   const [copies, setCopies] = useState(1);
   const [project, setProject] = useState('');
@@ -91,7 +92,7 @@ export function AddGearWizard({ kits, categories, projects, canManage, initialKi
     fd.set('name', name.trim()); fd.set('brand', brand); fd.set('model', model); fd.set('serial', serial);
     fd.set('category_code', String(cat ?? 9));
     if (newKit != null) fd.set('new_kit_name', newKit.trim()); else fd.set('kit_code', String(kit ?? 0));
-    fd.set('condition', condition); fd.set('value_nok', value); fd.set('copies', String(copies)); fd.set('project_id', project);
+    fd.set('condition', condition); fd.set('power', power); fd.set('value_nok', value); fd.set('copies', String(copies)); fd.set('project_id', project);
     fd.set('tags', tags); fd.set('description', notes);
     if (parent) fd.set('parent_id', parent.id);
     photos.forEach((p) => fd.append('photos', p.file));
@@ -241,6 +242,9 @@ export function AddGearWizard({ kits, categories, projects, canManage, initialKi
             <p className="muted">All optional. Skip ahead if you are in a hurry.</p>
             <div className="field"><label>Condition</label>
               <div className="wiz-chips">{INV_CONDITIONS.map((c) => <button key={c} type="button" className={`badge${condition === c ? ' badge-accent' : ''}`} onClick={() => setCondition(c)}>{CONDITION_LABEL[c]}</button>)}</div></div>
+            <div className="field"><label>Battery</label>
+              <div className="wiz-chips">{INV_POWER.map((p) => <button key={p} type="button" className={`badge${power === p ? ' badge-accent' : ''}`} onClick={() => setPower(p)}>{POWER_LABEL[p]}</button>)}</div>
+              <small>Batteries and battery-powered gear show up on the charging list.</small></div>
             <div className="field"><label>How many identical ones</label>
               <div className="wiz-stepper">
                 <button type="button" className="btn" onClick={() => setCopies((n) => Math.max(1, n - 1))} aria-label="Fewer">−</button>
@@ -277,6 +281,7 @@ export function AddGearWizard({ kits, categories, projects, canManage, initialKi
               <dt>Kit</dt><dd><button type="button" className="link-btn" onClick={() => setStep(3)}>{newKit != null ? `New: ${newKit}` : `${pad(kit ?? 0)} ${kitName}`}</button></dd>
               {parent ? <><dt>In set</dt><dd>{parent.code} {parent.name}</dd></> : null}
               <dt>Condition</dt><dd>{CONDITION_LABEL[condition]}</dd>
+              {power !== 'none' ? <><dt>Battery</dt><dd>{POWER_LABEL[power]}</dd></> : null}
               <dt>Photos</dt><dd>{photos.length || 'None'}</dd>
               {serial ? <><dt>Serial</dt><dd className="mono">{serial}</dd></> : null}
               {value ? <><dt>Value</dt><dd>{Number(value).toLocaleString('nb-NO')} kr</dd></> : null}

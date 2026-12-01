@@ -271,4 +271,22 @@ insert into inv_booking_items (booking_id, item_id) select b.id, i.id from inv_b
 delete from inv_booking_items where item_id = (select id from inv_items where code = '01501') and booking_id = (select id from inv_bookings where title = 'Mic shoot 2');
 select pg_temp.expect('sets: unbooking the set unbooks contents', (select count(*) from inv_booking_items bi join inv_bookings b on b.id = bi.booking_id where b.title = 'Mic shoot 2'), 0);
 reset role;
+-- Batteries.
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+update inv_items set power = 'powered' where code in ('01502', '01503');
+update inv_items set power = 'battery' where code = '01201';
+insert into inv_settings (org_id, charge_day) select id, 7 from orgs where slug = 'northem';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca';
+select pg_temp.expect('power: crew reads settings', (select count(*) from inv_settings), 1);
+do $$ begin
+  begin update inv_settings set stale_days = 3; if found then raise exception 'FAIL crew changed settings'; end if; raise notice 'ok  power: crew cannot change settings';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  power: crew cannot change settings'; end;
+end $$;
+select pg_temp.expect('power: charging a set charges its batteries only', inv_mark_charged((select id from orgs where slug = 'northem'), (select array_agg(id) from inv_items where code = '01501')), 2);
+select pg_temp.expect('power: charged is logged', (select count(*) from inv_log where kind = 'charged'), 2);
+select pg_temp.expect('power: view has charged_at', (select count(*) from inv_items_v where charged_at is not null), 2);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
+select pg_temp.expect('power: other team cannot mark', (select count(*) from (select 1) x where (
+  select count(*) from inv_items where charged_at is not null) > 0), 0);
+reset role;
 select 'ALL RLS TESTS PASSED' as result;

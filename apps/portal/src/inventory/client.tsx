@@ -99,3 +99,28 @@ export function CopyButton({ text, children = 'Copy' }: { text: string; children
     }}>{done ? 'Copied' : children}</button>
   );
 }
+
+/**
+ * Opens and closes a set's contents in the gear list. Rows carry
+ * data-parent (their set) and data-anc (every set above them), so closing a
+ * set hides everything inside it, however deep.
+ */
+export function SetToggle({ id, count }: { id: string; count: number }) {
+  return (
+    <button type="button" className="inv-set-toggle" data-set-toggle={id} aria-expanded="false"
+      onClick={(e) => {
+        const btn = e.currentTarget;
+        const table = btn.closest('table');
+        if (!table) return;
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(open));
+        if (open) table.querySelectorAll<HTMLElement>(`tr[data-parent="${id}"]`).forEach((r) => { r.hidden = false; });
+        else table.querySelectorAll<HTMLElement>(`tr[data-anc~="${id}"]`).forEach((r) => {
+          r.hidden = true;
+          r.querySelectorAll('[data-set-toggle]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+        });
+      }}>
+      <span aria-hidden>▸</span> {count} inside
+    </button>
+  );
+}

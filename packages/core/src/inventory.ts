@@ -5,6 +5,10 @@ export type InvState = 'in' | 'out' | 'repair' | 'lost' | 'retired';
 export type InvCondition = 'new' | 'good' | 'worn' | 'damaged' | 'broken';
 export type InvStatus = 'available' | 'booked' | 'out' | 'overdue' | 'repair' | 'lost' | 'retired';
 export type InvBookingStatus = 'hold' | 'confirmed' | 'out' | 'returned' | 'cancelled';
+/** none, a battery itself, or gear with a built-in battery that needs charging. */
+export type InvPower = 'none' | 'battery' | 'powered';
+export const INV_POWER: InvPower[] = ['none', 'battery', 'powered'];
+export const POWER_LABEL: Record<InvPower, string> = { none: 'No battery', battery: 'Battery', powered: 'Battery powered' };
 
 export const INV_STATES: InvState[] = ['in', 'out', 'repair', 'lost', 'retired'];
 export const INV_CONDITIONS: InvCondition[] = ['new', 'good', 'worn', 'damaged', 'broken'];
@@ -37,6 +41,7 @@ export interface InvItem {
   label_printed_at: string | null; label_code: string | null;
   /** The set this item is packed in (a DJI Mic 2 case holding its transmitters). */
   parent_id: string | null;
+  power: InvPower; charged_at: string | null;
   created_at: string; updated_at: string;
 }
 /** A row of the inv_items_v view. */
@@ -64,12 +69,12 @@ export const LOG_LABEL: Record<string, string> = {
   created: 'Added', edited: 'Edited', moved: 'New code', state: 'Status', condition: 'Condition', assigned: 'Assigned to',
   checkout: 'Checked out', checkin: 'Checked in', handover: 'Handed over', booked: 'Booked', unbooked: 'Removed from booking',
   note: 'Note', damage: 'Damage reported', repaired: 'Repaired', lost: 'Reported lost', found: 'Found', photo: 'Photo added',
-  located: 'Located', audit_found: 'Kit check: here', audit_missing: 'Kit check: missing', set: 'Set',
+  located: 'Located', audit_found: 'Kit check: here', audit_missing: 'Kit check: missing', set: 'Set', charged: 'Charged',
 };
 export const LOG_GLYPH: Record<string, string> = {
   created: '+', edited: '✎', moved: '⇄', state: '◐', condition: '◑', assigned: '▦', checkout: '↗', checkin: '↙', handover: '⇆',
   booked: '◷', unbooked: '◌', note: '✐', damage: '⚠', repaired: '✓', lost: '?', found: '!', photo: '▣', located: '⌖',
-  audit_found: '✓', audit_missing: '✗', set: '▤',
+  audit_found: '✓', audit_missing: '✗', set: '▤', charged: 'ϟ',
 };
 
 // ---------------------------------------------------------------------------
@@ -170,4 +175,38 @@ export function range(a: string, b: string) {
   const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: INV_TZ });
   const t = (iso: string) => when(iso, { hour: '2-digit', minute: '2-digit' });
   return day(a) === day(b) ? `${when(a)}–${t(b)}` : `${when(a)} – ${when(b)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Charging: a weekly charging day, a check before shoots, and a stale warning.
+// ---------------------------------------------------------------------------
+
+export interface InvSettings { org_id: string; charge_day: number; stale_days: number; remind_before_booking: boolean; remind_emails: string[] }
+export const DEFAULT_SETTINGS = { charge_day: 7, stale_days: 21, remind_before_booking: true, remind_emails: [] as string[] };
+export const WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** Today's date ("2026-12-01") and ISO weekday (1 = Monday) in the team's zone. */
+export function teamToday(now = new Date()) {
+  const date = now.toLocaleDateString('en-CA', { timeZone: INV_TZ });
+  const wd = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return { date, weekday: wd === 0 ? 7 : wd };
+}
+/** The team-zone calendar date of an instant. */
+export const teamDate = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: INV_TZ });
+
+export type ChargeState = 'none' | 'today' | 'ok' | 'stale' | 'never';
+/** today: charged today; ok: within the stale limit; stale: older; never: no charge logged. */
+export function chargeState(i: { power: InvPower; charged_at: string | null }, staleDays: number, now = new Date()): ChargeState {
+  if (i.power === 'none') return 'none';
+  if (!i.charged_at) return 'never';
+  if (teamDate(i.charged_at) === teamToday(now).date) return 'today';
+  return now.getTime() - new Date(i.charged_at).getTime() > staleDays * 864e5 ? 'stale' : 'ok';
+}
+export const CHARGE_LABEL: Record<ChargeState, string> = { none: '', today: 'Charged today', ok: 'Charged', stale: 'Needs a charge', never: 'Never logged' };
+export const CHARGE_BADGE: Record<ChargeState, string> = { none: '', today: 'badge-ok', ok: 'badge-ok', stale: 'badge-warn', never: 'badge-warn' };
+
+/** "today", "2 d ago", "3 w ago" */
+export function timeAgoShort(iso: string, now = new Date()) {
+  const d = Math.floor((now.getTime() - new Date(iso).getTime()) / 864e5);
+  return d < 1 ? 'today' : d < 14 ? `${d} d ago` : d < 120 ? `${Math.round(d / 7)} w ago` : `${Math.round(d / 30)} mo ago`;
 }

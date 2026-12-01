@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { getSession } from '@northem/core/session';
-import { INV_CONDITIONS, parseScan, type InvCondition, type InvItemRow } from '@northem/core/inventory';
+import { INV_CONDITIONS, INV_POWER, parseScan, type InvCondition, type InvItemRow, type InvPower } from '@northem/core/inventory';
 
 // Every write runs as the signed-in person, so row-level security and the
 // inventory functions in Postgres decide what is allowed. Pages get the
@@ -20,7 +20,7 @@ const friendly = (m: string) =>
   : m.includes('duplicate key') && m.includes('code') ? 'That code is taken. Pick another item number.'
   : m.includes('inv_items_org_id_kit_code_fkey') ? 'That kit does not exist.'
   : m.includes('violates foreign key') && m.includes('inv_items') ? 'Move or delete the items in it first.'
-  : m.includes('inv_log_kind_check') ? 'Run the latest database update (0013) first.'
+  : m.includes('inv_log_kind_check') ? 'Run the latest database update (0014) first.'
   : m;
 
 async function gear() {
@@ -63,6 +63,7 @@ function itemFields(fd: FormData) {
     condition: INV_CONDITIONS.includes(condition) ? condition : 'good',
     value_nok: num(fd, 'value_nok'), purchased_at: str(fd, 'purchased_at', 10) || null, warranty_until: str(fd, 'warranty_until', 10) || null,
     project_id: str(fd, 'project_id', 40) || null,
+    ...(fd.has('power') ? { power: INV_POWER.includes(str(fd, 'power', 10) as InvPower) ? str(fd, 'power', 10) : 'none' } : {}),
   };
 }
 
@@ -597,4 +598,44 @@ export async function removeFromSet(fd: FormData) {
   const { data, error } = await db.from('inv_items').update({ parent_id: null }).eq('id', str(fd, 'id', 40)).select('id');
   revalidatePath('/inventory', 'layout');
   go(back, error ? friendly(error.message) : data?.length ? 'Taken out of the set.' : 'You need the "Manage gear inventory" permission for that.');
+}
+
+// ---------------------------------------------------------------------------
+// Charging
+// ---------------------------------------------------------------------------
+
+export async function markCharged(fd: FormData) {
+  const { s, db } = await gear();
+  const ids = fd.getAll('item').map(String).filter(Boolean).slice(0, 2000);
+  const back = str(fd, 'back', 400) || '/inventory/charging';
+  if (!ids.length) go(back, 'Tick what you charged first.');
+  const { data, error } = await db.rpc('inv_mark_charged', { p_org: s.org.id, p_items: ids, p_note: str(fd, 'note', 300) || null });
+  revalidatePath('/inventory', 'layout');
+  const n = (data as number | null) ?? 0;
+  go(back, error ? friendly(error.message) : n ? `Marked ${n} as charged.` : 'None of those have a battery. Set Power on the item first.');
+}
+
+export async function setPower(fd: FormData) {
+  const { db } = await gear();
+  const back = str(fd, 'back', 400) || '/inventory';
+  const power = str(fd, 'power', 10) as InvPower;
+  if (!INV_POWER.includes(power)) go(back, 'Unknown power type.');
+  const ids = fd.getAll('item').map(String).filter(Boolean).slice(0, 1000);
+  const { data, error } = await db.from('inv_items').update({ power }).in('id', ids).select('id');
+  revalidatePath('/inventory', 'layout');
+  go(back, error ? friendly(error.message) : data?.length ? `Updated ${data.length}.` : 'You need the "Manage gear inventory" permission for that.');
+}
+
+export async function saveChargeSettings(fd: FormData) {
+  const { s, db } = await gear();
+  const emails = str(fd, 'remind_emails', 2000).split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)).slice(0, 30);
+  const { error } = await db.from('inv_settings').upsert({
+    org_id: s.org.id,
+    charge_day: Math.min(Math.max(num(fd, 'charge_day') ?? 7, 0), 7),
+    stale_days: Math.min(Math.max(num(fd, 'stale_days') ?? 21, 1), 365),
+    remind_before_booking: fd.get('remind_before_booking') === 'on',
+    remind_emails: emails, updated_at: new Date().toISOString(),
+  }, { onConflict: 'org_id' });
+  revalidatePath('/inventory', 'layout');
+  go('/inventory/settings', error ? friendly(error.message) : 'Charging settings saved.');
 }
