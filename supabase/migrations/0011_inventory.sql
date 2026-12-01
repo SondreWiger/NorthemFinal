@@ -405,7 +405,8 @@ create trigger inv_images_org before insert on inv_images for each row execute f
 --           | out | overdue (out past its booking's end) | repair | lost | retired
 -- ---------------------------------------------------------------------------
 
-create or replace view inv_items_v with (security_invoker = true) as
+drop view if exists inv_items_v;
+create view inv_items_v with (security_invoker = true) as
 select i.*,
   k.name as kit_name, k.color as kit_color, c.name as category_name, c.icon as category_icon,
   p.title as project_title,

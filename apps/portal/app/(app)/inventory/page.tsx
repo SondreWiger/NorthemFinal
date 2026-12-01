@@ -133,7 +133,7 @@ export default async function Gear(props: PageProps<'/inventory'>) {
                   <span className="inv-card-body">
                     <span className="row" style={{ justifyContent: 'space-between' }}><Code code={i.code} /><StatusBadge status={i.status} /></span>
                     <a href={`/inventory/${i.code}`}><strong>{i.name}</strong></a>
-                    <small>{whereabouts(i)}</small>
+                    <small>{whereabouts(i)}{setNote(i)}</small>
                   </span>
                 </label>
               ))}
@@ -153,7 +153,7 @@ export default async function Gear(props: PageProps<'/inventory'>) {
                       <td>
                         <a href={`/inventory/${i.code}`} className="row" style={{ flexWrap: 'nowrap', gap: 10 }}>
                           <Thumb src={photos.get(i.cover_path ?? '')} name={i.name} size={34} />
-                          <span style={{ minWidth: 0 }}><strong>{i.name}</strong><br /><small className="muted">{[i.brand, i.model].filter(Boolean).join(' ') || i.category_name}</small></span>
+                          <span style={{ minWidth: 0 }}><strong>{i.name}</strong><br /><small className="muted">{[i.brand, i.model].filter(Boolean).join(' ') || i.category_name}{setNote(i)}</small></span>
                         </a>
                       </td>
                       <td className="inv-hide-sm"><a href={`/inventory/kits/${String(i.kit_code).padStart(2, '0')}`}><span className="inv-kit-dot" style={{ background: i.kit_color ?? undefined }} />{i.kit_name}</a></td>
@@ -187,4 +187,9 @@ export default async function Gear(props: PageProps<'/inventory'>) {
       )}
     </>
   );
+}
+
+/** " · set of 3" or " · in 01501" */
+function setNote(i: { child_count: number | null; parent_code: string | null }) {
+  return i.child_count ? ` · set of ${i.child_count}` : i.parent_code ? ` · in ${i.parent_code}` : '';
 }

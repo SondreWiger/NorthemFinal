@@ -22,14 +22,22 @@ export const gearBasics = cache(async (orgId: string) => {
   return { kits: (kits as InvKit[]) ?? [], categories: (cats as InvCategory[]) ?? [], places: (places as InvPlace[]) ?? [] };
 });
 
-export interface ItemFilter { q?: string; kit?: number; category?: number; status?: string; project?: string; holder?: string; limit?: number }
+export interface ItemFilter {
+  q?: string; kit?: number; category?: number; status?: string; project?: string; holder?: string; limit?: number;
+  kits?: number[]; categories?: number[]; needsLabel?: boolean; parent?: string;
+}
 
 export async function listItems(orgId: string, f: ItemFilter = {}) {
   const db = await supabaseServer();
   let q = db.from('inv_items_v').select('*').eq('org_id', orgId);
   if (f.kit != null) q = q.eq('kit_code', f.kit);
   if (f.category != null) q = q.eq('category_code', f.category);
-  if (f.status) q = f.status === 'active' ? q.neq('state', 'retired') : q.eq('status', f.status);
+  if (f.kits?.length) q = q.in('kit_code', f.kits);
+  if (f.categories?.length) q = q.in('category_code', f.categories);
+  if (f.needsLabel) q = q.eq('needs_label', true);
+  if (f.parent) q = q.eq('parent_id', f.parent);
+  if (f.status === 'all') { /* retired too */ }
+  else if (f.status) q = f.status === 'active' ? q.neq('state', 'retired') : q.eq('status', f.status);
   else q = q.neq('state', 'retired');
   if (f.project) q = q.eq('project_id', f.project);
   if (f.holder) q = q.eq('holder_id', f.holder);

@@ -11,7 +11,8 @@ import { Qr } from '@/inventory/qr';
 import { GearMap } from '@/inventory/map';
 import { CopyButton, LocateFields } from '@/inventory/client';
 import { Code, StatusBadge, whereabouts } from '@/inventory/ui';
-import { addPhotos, checkForm, deleteItem, deletePhoto, pinLocation, report, setCover, setItemState, updateItem } from '../actions';
+import { addPhotos, addToSet, checkForm, deleteItem, deletePhoto, pinLocation, removeFromSet, report, setCover, setItemState, updateItem } from '../actions';
+import { listItems } from '@/inventory/data';
 
 export async function generateMetadata(props: PageProps<'/inventory/[code]'>): Promise<Metadata> {
   const { code } = await props.params;
@@ -25,9 +26,10 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
   if (!/^\d{5}$/.test(code)) notFound();
   const item = await itemByCode(s.org.id, code);
   if (!item) notFound();
-  const [d, basics, team, projects, openBookings] = await Promise.all([
+  const [d, basics, team, projects, openBookings, contents] = await Promise.all([
     itemDetail(item), gearBasics(s.org.id), teamForPicker(s.org.id), projectsForPicker(s.org.id),
     listBookings(s.org.id, { from: new Date().toISOString(), to: new Date(Date.now() + 2 * 864e5).toISOString() }),
+    item.child_count ? listItems(s.org.id, { parent: item.id, status: 'all' }) : Promise.resolve([]),
   ]);
   const [urls, names] = await Promise.all([
     photoUrls(d.images.map((i) => i.storage_path)),
@@ -233,6 +235,32 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
                 <Submit className="btn" pendingText="Logging…">Log it</Submit>
               </form>
             </details>
+          </section>
+
+          <section className="card">
+            <div className="card-head"><h2>{contents.length ? `In this set (${contents.length})` : 'Set'}</h2>
+              {s.manage ? <a className="btn btn-sm" href={`/inventory/new?parent=${code}`}>Add new into it</a> : null}</div>
+            {item.parent_code ? (
+              <p className="small" style={{ marginTop: 0 }}>Packed in <a href={`/inventory/${item.parent_code}`}><Code code={item.parent_code} /> {item.parent_name}</a>. Booking or checking out the set takes this along.</p>
+            ) : null}
+            {contents.length ? (
+              <ul className="list">
+                {contents.map((c) => (
+                  <li key={c.id}><Code code={c.code} /><a className="grow" href={`/inventory/${c.code}`}><strong>{c.name}</strong><small>{whereabouts(c)}</small></a>
+                    {s.manage ? (
+                      <form action={removeFromSet}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={back} />
+                        <button className="btn btn-ghost btn-sm" aria-label={`Take ${c.name} out of the set`}>Take out</button></form>
+                    ) : null}</li>
+                ))}
+              </ul>
+            ) : !item.parent_code ? <p className="muted small" style={{ marginTop: 0 }}>Is this a set, like a mic kit or a lens case? Put items in it and they go along when it is booked, checked out or checked in.</p> : null}
+            {s.manage ? (
+              <form action={addToSet} className="row" style={{ gap: 6, marginTop: 10 }}>
+                <input type="hidden" name="parent_id" value={item.id} /><input type="hidden" name="back" value={back} />
+                <input name="codes" placeholder="Codes to put in it: 01502 01503" inputMode="numeric" style={{ flex: 1, minWidth: 0 }} aria-label="Codes to put in this set" />
+                <Submit className="btn" pendingText="Adding…">Put in</Submit>
+              </form>
+            ) : null}
           </section>
 
           <section className="card inv-label-card">

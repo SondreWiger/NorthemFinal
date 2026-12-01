@@ -21,10 +21,13 @@ Gear → Labels prints sheets or tape. Print at 100% scale.
 - **Just the code** (default): the QR holds the five digits, which makes a 21×21 QR, the smallest that exists. It scans at 7 mm, so the **Micro 10 × 10 mm** stock fits handles, adapters and batteries. Scan these in Gear → Scan.
 - **A link**: the QR holds `HTTPS://PORTAL.NORTHEM.GROUP/I/01210` (upper case so it uses the compact mode, 25×25). Any phone camera opens the item. `/I/…` and `/i/…` both work.
 - Stocks: micro dots (A4, 330 per sheet), 12 mm tape, cable flags (fold round the cable, code on both sides), Avery L7651 (65 per A4), Avery L7160 case labels, Brother QL 62 × 29. "Skip used labels" reuses half-used sheets.
+- **Bulk printing**: tick any kits and categories, or press **All new labels** to print only gear that has never had a label (or whose code changed). Untick single items in the list before printing. After printing, **Mark these as printed** so they drop off "All new labels". Items picked on the gear list can be printed too.
 - **Case labels** (Type → Case labels for kits) carry `K01` and the kit's contents. Scanning a kit label opens the kit, adds the whole kit to a check-out, or starts a kit check.
 
 ## What people do
 
+- **Add gear on a phone**: Gear → Add opens a step-by-step wizard: photo (opens the camera), name, category, kit (or make a new kit there), optional details, and a check screen with the code it will get. "Add another" keeps the kit, and everything added in one go can be printed at the end. The one-page form is still there for a desk.
+- **Sets (items inside items)**: a DJI Mic 2 is an item with its own code in a kit, and holds its transmitters, receiver and case as items of their own. On the set's page, type or scan the codes to put in it, or "Add new into it". Booking, checking out, checking in and kit checks on the set take its contents along. Contents already booked elsewhere for those dates are left out (the conflict check lists them first). Sets can hold sets, 5 deep.
 - **Scan** (works on a phone, with a handheld USB/Bluetooth scanner, or by typing): look up, check out a pile of gear to someone, check in, pin where gear is, or **check a kit** (scan the case, then every item; anything missing is logged).
 - **Book**: pick dates, see what is free, book single items or whole kits for a production. Postgres refuses double bookings. Bookings can be pencilled in (on hold). The booking page is also the printable packing list and checks everything out or in at once.
 - **Status** of every item: available, booked now, out (with whom, until when), overdue, in repair, lost, retired.
@@ -36,14 +39,14 @@ Gear → Labels prints sheets or tape. Print at 100% scale.
 
 ## How it is built
 
-- Database: `supabase/migrations/0011_inventory.sql`. Tables `inv_categories`, `inv_kits`, `inv_items` (code is a generated column), `inv_images`, `inv_bookings` + `inv_booking_items` (a GiST exclusion constraint stops double booking), `inv_sightings`, `inv_places`, `inv_log`; view `inv_items_v` works out the status. Check-out and check-in (`inv_check`), reports (`inv_report`) and kit checks (`inv_audit`) are SECURITY DEFINER functions, so crew never write items directly and every change is logged in the same transaction. Photos live in the private `inventory` bucket under `<org_id>/<item_id>/`.
+- Database: `supabase/migrations/0011_inventory.sql`, plus `0012_inventory_labels.sql` (which labels are printed) and `0013_inventory_sets.sql` (items inside items). Tables `inv_categories`, `inv_kits`, `inv_items` (code is a generated column), `inv_images`, `inv_bookings` + `inv_booking_items` (a GiST exclusion constraint stops double booking), `inv_sightings`, `inv_places`, `inv_log`; view `inv_items_v` works out the status. Check-out and check-in (`inv_check`), reports (`inv_report`) and kit checks (`inv_audit`) are SECURITY DEFINER functions, so crew never write items directly and every change is logged in the same transaction. Photos live in the private `inventory` bucket under `<org_id>/<item_id>/`.
 - Portal: `apps/portal/app/(app)/inventory/*`, helpers in `apps/portal/src/inventory/*`, shared code (code parsing, label stocks, labels) in `packages/core/src/inventory.ts`. QR codes are drawn on the server as SVG (`qrcode`); the scanner uses the browser's barcode detector and falls back to `jsqr`; maps are Leaflet on OpenStreetMap tiles.
 - Tests: `pnpm test:db` runs the inventory scenarios with the rest of the RLS tests (crew vs cast vs another company, double booking, check-out/in, audit).
 - Every org gets the ten categories and kit 00 when it is created, so external companies have inventory too.
 
 ## Setting it up
 
-1. Apply migration `0011_inventory.sql` (`supabase db push`, or paste the new `supabase/apply_all.sql` part into the SQL editor). It creates the `inventory` storage bucket.
+1. Apply migrations `0011`, `0012` and `0013` (`supabase db push`, or paste the new `supabase/apply_all.sql` part into the SQL editor). It creates the `inventory` storage bucket.
 2. In Gear → Settings, add the studio and storage as places (tick "Gear lives here").
 3. In Gear → Kits, make the kits (01 Camera kit A, 02 Lighting, …).
 4. Add gear, or paste a list in Gear → Import.
