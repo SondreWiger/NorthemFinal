@@ -2,21 +2,25 @@
 -- of a production (media, bloopers, trivia, diary moments, podcasts),
 -- internal documents, and links to Screenplay Studio and Graphite.
 
-create type project_kind as enum (
+do $$ begin
+  create type project_kind as enum (
   'feature', 'short', 'documentary', 'series', 'episode', 'commercial', 'music_video',
   'branded', 'social', 'specialty_shoot',            -- productions, Specprod, SoNorthem
   'website', 'app', 'tool', 'platform', 'game',       -- development
   'other'
 );
+exception when duplicate_object then null; end $$;
 
-create type project_status as enum (
+do $$ begin
+  create type project_status as enum (
   'idea', 'development', 'pre_production', 'production', 'post_production',
   'building', 'beta', 'released', 'live', 'on_hold', 'archived'
 );
+exception when duplicate_object then null; end $$;
 
 -- Reusable themes for public project pages, built by hand in admin.
 -- tokens: colours, fonts, radii, grain, motion. layout: hero style, section order.
-create table themes (
+create table if not exists themes (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   name text not null,
@@ -27,9 +31,10 @@ create table themes (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+drop trigger if exists themes_updated on themes;
 create trigger themes_updated before update on themes for each row execute function set_updated_at();
 
-create table projects (
+create table if not exists projects (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   division_id uuid references divisions(id) on delete set null,
@@ -59,11 +64,12 @@ create table projects (
   updated_at timestamptz not null default now(),
   unique (org_id, slug)
 );
+drop trigger if exists projects_updated on projects;
 create trigger projects_updated before update on projects for each row execute function set_updated_at();
-create index projects_org_idx on projects(org_id, division_id);
-create index projects_public_idx on projects(org_id, visibility) where published_at is not null;
+create index if not exists projects_org_idx on projects(org_id, division_id);
+create index if not exists projects_public_idx on projects(org_id, visibility) where published_at is not null;
 
-create table project_members (
+create table if not exists project_members (
   project_id uuid not null references projects(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   role project_role not null default 'crew',
@@ -73,14 +79,14 @@ create table project_members (
   added_at timestamptz not null default now(),
   primary key (project_id, user_id)
 );
-create index project_members_user_idx on project_members(user_id);
+create index if not exists project_members_user_idx on project_members(user_id);
 
 -- ---------------------------------------------------------------------------
 -- Credits: who did what. Clicking a credited person on a public page opens
 -- their filmography, which is just their credits on public projects.
 -- ---------------------------------------------------------------------------
 
-create table credits (
+create table if not exists credits (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references projects(id) on delete cascade,
   person_id uuid not null references people(id) on delete cascade,
@@ -92,16 +98,18 @@ create table credits (
   is_public boolean not null default true,
   created_at timestamptz not null default now()
 );
-create index credits_project_idx on credits(project_id, department, billing);
-create index credits_person_idx on credits(person_id);
+create index if not exists credits_project_idx on credits(project_id, department, billing);
+create index if not exists credits_person_idx on credits(person_id);
 
 -- ---------------------------------------------------------------------------
 -- The real side of a production
 -- ---------------------------------------------------------------------------
 
-create type media_kind as enum ('still', 'bts', 'blooper', 'poster', 'concept', 'video', 'screenshot', 'audio');
+do $$ begin
+  create type media_kind as enum ('still', 'bts', 'blooper', 'poster', 'concept', 'video', 'screenshot', 'audio');
+exception when duplicate_object then null; end $$;
 
-create table media (
+create table if not exists media (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references projects(id) on delete cascade,
   kind media_kind not null default 'still',
@@ -119,18 +127,20 @@ create table media (
   created_at timestamptz not null default now(),
   check (storage_path is not null or external_url is not null)
 );
-create index media_project_idx on media(project_id, kind, sort);
+create index if not exists media_project_idx on media(project_id, kind, sort);
 
 -- People tagged in a photo or blooper, so it shows on their profile too.
-create table media_people (
+create table if not exists media_people (
   media_id uuid not null references media(id) on delete cascade,
   person_id uuid not null references people(id) on delete cascade,
   primary key (media_id, person_id)
 );
 
-create type trivia_kind as enum ('trivia', 'goof', 'quote', 'fun_fact', 'confession');
+do $$ begin
+  create type trivia_kind as enum ('trivia', 'goof', 'quote', 'fun_fact', 'confession');
+exception when duplicate_object then null; end $$;
 
-create table trivia (
+create table if not exists trivia (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references projects(id) on delete cascade,
   kind trivia_kind not null default 'trivia',
@@ -141,11 +151,11 @@ create table trivia (
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
-create index trivia_project_idx on trivia(project_id, sort);
+create index if not exists trivia_project_idx on trivia(project_id, sort);
 
 -- Diary of the production: dated moments with text and media, the timeline
 -- of a shoot or a build. The public page can show them as a journey.
-create table moments (
+create table if not exists moments (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references projects(id) on delete cascade,
   happened_on date not null default current_date,
@@ -157,10 +167,10 @@ create table moments (
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
-create index moments_project_idx on moments(project_id, happened_on);
+create index if not exists moments_project_idx on moments(project_id, happened_on);
 
 -- Podcast episodes about a project: hosted by us or linked from elsewhere.
-create table podcast_episodes (
+create table if not exists podcast_episodes (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   project_id uuid references projects(id) on delete cascade,   -- null = general episode
@@ -178,9 +188,9 @@ create table podcast_episodes (
   created_at timestamptz not null default now(),
   check ((source = 'internal' and storage_path is not null) or (source <> 'internal' and external_url is not null))
 );
-create index podcast_project_idx on podcast_episodes(project_id, published_at desc);
+create index if not exists podcast_project_idx on podcast_episodes(project_id, published_at desc);
 
-create table podcast_guests (
+create table if not exists podcast_guests (
   episode_id uuid not null references podcast_episodes(id) on delete cascade,
   person_id uuid not null references people(id) on delete cascade,
   role text not null default 'guest' check (role in ('host', 'guest')),
@@ -194,7 +204,7 @@ create table podcast_guests (
 -- A document is a file we store, a plain link, or a pointer into Screenplay
 -- Studio or Graphite. min_role and departments control who sees it, so cast
 -- get the sides and call sheets but not the budget.
-create table documents (
+create table if not exists documents (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references projects(id) on delete cascade,
   title text not null,
@@ -211,13 +221,14 @@ create table documents (
   updated_at timestamptz not null default now(),
   check (storage_path is not null or url is not null or external_id is not null)
 );
+drop trigger if exists documents_updated on documents;
 create trigger documents_updated before update on documents for each row execute function set_updated_at();
-create index documents_project_idx on documents(project_id, category);
+create index if not exists documents_project_idx on documents(project_id, category);
 
 -- A project linked to a Screenplay Studio project or a Graphite workspace/page.
 -- The portal reads from those apps server-side with the viewer's own token
 -- (see user_connections), so it never shows more than the person could see there.
-create table project_links (
+create table if not exists project_links (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references projects(id) on delete cascade,
   provider text not null check (provider in ('screenplay_studio', 'graphite', 'cinderra', 'castingcall', 'github', 'other')),
@@ -232,7 +243,7 @@ create table project_links (
 
 -- Per-user tokens for SPS / Graphite. Server-only: RLS on, no policies, and
 -- the token is encrypted by the app (AES-GCM, key in env) before it lands here.
-create table user_connections (
+create table if not exists user_connections (
   user_id uuid not null references auth.users(id) on delete cascade,
   provider text not null check (provider in ('screenplay_studio', 'graphite')),
   token_ciphertext text not null,

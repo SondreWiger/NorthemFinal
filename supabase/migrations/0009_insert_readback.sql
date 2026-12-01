@@ -6,6 +6,7 @@
 -- read what they just made, and so can org admins.
 
 drop policy if exists projects_read on projects;
+drop policy if exists projects_read on projects;
 create policy projects_read on projects for select
   using ((visibility in ('public', 'unlisted') and published_at is not null and published_at <= now())
          or created_by = auth.uid()
@@ -13,6 +14,7 @@ create policy projects_read on projects for select
          or has_perm(org_id, 'projects.manage_all')
          or can_view_project(id));
 
+drop policy if exists channels_read on chat_channels;
 drop policy if exists channels_read on chat_channels;
 create policy channels_read on chat_channels for select
   using (created_by = auth.uid() or can_read_channel(id));

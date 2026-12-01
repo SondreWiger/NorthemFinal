@@ -173,6 +173,7 @@ begin
   end if;
   return coalesce(new, old);
 end $$;
+drop trigger if exists org_members_guard on org_members;
 create trigger org_members_guard before insert or update or delete on org_members
   for each row execute function org_members_guard();
 
@@ -193,6 +194,7 @@ begin
   end if;
   return coalesce(new, old);
 end $$;
+drop trigger if exists project_members_guard on project_members;
 create trigger project_members_guard before insert or update or delete on project_members
   for each row execute function project_members_guard();
 
@@ -207,6 +209,7 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists people_guard on people;
 create trigger people_guard before update on people for each row execute function people_guard();
 
 -- Chat authors may edit body/attachments or soft-delete; nothing else moves.
@@ -229,6 +232,7 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists chat_messages_guard on chat_messages;
 create trigger chat_messages_guard before update on chat_messages
   for each row execute function chat_messages_guard();
 
@@ -244,6 +248,7 @@ begin
   values (new.org_id, new.id, 'project', new.title, new.created_by, 'cast');
   return new;
 end $$;
+drop trigger if exists projects_after_insert on projects;
 create trigger projects_after_insert after insert on projects
   for each row execute function projects_after_insert();
 
@@ -253,6 +258,7 @@ begin
   if auth.uid() is not null then new.created_by := auth.uid(); end if;
   return new;
 end $$;
+drop trigger if exists projects_before_insert on projects;
 create trigger projects_before_insert before insert on projects
   for each row execute function projects_before_insert();
 
@@ -270,6 +276,7 @@ begin
           jsonb_build_object('project_id', new.project_id, 'credit_id', new.id));
   return new;
 end $$;
+drop trigger if exists credits_notify on credits;
 create trigger credits_notify after insert on credits for each row execute function notify_credit();
 
 create or replace function notify_project_member() returns trigger
@@ -283,6 +290,7 @@ begin
           jsonb_build_object('project_id', new.project_id, 'role', new.role));
   return new;
 end $$;
+drop trigger if exists project_members_notify on project_members;
 create trigger project_members_notify after insert on project_members
   for each row execute function notify_project_member();
 
@@ -417,122 +425,171 @@ alter table chat_reactions enable row level security;
 alter table chat_dm_pairs enable row level security;
 
 -- Orgs, domains, divisions: public metadata the sites need to render.
+drop policy if exists orgs_read on orgs;
 create policy orgs_read on orgs for select using (true);
+drop policy if exists orgs_update on orgs;
 create policy orgs_update on orgs for update using (org_role_at_least(id, 'admin')) with check (org_role_at_least(id, 'admin'));
 
+drop policy if exists domains_read on org_domains;
 create policy domains_read on org_domains for select using (true);
+drop policy if exists domains_write on org_domains;
 create policy domains_write on org_domains for all using (org_role_at_least(org_id, 'owner')) with check (org_role_at_least(org_id, 'owner'));
 
+drop policy if exists divisions_read on divisions;
 create policy divisions_read on divisions for select using (is_public or org_role_at_least(org_id, 'guest'));
+drop policy if exists divisions_write on divisions;
 create policy divisions_write on divisions for all using (has_perm(org_id, 'sites.edit')) with check (has_perm(org_id, 'sites.edit'));
 
 -- Profiles: public ones to everyone, the rest to colleagues; only you edit yours.
+drop policy if exists profiles_read on profiles;
 create policy profiles_read on profiles for select using (is_public or id = auth.uid() or shares_org(id));
+drop policy if exists profiles_insert on profiles;
 create policy profiles_insert on profiles for insert with check (id = auth.uid());
+drop policy if exists profiles_update on profiles;
 create policy profiles_update on profiles for update using (id = auth.uid()) with check (id = auth.uid());
 
 -- Members: cast and up see the team list; guests and press see only themselves.
+drop policy if exists members_read on org_members;
 create policy members_read on org_members for select
   using (user_id = auth.uid() or org_role_at_least(org_id, 'cast'));
+drop policy if exists members_insert on org_members;
 create policy members_insert on org_members for insert with check (has_perm(org_id, 'people.manage'));
+drop policy if exists members_update on org_members;
 create policy members_update on org_members for update
   using (has_perm(org_id, 'people.manage')) with check (has_perm(org_id, 'people.manage'));
+drop policy if exists members_delete on org_members;
 create policy members_delete on org_members for delete
   using (user_id = auth.uid() or has_perm(org_id, 'people.manage'));
 
+drop policy if exists perms_read on role_permissions;
 create policy perms_read on role_permissions for select using (org_role_at_least(org_id, 'guest'));
+drop policy if exists perms_write on role_permissions;
 create policy perms_write on role_permissions for all
   using (org_role_at_least(org_id, 'owner')) with check (org_role_at_least(org_id, 'owner'));
 
 -- People (credit-able): public ones to all; managers and project leads create.
+drop policy if exists people_read on people;
 create policy people_read on people for select using (is_public or org_role_at_least(org_id, 'cast'));
+drop policy if exists people_insert on people;
 create policy people_insert on people for insert
   with check (has_perm(org_id, 'people.manage') or has_perm(org_id, 'projects.create'));
+drop policy if exists people_update on people;
 create policy people_update on people for update
   using (has_perm(org_id, 'people.manage') or profile_id = auth.uid())
   with check (has_perm(org_id, 'people.manage') or profile_id = auth.uid());
+drop policy if exists people_delete on people;
 create policy people_delete on people for delete using (has_perm(org_id, 'people.manage'));
 
+drop policy if exists themes_read on themes;
 create policy themes_read on themes for select using (true);
+drop policy if exists themes_write on themes;
 create policy themes_write on themes for all using (has_perm(org_id, 'sites.edit')) with check (has_perm(org_id, 'sites.edit'));
 
 -- Projects
+drop policy if exists projects_read on projects;
 create policy projects_read on projects for select
   using ((visibility in ('public', 'unlisted') and published_at is not null and published_at <= now())
          or can_view_project(id));
+drop policy if exists projects_insert on projects;
 create policy projects_insert on projects for insert with check (has_perm(org_id, 'projects.create'));
+drop policy if exists projects_update on projects;
 create policy projects_update on projects for update
   using (project_role_at_least(id, 'lead')) with check (project_role_at_least(id, 'lead'));
+drop policy if exists projects_delete on projects;
 create policy projects_delete on projects for delete
   using (has_perm(org_id, 'projects.manage_all') or org_role_at_least(org_id, 'admin'));
 
+drop policy if exists pmembers_read on project_members;
 create policy pmembers_read on project_members for select
   using (user_id = auth.uid() or can_view_project(project_id));
+drop policy if exists pmembers_insert on project_members;
 create policy pmembers_insert on project_members for insert with check (project_role_at_least(project_id, 'lead'));
+drop policy if exists pmembers_update on project_members;
 create policy pmembers_update on project_members for update
   using (project_role_at_least(project_id, 'lead')) with check (project_role_at_least(project_id, 'lead'));
+drop policy if exists pmembers_delete on project_members;
 create policy pmembers_delete on project_members for delete
   using (user_id = auth.uid() or project_role_at_least(project_id, 'lead'));
 
 -- Credits
+drop policy if exists credits_read on credits;
 create policy credits_read on credits for select
   using ((is_public and project_is_public(project_id)) or can_view_project(project_id));
+drop policy if exists credits_write on credits;
 create policy credits_write on credits for all
   using (project_role_at_least(project_id, 'lead') or has_perm(project_org(project_id), 'people.manage'))
   with check (project_role_at_least(project_id, 'lead') or has_perm(project_org(project_id), 'people.manage'));
 
 -- Media / trivia / moments: crew contribute, heads and leads publish.
+drop policy if exists media_read on media;
 create policy media_read on media for select
   using ((is_public and project_is_public(project_id)) or project_role_at_least(project_id, 'cast'));
+drop policy if exists media_insert on media;
 create policy media_insert on media for insert
   with check (project_role_at_least(project_id, 'crew') and uploaded_by = auth.uid()
               and (not is_public or project_role_at_least(project_id, 'head')));
+drop policy if exists media_update on media;
 create policy media_update on media for update
   using ((uploaded_by = auth.uid() and project_role_at_least(project_id, 'crew')) or project_role_at_least(project_id, 'head'))
   with check (not is_public or project_role_at_least(project_id, 'head'));
+drop policy if exists media_delete on media;
 create policy media_delete on media for delete
   using ((uploaded_by = auth.uid() and project_role_at_least(project_id, 'crew')) or project_role_at_least(project_id, 'head'));
 
+drop policy if exists media_people_read on media_people;
 create policy media_people_read on media_people for select
   using (exists (select 1 from media m where m.id = media_id));   -- inherits media_read
+drop policy if exists media_people_write on media_people;
 create policy media_people_write on media_people for all
   using (exists (select 1 from media m where m.id = media_id and project_role_at_least(m.project_id, 'crew')))
   with check (exists (select 1 from media m where m.id = media_id and project_role_at_least(m.project_id, 'crew')));
 
+drop policy if exists trivia_read on trivia;
 create policy trivia_read on trivia for select
   using ((is_public and project_is_public(project_id)) or project_role_at_least(project_id, 'cast'));
+drop policy if exists trivia_insert on trivia;
 create policy trivia_insert on trivia for insert
   with check (project_role_at_least(project_id, 'cast') and created_by = auth.uid()
               and (not is_public or project_role_at_least(project_id, 'head')));
+drop policy if exists trivia_update on trivia;
 create policy trivia_update on trivia for update
   using ((created_by = auth.uid() and project_role_at_least(project_id, 'cast')) or project_role_at_least(project_id, 'head'))
   with check (not is_public or project_role_at_least(project_id, 'head'));
+drop policy if exists trivia_delete on trivia;
 create policy trivia_delete on trivia for delete
   using ((created_by = auth.uid() and project_role_at_least(project_id, 'cast')) or project_role_at_least(project_id, 'head'));
 
+drop policy if exists moments_read on moments;
 create policy moments_read on moments for select
   using ((is_public and project_is_public(project_id)) or project_role_at_least(project_id, 'cast'));
+drop policy if exists moments_insert on moments;
 create policy moments_insert on moments for insert
   with check (project_role_at_least(project_id, 'crew') and created_by = auth.uid()
               and (not is_public or project_role_at_least(project_id, 'head')));
+drop policy if exists moments_update on moments;
 create policy moments_update on moments for update
   using ((created_by = auth.uid() and project_role_at_least(project_id, 'crew')) or project_role_at_least(project_id, 'head'))
   with check (not is_public or project_role_at_least(project_id, 'head'));
+drop policy if exists moments_delete on moments;
 create policy moments_delete on moments for delete
   using ((created_by = auth.uid() and project_role_at_least(project_id, 'crew')) or project_role_at_least(project_id, 'head'));
 
 -- Podcasts
+drop policy if exists podcasts_read on podcast_episodes;
 create policy podcasts_read on podcast_episodes for select
   using ((is_public and published_at is not null and published_at <= now()
           and (project_id is null or project_is_public(project_id)))
          or (project_id is null and org_role_at_least(org_id, 'cast'))
          or (project_id is not null and project_role_at_least(project_id, 'cast')));
+drop policy if exists podcasts_write on podcast_episodes;
 create policy podcasts_write on podcast_episodes for all
   using (has_perm(org_id, 'podcasts.publish') or (project_id is not null and project_role_at_least(project_id, 'lead')))
   with check (has_perm(org_id, 'podcasts.publish') or (project_id is not null and project_role_at_least(project_id, 'lead')));
 
+drop policy if exists guests_read on podcast_guests;
 create policy guests_read on podcast_guests for select
   using (exists (select 1 from podcast_episodes e where e.id = episode_id));
+drop policy if exists guests_write on podcast_guests;
 create policy guests_write on podcast_guests for all
   using (exists (select 1 from podcast_episodes e where e.id = episode_id
                  and (has_perm(e.org_id, 'podcasts.publish') or (e.project_id is not null and project_role_at_least(e.project_id, 'lead')))))
@@ -540,53 +597,72 @@ create policy guests_write on podcast_guests for all
                  and (has_perm(e.org_id, 'podcasts.publish') or (e.project_id is not null and project_role_at_least(e.project_id, 'lead')))));
 
 -- Documents and links: role + department gated.
+drop policy if exists documents_read on documents;
 create policy documents_read on documents for select using (can_read_gated(project_id, min_role, departments));
+drop policy if exists documents_insert on documents;
 create policy documents_insert on documents for insert
   with check (project_role_at_least(project_id, 'head') and created_by = auth.uid()
               and can_read_gated(project_id, min_role, departments));
+drop policy if exists documents_update on documents;
 create policy documents_update on documents for update
   using ((created_by = auth.uid() and project_role_at_least(project_id, 'head')) or project_role_at_least(project_id, 'lead'))
   with check (project_role_at_least(project_id, 'head') and can_read_gated(project_id, min_role, departments));
+drop policy if exists documents_delete on documents;
 create policy documents_delete on documents for delete
   using ((created_by = auth.uid() and project_role_at_least(project_id, 'head')) or project_role_at_least(project_id, 'lead'));
 
+drop policy if exists links_read on project_links;
 create policy links_read on project_links for select using (project_role_at_least(project_id, min_role));
+drop policy if exists links_write on project_links;
 create policy links_write on project_links for all
   using (project_role_at_least(project_id, 'lead')) with check (project_role_at_least(project_id, 'lead'));
 
 -- Openings
+drop policy if exists openings_read on openings;
 create policy openings_read on openings for select
   using ((is_public and is_open) or org_role_at_least(org_id, 'crew'));
+drop policy if exists openings_write on openings;
 create policy openings_write on openings for all
   using (has_perm(org_id, 'openings.manage')) with check (has_perm(org_id, 'openings.manage'));
 
 -- Inbox (no insert policy: the server inserts after validation).
+drop policy if exists submissions_read on submissions;
 create policy submissions_read on submissions for select
   using (has_perm(org_id, 'forms.read') or assigned_to = auth.uid());
+drop policy if exists submissions_update on submissions;
 create policy submissions_update on submissions for update
   using (has_perm(org_id, 'forms.manage') or assigned_to = auth.uid())
   with check (has_perm(org_id, 'forms.manage') or assigned_to = auth.uid());
+drop policy if exists submissions_delete on submissions;
 create policy submissions_delete on submissions for delete using (has_perm(org_id, 'forms.manage'));
 
+drop policy if exists snotes_read on submission_notes;
 create policy snotes_read on submission_notes for select
   using (exists (select 1 from submissions s where s.id = submission_id));
+drop policy if exists snotes_insert on submission_notes;
 create policy snotes_insert on submission_notes for insert
   with check (author_id = auth.uid() and exists (select 1 from submissions s where s.id = submission_id));
 
 -- Invites: visible to inviters (token is only a hash); created by the server.
+drop policy if exists invites_read on invites;
 create policy invites_read on invites for select using (has_perm(org_id, 'people.invite'));
+drop policy if exists invites_revoke on invites;
 create policy invites_revoke on invites for update
   using (has_perm(org_id, 'people.invite')) with check (has_perm(org_id, 'people.invite'));
 
 -- Press kits
+drop policy if exists kits_read on press_kits;
 create policy kits_read on press_kits for select
   using ((audience = 'public' and (embargo_until is null or embargo_until <= now()))
          or org_role_at_least(org_id, 'press'));
+drop policy if exists kits_write on press_kits;
 create policy kits_write on press_kits for all
   using (has_perm(org_id, 'sites.edit') or (project_id is not null and project_role_at_least(project_id, 'lead')))
   with check (has_perm(org_id, 'sites.edit') or (project_id is not null and project_role_at_least(project_id, 'lead')));
+drop policy if exists kit_items_read on press_kit_items;
 create policy kit_items_read on press_kit_items for select
   using (exists (select 1 from press_kits k where k.id = kit_id));
+drop policy if exists kit_items_write on press_kit_items;
 create policy kit_items_write on press_kit_items for all
   using (exists (select 1 from press_kits k where k.id = kit_id
                  and (has_perm(k.org_id, 'sites.edit') or (k.project_id is not null and project_role_at_least(k.project_id, 'lead')))))
@@ -594,28 +670,39 @@ create policy kit_items_write on press_kit_items for all
                  and (has_perm(k.org_id, 'sites.edit') or (k.project_id is not null and project_role_at_least(k.project_id, 'lead')))));
 
 -- Personal rows
+drop policy if exists notif_own on notifications;
 create policy notif_own on notifications for select using (user_id = auth.uid());
+drop policy if exists notif_mark on notifications;
 create policy notif_mark on notifications for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists notif_delete on notifications;
 create policy notif_delete on notifications for delete using (user_id = auth.uid());
+drop policy if exists devices_own on devices;
 create policy devices_own on devices for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+drop policy if exists audit_read on audit_log;
 create policy audit_read on audit_log for select using (has_perm(org_id, 'audit.read'));
 
 -- Chat
+drop policy if exists channels_read on chat_channels;
 create policy channels_read on chat_channels for select using (can_read_channel(id));
+drop policy if exists channels_insert on chat_channels;
 create policy channels_insert on chat_channels for insert
   with check (created_by = auth.uid() and (
        (kind = 'channel' and has_perm(org_id, 'chat.create_channel'))
     or (kind = 'project' and project_role_at_least(project_id, 'head') and project_org(project_id) = org_id)
     or (kind = 'group' and org_role_at_least(org_id, 'cast'))));
+drop policy if exists channels_update on chat_channels;
 create policy channels_update on chat_channels for update
   using (can_moderate_channel(id)) with check (can_moderate_channel(id));
+drop policy if exists channels_delete on chat_channels;
 create policy channels_delete on chat_channels for delete
   using (kind <> 'dm' and can_moderate_channel(id));
 
+drop policy if exists cmembers_read on chat_members;
 create policy cmembers_read on chat_members for select using (can_read_channel(channel_id));
 -- Join an open channel yourself, or be added by a channel admin/moderator (or
 -- the creator of a new group adding the first members).
+drop policy if exists cmembers_insert on chat_members;
 create policy cmembers_insert on chat_members for insert
   with check (
     (user_id = auth.uid() and can_read_channel(channel_id))
@@ -625,30 +712,44 @@ create policy cmembers_insert on chat_members for insert
     or exists (select 1 from chat_channels c join org_members m on m.org_id = c.org_id
                where c.id = channel_id and c.kind = 'group' and c.created_by = auth.uid()
                  and m.user_id = chat_members.user_id and m.status = 'active'));
+drop policy if exists cmembers_update on chat_members;
 create policy cmembers_update on chat_members for update
   using (user_id = auth.uid() or can_moderate_channel(channel_id))
   with check (user_id = auth.uid() or can_moderate_channel(channel_id));
+drop policy if exists cmembers_delete on chat_members;
 create policy cmembers_delete on chat_members for delete
   using (user_id = auth.uid() or can_moderate_channel(channel_id));
 
+drop policy if exists messages_read on chat_messages;
 create policy messages_read on chat_messages for select using (can_read_channel(channel_id));
+drop policy if exists messages_insert on chat_messages;
 create policy messages_insert on chat_messages for insert
   with check (author_id = auth.uid() and can_read_channel(channel_id)
               and exists (select 1 from chat_channels c where c.id = channel_id and c.archived_at is null)
               and (thread_root_id is null or exists (select 1 from chat_messages r
                    where r.id = thread_root_id and r.channel_id = chat_messages.channel_id)));
+drop policy if exists messages_update on chat_messages;
 create policy messages_update on chat_messages for update
   using (author_id = auth.uid() or can_moderate_channel(channel_id))
   with check (can_read_channel(channel_id));
+drop policy if exists messages_delete on chat_messages;
 create policy messages_delete on chat_messages for delete using (can_moderate_channel(channel_id));
 
+drop policy if exists reactions_read on chat_reactions;
 create policy reactions_read on chat_reactions for select
   using (exists (select 1 from chat_messages m where m.id = message_id));
+drop policy if exists reactions_insert on chat_reactions;
 create policy reactions_insert on chat_reactions for insert
   with check (user_id = auth.uid() and exists (select 1 from chat_messages m where m.id = message_id));
+drop policy if exists reactions_delete on chat_reactions;
 create policy reactions_delete on chat_reactions for delete using (user_id = auth.uid());
 
+drop policy if exists dm_pairs_read on chat_dm_pairs;
 create policy dm_pairs_read on chat_dm_pairs for select using (auth.uid() in (user_a, user_b));
 
 -- Realtime
-alter publication supabase_realtime add table chat_messages, chat_reactions, chat_members, chat_channels, notifications;
+do $$ begin alter publication supabase_realtime add table chat_messages; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table chat_reactions; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table chat_members; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table chat_channels; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table notifications; exception when duplicate_object then null; end $$;

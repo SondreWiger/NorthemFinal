@@ -2,7 +2,7 @@
 -- reactions and read markers. Realtime via Supabase Realtime (postgres_changes
 -- on chat_messages, filtered by channel_id; RLS applies to realtime too).
 
-create table chat_channels (
+create table if not exists chat_channels (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   project_id uuid references projects(id) on delete cascade,
@@ -21,10 +21,10 @@ create table chat_channels (
   check (kind <> 'project' or project_id is not null),
   check (kind not in ('group', 'dm') or is_private)
 );
-create index chat_channels_org_idx on chat_channels(org_id, kind);
-create index chat_channels_project_idx on chat_channels(project_id);
+create index if not exists chat_channels_org_idx on chat_channels(org_id, kind);
+create index if not exists chat_channels_project_idx on chat_channels(project_id);
 
-create table chat_members (
+create table if not exists chat_members (
   channel_id uuid not null references chat_channels(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   is_admin boolean not null default false,
@@ -33,9 +33,9 @@ create table chat_members (
   joined_at timestamptz not null default now(),
   primary key (channel_id, user_id)
 );
-create index chat_members_user_idx on chat_members(user_id);
+create index if not exists chat_members_user_idx on chat_members(user_id);
 
-create table chat_messages (
+create table if not exists chat_messages (
   id uuid primary key default gen_random_uuid(),
   channel_id uuid not null references chat_channels(id) on delete cascade,
   author_id uuid references auth.users(id) on delete set null,
@@ -49,10 +49,10 @@ create table chat_messages (
   created_at timestamptz not null default now(),
   check (length(body) <= 20000)
 );
-create index chat_messages_channel_idx on chat_messages(channel_id, created_at desc);
-create index chat_messages_thread_idx on chat_messages(thread_root_id, created_at) where thread_root_id is not null;
+create index if not exists chat_messages_channel_idx on chat_messages(channel_id, created_at desc);
+create index if not exists chat_messages_thread_idx on chat_messages(thread_root_id, created_at) where thread_root_id is not null;
 
-create table chat_reactions (
+create table if not exists chat_reactions (
   message_id uuid not null references chat_messages(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   emoji text not null check (length(emoji) <= 32),
@@ -70,11 +70,12 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists chat_messages_after_insert on chat_messages;
 create trigger chat_messages_after_insert after insert on chat_messages
   for each row execute function chat_after_message();
 
 -- One DM channel per pair, created or found atomically.
-create table chat_dm_pairs (
+create table if not exists chat_dm_pairs (
   org_id uuid not null references orgs(id) on delete cascade,
   user_a uuid not null references auth.users(id) on delete cascade,
   user_b uuid not null references auth.users(id) on delete cascade,
