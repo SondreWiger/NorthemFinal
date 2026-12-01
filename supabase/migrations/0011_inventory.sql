@@ -18,9 +18,15 @@
 
 create extension if not exists btree_gist;
 
-create type inv_state as enum ('in', 'out', 'repair', 'lost', 'retired');
-create type inv_condition as enum ('new', 'good', 'worn', 'damaged', 'broken');
-create type inv_booking_status as enum ('hold', 'confirmed', 'out', 'returned', 'cancelled');
+do $$ begin
+  create type inv_state as enum ('in', 'out', 'repair', 'lost', 'retired');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create type inv_condition as enum ('new', 'good', 'worn', 'damaged', 'broken');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create type inv_booking_status as enum ('hold', 'confirmed', 'out', 'returned', 'cancelled');
+exception when duplicate_object then null; end $$;
 
 -- ---------------------------------------------------------------------------
 -- Permission: admins and producers manage inventory by default.
@@ -50,7 +56,7 @@ on conflict do nothing;
 -- Tables
 -- ---------------------------------------------------------------------------
 
-create table inv_categories (
+create table if not exists inv_categories (
   org_id uuid not null references orgs(id) on delete cascade,
   code smallint not null check (code between 0 and 9),
   name text not null check (char_length(name) between 1 and 40),
@@ -60,7 +66,7 @@ create table inv_categories (
 
 -- Named places (studio, storage unit, rental house). A pinned location within
 -- radius_m of a place is labelled with it automatically.
-create table inv_places (
+create table if not exists inv_places (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 80),
@@ -71,9 +77,9 @@ create table inv_places (
   is_base boolean not null default false,      -- where gear lives when it is "in"
   created_at timestamptz not null default now()
 );
-create index inv_places_org_idx on inv_places(org_id);
+create index if not exists inv_places_org_idx on inv_places(org_id);
 
-create table inv_kits (
+create table if not exists inv_kits (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   code smallint not null check (code between 0 and 99),
@@ -86,9 +92,10 @@ create table inv_kits (
   updated_at timestamptz not null default now(),
   unique (org_id, code)
 );
+drop trigger if exists inv_kits_updated on inv_kits;
 create trigger inv_kits_updated before update on inv_kits for each row execute function set_updated_at();
 
-create table inv_items (
+create table if not exists inv_items (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   kit_code smallint not null,
@@ -122,12 +129,13 @@ create table inv_items (
   foreign key (org_id, kit_code) references inv_kits(org_id, code) on update cascade,
   foreign key (org_id, category_code) references inv_categories(org_id, code) on update cascade
 );
-create index inv_items_org_state_idx on inv_items(org_id, state);
-create index inv_items_project_idx on inv_items(project_id) where project_id is not null;
-create index inv_items_holder_idx on inv_items(holder_id) where holder_id is not null;
+create index if not exists inv_items_org_state_idx on inv_items(org_id, state);
+create index if not exists inv_items_project_idx on inv_items(project_id) where project_id is not null;
+create index if not exists inv_items_holder_idx on inv_items(holder_id) where holder_id is not null;
+drop trigger if exists inv_items_updated on inv_items;
 create trigger inv_items_updated before update on inv_items for each row execute function set_updated_at();
 
-create table inv_images (
+create table if not exists inv_images (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   item_id uuid not null references inv_items(id) on delete cascade,
@@ -136,9 +144,9 @@ create table inv_images (
   uploaded_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now()
 );
-create index inv_images_item_idx on inv_images(item_id, created_at);
+create index if not exists inv_images_item_idx on inv_images(item_id, created_at);
 
-create table inv_bookings (
+create table if not exists inv_bookings (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 160),
@@ -154,14 +162,17 @@ create table inv_bookings (
   check (ends_at > starts_at),
   check (ends_at - starts_at <= interval '400 days')
 );
-create index inv_bookings_org_time_idx on inv_bookings(org_id, starts_at);
+create index if not exists inv_bookings_org_time_idx on inv_bookings(org_id, starts_at);
+drop trigger if exists inv_bookings_updated on inv_bookings;
 create trigger inv_bookings_updated before update on inv_bookings for each row execute function set_updated_at();
 
-alter table inv_items add constraint inv_items_booking_fk foreign key (booking_id) references inv_bookings(id) on delete set null;
+do $$ begin
+  alter table inv_items add constraint inv_items_booking_fk foreign key (booking_id) references inv_bookings(id) on delete set null;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 -- One row per item on a booking. The time range is copied from the booking
 -- so Postgres itself refuses double bookings of the same item.
-create table inv_booking_items (
+create table if not exists inv_booking_items (
   booking_id uuid not null references inv_bookings(id) on delete cascade,
   item_id uuid not null references inv_items(id) on delete cascade,
   org_id uuid not null references orgs(id) on delete cascade,
@@ -173,11 +184,11 @@ create table inv_booking_items (
   primary key (booking_id, item_id),
   constraint inv_no_double_booking exclude using gist (item_id with =, tstzrange(starts_at, ends_at) with &&) where (active)
 );
-create index inv_booking_items_item_idx on inv_booking_items(item_id, starts_at);
+create index if not exists inv_booking_items_item_idx on inv_booking_items(item_id, starts_at);
 
 -- Where an item was seen: on a scan, a check-out or check-in, an audit, or a
 -- pin someone dropped on the map.
-create table inv_sightings (
+create table if not exists inv_sightings (
   id bigint generated always as identity primary key,
   org_id uuid not null references orgs(id) on delete cascade,
   item_id uuid not null references inv_items(id) on delete cascade,
@@ -190,10 +201,10 @@ create table inv_sightings (
   user_id uuid references auth.users(id) on delete set null default auth.uid(),
   at timestamptz not null default now()
 );
-create index inv_sightings_item_idx on inv_sightings(item_id, at desc);
+create index if not exists inv_sightings_item_idx on inv_sightings(item_id, at desc);
 
 -- Everything that ever happened to an item. Append-only.
-create table inv_log (
+create table if not exists inv_log (
   id bigint generated always as identity primary key,
   org_id uuid not null references orgs(id) on delete cascade,
   item_id uuid references inv_items(id) on delete cascade,
@@ -207,8 +218,8 @@ create table inv_log (
   booking_id uuid references inv_bookings(id) on delete set null,
   at timestamptz not null default now()
 );
-create index inv_log_item_idx on inv_log(item_id, at desc);
-create index inv_log_org_idx on inv_log(org_id, at desc);
+create index if not exists inv_log_item_idx on inv_log(item_id, at desc);
+create index if not exists inv_log_org_idx on inv_log(org_id, at desc);
 
 -- ---------------------------------------------------------------------------
 -- Defaults for an org: ten categories and kit 00 for loose gear.
@@ -253,6 +264,7 @@ begin
   if b.status in ('returned', 'cancelled') then new.active := false; end if;
   return new;
 end $$;
+drop trigger if exists inv_booking_items_fill on inv_booking_items;
 create trigger inv_booking_items_fill before insert on inv_booking_items for each row execute function inv_booking_items_fill();
 
 create or replace function inv_bookings_sync() returns trigger
@@ -265,6 +277,7 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists inv_bookings_sync on inv_bookings;
 create trigger inv_bookings_sync after update on inv_bookings for each row execute function inv_bookings_sync();
 
 create or replace function inv_booking_items_log() returns trigger
@@ -278,6 +291,7 @@ begin
           b.title, b.project_id, b.id, jsonb_build_object('starts_at', b.starts_at, 'ends_at', b.ends_at));
   return null;
 end $$;
+drop trigger if exists inv_booking_items_log on inv_booking_items;
 create trigger inv_booking_items_log after insert or delete on inv_booking_items for each row execute function inv_booking_items_log();
 
 -- Functions below set inv.quiet so this trigger does not write a second,
@@ -323,6 +337,7 @@ begin
   end if;
   return null;
 end $$;
+drop trigger if exists inv_items_log on inv_items;
 create trigger inv_items_log after insert or update on inv_items for each row execute function inv_items_log();
 
 -- A new sighting becomes the item's last known position, labelled with the
@@ -343,6 +358,7 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists inv_sightings_fill on inv_sightings;
 create trigger inv_sightings_fill before insert on inv_sightings for each row execute function inv_sightings_fill();
 
 create or replace function inv_sightings_after() returns trigger
@@ -359,6 +375,7 @@ begin
   end if;
   return null;
 end $$;
+drop trigger if exists inv_sightings_after on inv_sightings;
 create trigger inv_sightings_after after insert on inv_sightings for each row execute function inv_sightings_after();
 
 create or replace function inv_images_after() returns trigger
@@ -370,6 +387,7 @@ begin
   insert into inv_log (org_id, item_id, kind, message, actor_id) values (new.org_id, new.item_id, 'photo', new.caption, new.uploaded_by);
   return null;
 end $$;
+drop trigger if exists inv_images_after on inv_images;
 create trigger inv_images_after after insert on inv_images for each row execute function inv_images_after();
 
 create or replace function inv_images_org() returns trigger
@@ -378,6 +396,7 @@ begin
   new.org_id := (select org_id from inv_items where id = new.item_id);
   return new;
 end $$;
+drop trigger if exists inv_images_org on inv_images;
 create trigger inv_images_org before insert on inv_images for each row execute function inv_images_org();
 
 -- ---------------------------------------------------------------------------
@@ -386,7 +405,7 @@ create trigger inv_images_org before insert on inv_images for each row execute f
 --           | out | overdue (out past its booking's end) | repair | lost | retired
 -- ---------------------------------------------------------------------------
 
-create view inv_items_v with (security_invoker = true) as
+create or replace view inv_items_v with (security_invoker = true) as
 select i.*,
   k.name as kit_name, k.color as kit_color, c.name as category_name, c.icon as category_icon,
   p.title as project_title,
@@ -602,38 +621,60 @@ alter table inv_booking_items enable row level security;
 alter table inv_sightings enable row level security;
 alter table inv_log enable row level security;
 
+drop policy if exists inv_categories_read on inv_categories;
 create policy inv_categories_read on inv_categories for select using (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_categories_write on inv_categories;
 create policy inv_categories_write on inv_categories for all using (has_perm(org_id, 'inventory.manage')) with check (has_perm(org_id, 'inventory.manage'));
+drop policy if exists inv_places_read on inv_places;
 create policy inv_places_read on inv_places for select using (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_places_write on inv_places;
 create policy inv_places_write on inv_places for all using (has_perm(org_id, 'inventory.manage')) with check (has_perm(org_id, 'inventory.manage'));
+drop policy if exists inv_kits_read on inv_kits;
 create policy inv_kits_read on inv_kits for select using (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_kits_write on inv_kits;
 create policy inv_kits_write on inv_kits for all using (has_perm(org_id, 'inventory.manage')) with check (has_perm(org_id, 'inventory.manage'));
+drop policy if exists inv_items_read on inv_items;
 create policy inv_items_read on inv_items for select using (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_items_write on inv_items;
 create policy inv_items_write on inv_items for all using (has_perm(org_id, 'inventory.manage')) with check (has_perm(org_id, 'inventory.manage'));
 
+drop policy if exists inv_images_read on inv_images;
 create policy inv_images_read on inv_images for select using (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_images_add on inv_images;
 create policy inv_images_add on inv_images for insert with check (
   uploaded_by = auth.uid() and exists (select 1 from inv_items i where i.id = item_id and org_role_at_least(i.org_id, 'crew')));
+drop policy if exists inv_images_remove on inv_images;
 create policy inv_images_remove on inv_images for delete using (uploaded_by = auth.uid() or has_perm(org_id, 'inventory.manage'));
+drop policy if exists inv_images_edit on inv_images;
 create policy inv_images_edit on inv_images for update using (uploaded_by = auth.uid() or has_perm(org_id, 'inventory.manage'));
 
+drop policy if exists inv_bookings_read on inv_bookings;
 create policy inv_bookings_read on inv_bookings for select using (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_bookings_add on inv_bookings;
 create policy inv_bookings_add on inv_bookings for insert with check (org_role_at_least(org_id, 'crew') and booked_by = auth.uid());
+drop policy if exists inv_bookings_edit on inv_bookings;
 create policy inv_bookings_edit on inv_bookings for update
   using (booked_by = auth.uid() or has_perm(org_id, 'inventory.manage'))
   with check (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_bookings_remove on inv_bookings;
 create policy inv_bookings_remove on inv_bookings for delete using (has_perm(org_id, 'inventory.manage') or (booked_by = auth.uid() and status in ('hold', 'confirmed', 'cancelled')));
 
+drop policy if exists inv_booking_items_read on inv_booking_items;
 create policy inv_booking_items_read on inv_booking_items for select using (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_booking_items_add on inv_booking_items;
 create policy inv_booking_items_add on inv_booking_items for insert with check (exists (
   select 1 from inv_bookings b where b.id = booking_id and (b.booked_by = auth.uid() or has_perm(b.org_id, 'inventory.manage'))));
+drop policy if exists inv_booking_items_remove on inv_booking_items;
 create policy inv_booking_items_remove on inv_booking_items for delete using (exists (
   select 1 from inv_bookings b where b.id = booking_id and (b.booked_by = auth.uid() or has_perm(b.org_id, 'inventory.manage'))));
 
+drop policy if exists inv_sightings_read on inv_sightings;
 create policy inv_sightings_read on inv_sightings for select using (org_role_at_least(org_id, 'crew'));
+drop policy if exists inv_sightings_add on inv_sightings;
 create policy inv_sightings_add on inv_sightings for insert with check (
   user_id = auth.uid() and exists (select 1 from inv_items i where i.id = item_id and org_role_at_least(i.org_id, 'crew')));
 
+drop policy if exists inv_log_read on inv_log;
 create policy inv_log_read on inv_log for select using (org_role_at_least(org_id, 'crew'));
 
 -- Nobody writes these columns directly; check-out goes through inv_check.
@@ -648,6 +689,7 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists inv_items_guard on inv_items;
 create trigger inv_items_guard before update on inv_items for each row execute function inv_items_guard();
 
 -- ---------------------------------------------------------------------------
@@ -656,12 +698,15 @@ create trigger inv_items_guard before update on inv_items for each row execute f
 
 insert into storage.buckets (id, name, public) values ('inventory', 'inventory', false) on conflict (id) do nothing;
 
+drop policy if exists "inventory read" on storage.objects;
 create policy "inventory read" on storage.objects for select to authenticated
   using (bucket_id = 'inventory' and public.org_role_at_least(public.storage_first_uuid(name), 'crew'));
+drop policy if exists "inventory upload" on storage.objects;
 create policy "inventory upload" on storage.objects for insert to authenticated
   with check (bucket_id = 'inventory' and public.org_role_at_least(public.storage_first_uuid(name), 'crew'));
+drop policy if exists "inventory delete" on storage.objects;
 create policy "inventory delete" on storage.objects for delete to authenticated
   using (bucket_id = 'inventory' and (owner = auth.uid() or public.has_perm(public.storage_first_uuid(name), 'inventory.manage')));
 
 -- Live updates for the scanner and lists.
-alter publication supabase_realtime add table inv_items;
+do $$ begin alter publication supabase_realtime add table inv_items; exception when duplicate_object then null; end $$;

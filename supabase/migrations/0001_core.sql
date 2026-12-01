@@ -19,20 +19,28 @@ create extension if not exists citext;
 -- ---------------------------------------------------------------------------
 
 -- Org-wide role. UI labels: Guest, Press, Cast, Crew, Director / producer, Admin, Owner.
-create type org_role as enum ('guest', 'press', 'cast', 'crew', 'producer', 'admin', 'owner');
+do $$ begin
+  create type org_role as enum ('guest', 'press', 'cast', 'crew', 'producer', 'admin', 'owner');
+exception when duplicate_object then null; end $$;
 
 -- Role inside one project. 'head' is a head of department, 'lead' runs the
 -- project (director, producer, project lead). Org admins act as 'lead' everywhere.
-create type project_role as enum ('guest', 'cast', 'crew', 'head', 'lead');
+do $$ begin
+  create type project_role as enum ('guest', 'cast', 'crew', 'head', 'lead');
+exception when duplicate_object then null; end $$;
 
-create type member_status as enum ('active', 'suspended', 'left');
+do $$ begin
+  create type member_status as enum ('active', 'suspended', 'left');
+exception when duplicate_object then null; end $$;
 
-create type project_visibility as enum (
+do $$ begin
+  create type project_visibility as enum (
   'private',   -- project members only
   'internal',  -- everyone in the org
   'unlisted',  -- public page reachable by link, not listed
   'public'     -- listed on the division site and searchable
 );
+exception when duplicate_object then null; end $$;
 
 -- ---------------------------------------------------------------------------
 -- Shared trigger: updated_at
@@ -49,7 +57,7 @@ end $$;
 -- Orgs (tenants)
 -- ---------------------------------------------------------------------------
 
-create table orgs (
+create table if not exists orgs (
   id uuid primary key default gen_random_uuid(),
   slug citext not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,40}$'),
   name text not null,
@@ -60,11 +68,12 @@ create table orgs (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+drop trigger if exists orgs_updated on orgs;
 create trigger orgs_updated before update on orgs for each row execute function set_updated_at();
 
 -- Which host belongs to which org and which app, so one deployment can serve
 -- portal.northem.group and intranet.someotherstudio.com alike.
-create table org_domains (
+create table if not exists org_domains (
   host citext primary key,
   org_id uuid not null references orgs(id) on delete cascade,
   app text not null check (app in ('landing', 'division', 'portal', 'admin', 'project')),
@@ -72,11 +81,11 @@ create table org_domains (
   is_primary boolean not null default false,
   created_at timestamptz not null default now()
 );
-create index org_domains_org_idx on org_domains(org_id);
+create index if not exists org_domains_org_idx on org_domains(org_id);
 
 -- Divisions: Northem Productions, Northem Development, Specprod, SoNorthem.
 -- Each has its own site and theme; another tenant may have none or many.
-create table divisions (
+create table if not exists divisions (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   slug citext not null,
@@ -90,16 +99,19 @@ create table divisions (
   updated_at timestamptz not null default now(),
   unique (org_id, slug)
 );
+drop trigger if exists divisions_updated on divisions;
 create trigger divisions_updated before update on divisions for each row execute function set_updated_at();
-alter table org_domains add constraint org_domains_division_fk
+do $$ begin
+  alter table org_domains add constraint org_domains_division_fk
   foreign key (division_id) references divisions(id) on delete set null;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 -- ---------------------------------------------------------------------------
 -- Profiles: one per auth user, owned and customised by that user.
 -- Email lives only in auth.users and is never exposed through this table.
 -- ---------------------------------------------------------------------------
 
-create table profiles (
+create table if not exists profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   handle citext unique check (handle ~ '^[a-z0-9][a-z0-9_.-]{1,30}$'),
   display_name text not null default '',
@@ -115,6 +127,7 @@ create table profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+drop trigger if exists profiles_updated on profiles;
 create trigger profiles_updated before update on profiles for each row execute function set_updated_at();
 
 -- Every new auth user gets a profile row.
@@ -126,6 +139,7 @@ begin
   on conflict (id) do nothing;
   return new;
 end $$;
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function handle_new_user();
 
@@ -133,7 +147,7 @@ create trigger on_auth_user_created after insert on auth.users
 -- Org membership and permissions
 -- ---------------------------------------------------------------------------
 
-create table org_members (
+create table if not exists org_members (
   org_id uuid not null references orgs(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   role org_role not null default 'guest',
@@ -143,7 +157,7 @@ create table org_members (
   joined_at timestamptz not null default now(),
   primary key (org_id, user_id)
 );
-create index org_members_user_idx on org_members(user_id);
+create index if not exists org_members_user_idx on org_members(user_id);
 
 -- Capabilities an admin can toggle per role in the admin app. Owners always
 -- have every capability, so an org can never lock itself out.
@@ -152,7 +166,7 @@ create index org_members_user_idx on org_members(user_id);
 --   forms.read  forms.manage  openings.manage  chat.create_channel
 --   chat.moderate  sites.edit  podcasts.publish  integrations.manage
 --   roles.manage  audit.read
-create table role_permissions (
+create table if not exists role_permissions (
   org_id uuid not null references orgs(id) on delete cascade,
   role org_role not null,
   perm text not null,
@@ -182,6 +196,7 @@ begin
   perform seed_role_permissions(new.id);
   return new;
 end $$;
+drop trigger if exists orgs_seed_perms on orgs;
 create trigger orgs_seed_perms after insert on orgs for each row execute function orgs_after_insert();
 
 -- ---------------------------------------------------------------------------
@@ -190,7 +205,7 @@ create trigger orgs_seed_perms after insert on orgs for each row execute functio
 -- edit the public parts themselves. Scoped per org so tenants stay apart.
 -- ---------------------------------------------------------------------------
 
-create table people (
+create table if not exists people (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   slug citext not null check (slug ~ '^[a-z0-9][a-z0-9-]{0,60}$'),
@@ -207,6 +222,7 @@ create table people (
   unique (org_id, slug),
   unique (org_id, profile_id)
 );
+drop trigger if exists people_updated on people;
 create trigger people_updated before update on people for each row execute function set_updated_at();
-create index people_profile_idx on people(profile_id);
-create index people_name_fts_idx on people using gin (to_tsvector('simple', name));
+create index if not exists people_profile_idx on people(profile_id);
+create index if not exists people_name_fts_idx on people using gin (to_tsvector('simple', name));

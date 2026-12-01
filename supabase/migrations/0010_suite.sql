@@ -8,7 +8,7 @@
 
 -- Which suite apps an org has turned on. No row means on (the default), so a
 -- new org gets every app without a write per app.
-create table org_apps (
+create table if not exists org_apps (
   org_id uuid not null references orgs(id) on delete cascade,
   app text not null check (app in ('screenplay_studio', 'graphite', 'cinderra', 'philia', 'castingcall')),
   enabled boolean not null default true,
@@ -20,16 +20,19 @@ create table org_apps (
   updated_at timestamptz not null default now(),
   primary key (org_id, app)
 );
+drop trigger if exists org_apps_updated on org_apps;
 create trigger org_apps_updated before update on org_apps for each row execute function set_updated_at();
 
 alter table org_apps enable row level security;
+drop policy if exists org_apps_read on org_apps;
 create policy org_apps_read on org_apps for select using (my_org_role(org_id) is not null);
+drop policy if exists org_apps_write on org_apps;
 create policy org_apps_write on org_apps for all
   using (org_role_at_least(org_id, 'admin')) with check (org_role_at_least(org_id, 'admin'));
 
 -- Who has signed in to which app through the portal. Written by the server
 -- with the service role on every hand-off; people read their own rows.
-create table suite_links (
+create table if not exists suite_links (
   user_id uuid not null references auth.users(id) on delete cascade,
   app text not null,
   org_id uuid references orgs(id) on delete set null,
@@ -38,12 +41,15 @@ create table suite_links (
   primary key (user_id, app)
 );
 alter table suite_links enable row level security;
+drop policy if exists suite_links_read on suite_links;
 create policy suite_links_read on suite_links for select using (user_id = auth.uid());
 
 -- Projects can link to Philia channels too.
 alter table project_links drop constraint if exists project_links_provider_check;
-alter table project_links add constraint project_links_provider_check
+do $$ begin
+  alter table project_links add constraint project_links_provider_check
   check (provider in ('screenplay_studio', 'graphite', 'cinderra', 'castingcall', 'philia', 'github', 'other'));
+exception when duplicate_object or duplicate_table then null; end $$;
 
 -- Self-serve: a signed-in person sets up their company. They become its
 -- owner; seed_role_permissions runs from the orgs insert trigger. Capped at

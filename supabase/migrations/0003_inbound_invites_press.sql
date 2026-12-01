@@ -6,7 +6,7 @@
 -- Openings: jobs, casting calls, collaborations. Shown on the division sites.
 -- ---------------------------------------------------------------------------
 
-create table openings (
+create table if not exists openings (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   division_id uuid references divisions(id) on delete set null,
@@ -23,6 +23,7 @@ create table openings (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+drop trigger if exists openings_updated on openings;
 create trigger openings_updated before update on openings for each row execute function set_updated_at();
 
 -- ---------------------------------------------------------------------------
@@ -32,9 +33,11 @@ create trigger openings_updated before update on openings for each row execute f
 -- limiting and a bot check, so the anon key never touches it.
 -- ---------------------------------------------------------------------------
 
-create type submission_status as enum ('new', 'reviewing', 'shortlisted', 'replied', 'accepted', 'declined', 'spam', 'archived');
+do $$ begin
+  create type submission_status as enum ('new', 'reviewing', 'shortlisted', 'replied', 'accepted', 'declined', 'spam', 'archived');
+exception when duplicate_object then null; end $$;
 
-create table submissions (
+create table if not exists submissions (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   division_id uuid references divisions(id) on delete set null,
@@ -54,10 +57,11 @@ create table submissions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+drop trigger if exists submissions_updated on submissions;
 create trigger submissions_updated before update on submissions for each row execute function set_updated_at();
-create index submissions_inbox_idx on submissions(org_id, status, created_at desc);
+create index if not exists submissions_inbox_idx on submissions(org_id, status, created_at desc);
 
-create table submission_notes (
+create table if not exists submission_notes (
   id uuid primary key default gen_random_uuid(),
   submission_id uuid not null references submissions(id) on delete cascade,
   author_id uuid references auth.users(id) on delete set null,
@@ -75,7 +79,7 @@ create table submission_notes (
 -- Only the SHA-256 of the token is stored.
 -- ---------------------------------------------------------------------------
 
-create table invites (
+create table if not exists invites (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   email citext not null,
@@ -95,14 +99,14 @@ create table invites (
   created_at timestamptz not null default now(),
   check ((project_id is null) = (project_role is null))
 );
-create index invites_email_idx on invites(org_id, email) where accepted_at is null and revoked_at is null;
+create index if not exists invites_email_idx on invites(org_id, email) where accepted_at is null and revoked_at is null;
 
 -- ---------------------------------------------------------------------------
 -- Press kits: per project or org-wide. 'press' audience needs the Press role
 -- (or higher); 'public' is downloadable from the site.
 -- ---------------------------------------------------------------------------
 
-create table press_kits (
+create table if not exists press_kits (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs(id) on delete cascade,
   project_id uuid references projects(id) on delete cascade,
@@ -114,9 +118,10 @@ create table press_kits (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+drop trigger if exists press_kits_updated on press_kits;
 create trigger press_kits_updated before update on press_kits for each row execute function set_updated_at();
 
-create table press_kit_items (
+create table if not exists press_kit_items (
   id uuid primary key default gen_random_uuid(),
   kit_id uuid not null references press_kits(id) on delete cascade,
   title text not null,
@@ -131,7 +136,7 @@ create table press_kit_items (
 -- Notifications (in-app + push) and devices for the future mobile app
 -- ---------------------------------------------------------------------------
 
-create table notifications (
+create table if not exists notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   org_id uuid references orgs(id) on delete cascade,
@@ -143,9 +148,9 @@ create table notifications (
   read_at timestamptz,
   created_at timestamptz not null default now()
 );
-create index notifications_user_idx on notifications(user_id, created_at desc);
+create index if not exists notifications_user_idx on notifications(user_id, created_at desc);
 
-create table devices (
+create table if not exists devices (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   platform text not null check (platform in ('ios', 'android', 'web')),
@@ -159,7 +164,7 @@ create table devices (
 -- Audit log: admin actions. Written by the server and by triggers.
 -- ---------------------------------------------------------------------------
 
-create table audit_log (
+create table if not exists audit_log (
   id bigint generated always as identity primary key,
   org_id uuid references orgs(id) on delete cascade,
   actor_id uuid references auth.users(id) on delete set null,
@@ -169,4 +174,4 @@ create table audit_log (
   detail jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-create index audit_org_idx on audit_log(org_id, created_at desc);
+create index if not exists audit_org_idx on audit_log(org_id, created_at desc);
