@@ -20,6 +20,7 @@ const friendly = (m: string) =>
   : m.includes('duplicate key') && m.includes('code') ? 'That code is taken. Pick another item number.'
   : m.includes('inv_items_org_id_kit_code_fkey') ? 'That kit does not exist.'
   : m.includes('violates foreign key') && m.includes('inv_items') ? 'Move or delete the items in it first.'
+  : m.includes('inv_log_kind_check') ? 'Run the latest database update (0013) first.'
   : m;
 
 async function gear() {
@@ -496,4 +497,104 @@ export async function importItems(fd: FormData) {
   }
   revalidatePath('/inventory', 'layout');
   go('/inventory/import', `Imported ${ok} item${ok === 1 ? '' : 's'}.${errors.length ? ` ${errors.length} skipped: ${errors.slice(0, 5).join('; ')}${errors.length > 5 ? '…' : ''}` : ''}`);
+}
+
+// ---------------------------------------------------------------------------
+// Add-gear wizard (called from the client, step by step)
+// ---------------------------------------------------------------------------
+
+/** The code the next item in this kit and category would get. */
+export async function wizardNextCode(kit: number, category: number) {
+  const { s, db } = await gear();
+  const { data } = await db.rpc('inv_next_item_no', { p_org: s.org.id, p_kit: kit, p_category: category });
+  const no = data as number | null;
+  return no == null ? null : `${String(kit).padStart(2, '0')}${category}${String(no).padStart(2, '0')}`;
+}
+
+/**
+ * Makes the item (and the kit, when the wizard asked for a new one) and
+ * uploads the photos. Returns the new codes instead of redirecting, so the
+ * wizard can offer "add another" and print the whole batch.
+ */
+export async function wizardCreate(fd: FormData): Promise<{ ok: true; codes: string[]; id: string } | { ok: false; error: string }> {
+  const { s, db, manage } = await gear();
+  if (!manage) return { ok: false, error: 'You need the "Manage gear inventory" permission to add gear. Ask an admin.' };
+  let kit = num(fd, 'kit_code');
+  const cat = num(fd, 'category_code') ?? 9;
+  const newKitName = str(fd, 'new_kit_name', 80);
+  if (newKitName) {
+    const { data: used } = await db.from('inv_kits').select('code').eq('org_id', s.org.id);
+    const taken = new Set(((used as { code: number }[]) ?? []).map((k) => k.code));
+    const want = num(fd, 'new_kit_code');
+    const code = want != null && !taken.has(want) ? want : Array.from({ length: 99 }, (_, i) => i + 1).find((n) => !taken.has(n));
+    if (code == null) return { ok: false, error: 'All 100 kit numbers are taken.' };
+    const { error } = await db.from('inv_kits').insert({ org_id: s.org.id, code, name: newKitName });
+    if (error) return { ok: false, error: friendly(error.message) };
+    kit = code;
+  }
+  if (kit == null) return { ok: false, error: 'Pick a kit.' };
+  const f = itemFields(fd);
+  if (!f.name) return { ok: false, error: 'Give it a name.' };
+  const copies = Math.min(Math.max(num(fd, 'copies') ?? 1, 1), 20);
+  const made: { id: string; code: string }[] = [];
+  for (let i = 0; i < copies; i++) {
+    const { data: no } = await db.rpc('inv_next_item_no', { p_org: s.org.id, p_kit: kit, p_category: cat });
+    if (no == null) return { ok: false, error: `Kit ${String(kit).padStart(2, '0')} has no free numbers left in that category.` };
+    const { data, error } = await db.from('inv_items').insert({
+      ...f, name: copies > 1 ? `${f.name} #${i + 1}` : f.name, org_id: s.org.id, kit_code: kit, category_code: cat, item_no: no as number, created_by: s.userId,
+      parent_id: str(fd, 'parent_id', 40) || null,
+    }).select('id, code').single();
+    if (error) return { ok: false, error: friendly(error.message) };
+    made.push(data as { id: string; code: string });
+  }
+  const photos = filesOf(fd);
+  if (photos.length) {
+    try { await uploadPhotos(db, s.org.id, made[0].id, photos, null, s.userId); }
+    catch (e) { return { ok: false, error: `Added ${made.map((m) => m.code).join(', ')}, but the photos failed: ${(e as Error).message}` }; }
+  }
+  revalidatePath('/inventory', 'layout');
+  return { ok: true, codes: made.map((m) => m.code), id: made[0].id };
+}
+
+// ---------------------------------------------------------------------------
+// Labels: remember what has been printed, so "only new ones" works.
+// ---------------------------------------------------------------------------
+
+export async function markLabelsPrinted(fd: FormData) {
+  const { s, db } = await gear();
+  const ids = fd.getAll('item').map(String).filter(Boolean).slice(0, 2000);
+  const back = str(fd, 'back', 2000) || '/inventory/labels';
+  if (!ids.length) go(back, 'Nothing to mark.');
+  const { error } = await db.rpc('inv_mark_labels_printed', { p_org: s.org.id, p_items: ids });
+  revalidatePath('/inventory', 'layout');
+  go(back, error ? friendly(error.message) : `Marked ${ids.length} label${ids.length === 1 ? '' : 's'} as printed.`);
+}
+
+// ---------------------------------------------------------------------------
+// Sets: items inside items (a DJI Mic 2 holding its transmitters).
+// ---------------------------------------------------------------------------
+
+export async function addToSet(fd: FormData) {
+  const { s, db } = await gear();
+  const parent = str(fd, 'parent_id', 40);
+  const back = str(fd, 'back', 400) || '/inventory';
+  const codes = str(fd, 'codes', 2000).split(/[\s,;]+/).map((raw) => parseScan(raw)).flatMap((p) => (p?.kind === 'item' ? [p.code] : []));
+  if (!codes.length) go(back, 'Type or scan the codes of the items that go in it.');
+  let added = 0; const problems: string[] = [];
+  for (const code of codes) {
+    const { data, error } = await db.from('inv_items').update({ parent_id: parent }).eq('org_id', s.org.id).eq('code', code).select('id');
+    if (error) problems.push(`${code}: ${friendly(error.message)}`);
+    else if (!data?.length) problems.push(`${code}: not found`);
+    else added++;
+  }
+  revalidatePath('/inventory', 'layout');
+  go(back, `${added ? `Put ${added} item${added === 1 ? '' : 's'} in the set.` : 'Nothing added.'}${problems.length ? ` ${problems.join('; ')}.` : ''}`);
+}
+
+export async function removeFromSet(fd: FormData) {
+  const { db } = await gear();
+  const back = str(fd, 'back', 400) || '/inventory';
+  const { data, error } = await db.from('inv_items').update({ parent_id: null }).eq('id', str(fd, 'id', 40)).select('id');
+  revalidatePath('/inventory', 'layout');
+  go(back, error ? friendly(error.message) : data?.length ? 'Taken out of the set.' : 'You need the "Manage gear inventory" permission for that.');
 }

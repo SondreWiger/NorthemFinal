@@ -239,4 +239,36 @@ select pg_temp.expect('inv: other company has own categories', (select count(*) 
 select pg_temp.expect('inv: cannot check out northem gear', (select count(*) from inv_check(array(select id from inv_items_v), 'out') where ok), 0);
 reset role;
 select pg_temp.expect('inv: northem handle still in', (select count(*) from inv_items where code = '01210' and state = 'in'), 1);
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca';
+select pg_temp.expect('labels: all need a label', (select count(*) from inv_items_v where needs_label), 2);
+select pg_temp.expect('labels: crew marks printed', inv_mark_labels_printed((select id from orgs where slug = 'northem'), (select array_agg(id) from inv_items where code = '01210')), 1);
+select pg_temp.expect('labels: one still needs one', (select count(*) from inv_items_v where needs_label), 1);
+reset role;
+-- Sets: items inside items.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+insert into inv_items (org_id, kit_code, category_code, item_no, name)
+select id, 1, 5, n, nm from orgs, (values (1, 'DJI Mic 2'), (2, 'DJI Mic 2 TX 1'), (3, 'DJI Mic 2 TX 2')) v(n, nm) where slug = 'northem';
+update inv_items set parent_id = (select id from inv_items where code = '01501') where code in ('01502', '01503');
+select pg_temp.expect('sets: set holds two', (select child_count from inv_items_v where code = '01501'), 2);
+select pg_temp.expect('sets: contents know their set', (select count(*) from inv_items_v where parent_code = '01501'), 2);
+select pg_temp.expect('sets: packing is logged', (select count(*) from inv_log where kind = 'set'), 2);
+do $$ begin
+  begin update inv_items set parent_id = (select id from inv_items where code = '01502') where code = '01501';
+        raise exception 'FAIL set inside its own contents';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sets: no loops (%)', sqlerrm; end;
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca';
+insert into inv_bookings (org_id, title, starts_at, ends_at) select id, 'Mic shoot', now() - interval '1 hour', now() + interval '5 hours' from orgs where slug = 'northem';
+insert into inv_booking_items (booking_id, item_id) select b.id, i.id from inv_bookings b, inv_items i where b.title = 'Mic shoot' and i.code = '01501';
+select pg_temp.expect('sets: booking the set books its contents', (select count(*) from inv_booking_items bi join inv_bookings b on b.id = bi.booking_id where b.title = 'Mic shoot'), 3);
+select pg_temp.expect('sets: conflicts include contents', (select count(*) from inv_conflicts((select array_agg(id) from inv_items where code = '01501'), now(), now() + interval '1 hour')), 3);
+select pg_temp.expect('sets: check out takes contents', (select count(*) from inv_check((select array_agg(id) from inv_items where code = '01501'), 'out') where ok), 3);
+select pg_temp.expect('sets: all three out on the booking', (select count(*) from inv_items i join inv_bookings b on b.id = i.booking_id where b.title = 'Mic shoot' and i.state = 'out'), 3);
+select pg_temp.expect('sets: check in takes contents', (select count(*) from inv_check((select array_agg(id) from inv_items where code = '01501'), 'in') where ok), 3);
+select pg_temp.expect('sets: kit check counts contents as here', (select missing_count from inv_audit((select id from orgs where slug = 'northem'), 1::smallint, (select array_agg(id) from inv_items where code in ('01210', '01201', '01501')))), 0);
+insert into inv_bookings (org_id, title, starts_at, ends_at) select id, 'Mic shoot 2', now() + interval '10 days', now() + interval '11 days' from orgs where slug = 'northem';
+insert into inv_booking_items (booking_id, item_id) select b.id, i.id from inv_bookings b, inv_items i where b.title = 'Mic shoot 2' and i.code = '01501';
+delete from inv_booking_items where item_id = (select id from inv_items where code = '01501') and booking_id = (select id from inv_bookings where title = 'Mic shoot 2');
+select pg_temp.expect('sets: unbooking the set unbooks contents', (select count(*) from inv_booking_items bi join inv_bookings b on b.id = bi.booking_id where b.title = 'Mic shoot 2'), 0);
+reset role;
 select 'ALL RLS TESTS PASSED' as result;

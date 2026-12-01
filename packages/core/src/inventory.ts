@@ -34,6 +34,9 @@ export interface InvItem {
   project_id: string | null; booking_id: string | null;
   value_nok: number | null; purchased_at: string | null; warranty_until: string | null; cover_path: string | null;
   last_seen_at: string | null; last_lat: number | null; last_lng: number | null; last_place: string | null;
+  label_printed_at: string | null; label_code: string | null;
+  /** The set this item is packed in (a DJI Mic 2 case holding its transmitters). */
+  parent_id: string | null;
   created_at: string; updated_at: string;
 }
 /** A row of the inv_items_v view. */
@@ -44,6 +47,8 @@ export interface InvItemRow extends InvItem {
   next_booking_id: string | null; next_booking_title: string | null; next_booking_starts: string | null;
   out_booking_title: string | null; out_booking_ends: string | null;
   status: InvStatus;
+  needs_label: boolean;
+  parent_code: string | null; parent_name: string | null; child_count: number;
 }
 export interface InvBooking {
   id: string; org_id: string; title: string; project_id: string | null; starts_at: string; ends_at: string;
@@ -59,12 +64,12 @@ export const LOG_LABEL: Record<string, string> = {
   created: 'Added', edited: 'Edited', moved: 'New code', state: 'Status', condition: 'Condition', assigned: 'Assigned to',
   checkout: 'Checked out', checkin: 'Checked in', handover: 'Handed over', booked: 'Booked', unbooked: 'Removed from booking',
   note: 'Note', damage: 'Damage reported', repaired: 'Repaired', lost: 'Reported lost', found: 'Found', photo: 'Photo added',
-  located: 'Located', audit_found: 'Kit check: here', audit_missing: 'Kit check: missing',
+  located: 'Located', audit_found: 'Kit check: here', audit_missing: 'Kit check: missing', set: 'Set',
 };
 export const LOG_GLYPH: Record<string, string> = {
   created: '+', edited: '✎', moved: '⇄', state: '◐', condition: '◑', assigned: '▦', checkout: '↗', checkin: '↙', handover: '⇆',
   booked: '◷', unbooked: '◌', note: '✐', damage: '⚠', repaired: '✓', lost: '?', found: '!', photo: '▣', located: '⌖',
-  audit_found: '✓', audit_missing: '✗',
+  audit_found: '✓', audit_missing: '✗', set: '▤',
 };
 
 // ---------------------------------------------------------------------------

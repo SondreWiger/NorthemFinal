@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { Notice, PageHeader, Submit } from '@northem/ui/app';
 import { CONDITION_LABEL, INV_CONDITIONS } from '@northem/core/inventory';
-import { gearBasics, projectsForPicker, requireGear } from '@/inventory/data';
+import { supabaseServer } from '@northem/core/supabase/server';
+import { gearBasics, itemByCode, projectsForPicker, requireGear } from '@/inventory/data';
+import { AddGearWizard } from '@/inventory/wizard';
 import { createItem } from '../actions';
 
 export const metadata: Metadata = { title: 'Add gear' };
@@ -11,6 +13,28 @@ export default async function NewItem(props: PageProps<'/inventory/new'>) {
   const sp = await props.searchParams;
   const [{ kits, categories }, projects] = await Promise.all([gearBasics(s.org.id), projectsForPicker(s.org.id)]);
   const kit = typeof sp.kit === 'string' ? sp.kit : String(kits.find((k) => k.code !== 0)?.code ?? 0);
+
+  // Step by step by default (made for a phone); the one-page form is still there for a desk.
+  if (sp.classic !== '1') {
+    const db = await supabaseServer();
+    const { data: rows } = await db.from('inv_items').select('kit_code').eq('org_id', s.org.id).neq('state', 'retired').limit(10000);
+    const count = new Map<number, number>();
+    for (const r of (rows as { kit_code: number }[]) ?? []) count.set(r.kit_code, (count.get(r.kit_code) ?? 0) + 1);
+    const parent = typeof sp.parent === 'string' && /^\d{5}$/.test(sp.parent) ? await itemByCode(s.org.id, sp.parent) : null;
+    return (
+      <>
+        <PageHeader crumbs={[{ href: '/inventory', label: 'Gear' }]} title={parent ? `Add to ${parent.name}` : 'Add gear'}
+          actions={<a href="/inventory/new?classic=1" className="btn btn-ghost btn-sm">One-page form</a>} />
+        <AddGearWizard
+          kits={kits.map((k) => ({ code: k.code, name: k.name, color: k.color, count: count.get(k.code) ?? 0 }))}
+          categories={categories.map((c) => ({ code: c.code, name: c.name, icon: c.icon }))}
+          projects={projects.map((p) => ({ id: p.id, title: p.title }))}
+          canManage={s.manage}
+          parent={parent ? { id: parent.id, code: parent.code, name: parent.name } : undefined}
+          initialKit={parent ? parent.kit_code : typeof sp.kit === 'string' && /^\d{1,2}$/.test(sp.kit) ? Number(sp.kit) : undefined} />
+      </>
+    );
+  }
   return (
     <>
       <PageHeader crumbs={[{ href: '/inventory', label: 'Gear' }]} title="Add gear"
@@ -40,7 +64,7 @@ export default async function NewItem(props: PageProps<'/inventory/new'>) {
         <div className="field"><label>Tags</label><input name="tags" placeholder="v-mount, 4k, rental" /></div>
         <div className="field wide"><label>Photos</label><input type="file" name="photos" accept="image/*" multiple /></div>
         <div className="field wide"><label>Notes</label><textarea name="description" placeholder="What is in it, quirks, how to pack it" /></div>
-        <div className="wide row"><Submit pendingText="Adding…">Add gear</Submit><a href="/inventory" className="btn btn-ghost">Cancel</a></div>
+        <div className="wide row"><Submit pendingText="Adding…">Add gear</Submit><a href="/inventory" className="btn btn-ghost">Cancel</a><a href="/inventory/new" className="btn btn-ghost">Step by step</a></div>
       </form>
     </>
   );
