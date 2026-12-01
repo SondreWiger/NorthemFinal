@@ -1,5 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
+import { syncOrgEverywhere } from '@northem/core/suite-team';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { addPersonByEmail } from '@northem/core/invites';
@@ -16,6 +18,8 @@ export async function invite(fd: FormData) {
   const res = await addPersonByEmail(s, {
     email: str(fd, 'email', 320), orgRole: role, departments: list(fd, 'departments'), title: str(fd, 'title', 120) || null, message: str(fd, 'message', 600) || null,
   });
+  // Someone who already had an account is on the team now: put them in every app's workspace too.
+  if (res.ok && res.mode === 'added') after(() => syncOrgEverywhere(s.org.id).then(() => undefined));
   revalidatePath('/team');
   back(res.ok ? (res.mode === 'added' ? 'They already had an account, so they are on the team now.' : (res.mailed ? 'Invite sent.' : `Mail isn't set up, so send this link yourself (shown once): ${res.link}`)) : res.error);
 }
@@ -37,6 +41,8 @@ export async function updateMember(fd: FormData) {
   }).eq('org_id', s.org.id).eq('user_id', userId).select('user_id');
   if (error || !data?.length) back(error?.message ?? 'Not allowed.');
   await audit(s, 'member.update', 'org_members', userId, { role, status });
+  // The new role (or their leaving) reaches every app's workspace after the response.
+  after(() => syncOrgEverywhere(s.org.id).then(() => undefined));
   revalidatePath('/team');
   back('Saved.');
 }

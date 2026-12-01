@@ -18,6 +18,7 @@
     "./invites": "./src/invites.ts",
     "./integrations": "./src/integrations.ts",
     "./suite": "./src/suite.ts",
+    "./suite-team": "./src/suite-team.ts",
     "./crypto": "./src/crypto.ts",
     "./format": "./src/format.ts",
     "./supabase/proxy": "./src/supabase/proxy.ts"

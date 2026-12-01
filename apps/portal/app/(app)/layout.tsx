@@ -14,6 +14,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: '/', label: 'Home', icon: '⌂' },
     { href: '/projects', label: 'Projects', icon: '▦' },
     { href: '/apps', label: 'Apps', icon: '⊞' },
+    { href: '/team', label: 'Team', icon: '⚇' },
+    { href: '/scripts', label: 'Scripts', icon: '✦' },
     { href: '/chat', label: 'Chat', icon: '✉', count: counts.chat },
     { href: '/people', label: 'People', icon: '☺' },
     { href: '/notifications', label: 'Notifications', icon: '◔', count: counts.notifications },

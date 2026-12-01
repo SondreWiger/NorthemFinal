@@ -4,7 +4,8 @@ import { getSession } from '@northem/core/session';
 import { hasServiceRole } from '@northem/core/supabase/admin';
 import { serverEnv } from '@northem/core/env';
 import { ORG_ROLE_HINT, ORG_ROLE_LABEL } from '@northem/core/roles';
-import { listConnections, PROVIDERS, type Provider } from '@northem/core/integrations';
+import { connectionModes, listConnections, PROVIDERS, suiteAvailable, type Provider } from '@northem/core/integrations';
+import { suiteOpenHref } from '@northem/core/suite';
 import { dateLabel } from '@northem/core/format';
 import { Notice, PageHeader, Submit, UserAvatar } from '@northem/ui/app';
 import { connect, disconnect, saveProfile, setPassword } from './actions';
@@ -16,7 +17,7 @@ export default async function Me(props: PageProps<'/me'>) {
   const s = await getSession();
   if (!s) redirect('/login?next=/me');
   const p = s.profile;
-  const conns = await listConnections(s.userId);
+  const [conns, modes] = await Promise.all([listConnections(s.userId), connectionModes(s.userId)]);
   const missingKeys = [!hasServiceRole() && 'SUPABASE_SERVICE_ROLE_KEY', !serverEnv().encKey && 'CONNECTIONS_ENC_KEY'].filter(Boolean) as string[];
   const canConnect = missingKeys.length === 0;
   const links = [...(p.links ?? []), { label: '', url: '' }, { label: '', url: '' }].slice(0, Math.max(3, (p.links?.length ?? 0) + 1));
@@ -54,7 +55,7 @@ export default async function Me(props: PageProps<'/me'>) {
         <div className="stack" style={{ gap: 16 }}>
           <section className="card">
             <h2>Connected tools</h2>
-            <p className="muted small">Connect your own accounts so scripts and tasks show up on your projects. You only ever see what you can see there.</p>
+            <p className="muted small">Scripts and tasks show up on your projects as you: you only ever see what you can see there. Apps you have opened from the portal connect by themselves.</p>
             {!canConnect ? <Notice>This server can't see {missingKeys.join(' or ')} yet. Add it to this Vercel project for the environment you're on ({process.env.VERCEL_ENV ?? 'local'}), then redeploy.</Notice> : null}
             <div className="stack">
               {(Object.keys(PROVIDERS) as Provider[]).map((k) => {
@@ -64,9 +65,13 @@ export default async function Me(props: PageProps<'/me'>) {
                     <div className="grow">
                       <strong>{PROVIDERS[k].name}</strong>
                       {c ? <small className="muted" style={{ display: 'block' }}>Connected{c.external_user_label ? ` as ${c.external_user_label}` : ''} · {dateLabel(c.created_at)}</small>
+                        : modes[k] === 'suite' ? <small className="muted" style={{ display: 'block' }}>Read live as you, with nothing to set up.</small>
+                        : suiteAvailable(k) ? <small className="muted" style={{ display: 'block' }}><a href={suiteOpenHref(k)}>Open {PROVIDERS[k].name} once</a> to connect it through Northem, or paste a personal token: {PROVIDERS[k].tokenHelp}</small>
                         : <small className="muted" style={{ display: 'block' }}>{PROVIDERS[k].tokenHelp}</small>}
                     </div>
-                    {c ? (
+                    {!c && modes[k] === 'suite' ? (
+                      <span className="badge badge-ok" title="The portal reads it as you with a one-minute token. Leaving the company ends it.">Connected through Northem</span>
+                    ) : c ? (
                       <form action={disconnect}><input type="hidden" name="provider" value={k} /><button className="btn btn-sm btn-ghost">Disconnect</button></form>
                     ) : canConnect ? (
                       <form action={connect} className="row" style={{ gap: 6 }}>

@@ -6,6 +6,7 @@ import { supabaseServer } from '@northem/core/supabase/server';
 import { ORG_COOKIE, requireRole } from '@northem/core/session';
 import { cookieDomainFor, serverEnv } from '@northem/core/env';
 import { isSuiteApp } from '@northem/core/suite';
+import { TEAM_APPS, TeamCallError, linkTeam, syncTeam, type TeamApp } from '@northem/core/suite-team';
 import { cookies } from 'next/headers';
 
 export interface StartState { message?: string }
@@ -48,4 +49,49 @@ export async function setAppEnabled(fd: FormData) {
   const supabase = await supabaseServer();
   await supabase.from('org_apps').upsert({ org_id: s.org.id, app, enabled }, { onConflict: 'org_id,app' });
   revalidatePath('/apps');
+}
+
+// ── Teams in every app (packages/core/src/suite-team.ts) ────────────────────
+
+const backToTeam = (msg: string) => redirect(`/team?msg=${encodeURIComponent(msg)}`);
+
+/** An admin connects a workspace they already run in an app to the company. */
+export async function connectExistingTeam(fd: FormData) {
+  const s = await requireRole('admin', '/team');
+  const app = String(fd.get('app') ?? '');
+  const workspaceId = String(fd.get('workspace_id') ?? '');
+  if (!isTeamApp(app) || !/^[0-9a-f-]{36}$/i.test(workspaceId)) backToTeam('Pick a team to connect.');
+  const { data: who } = await (await supabaseServer()).auth.getUser();
+  let msg: string;
+  try {
+    const r = await linkTeam(app as TeamApp, s.org, {
+      sub: s.userId, name: s.profile.display_name || undefined, email: s.email || undefined, email_verified: Boolean(who.user?.email_confirmed_at),
+    }, workspaceId);
+    const synced = await syncTeam(app as TeamApp, s.org);
+    msg = `Connected "${r.workspace.name}". ${synced.added} added, ${synced.updated} kept in step.`;
+  } catch (e) {
+    msg = e instanceof TeamCallError ? e.message : 'Could not connect that team.';
+  }
+  revalidatePath('/team');
+  backToTeam(msg);
+}
+
+/** Sync one app now; with create, start the company's workspace there if it has none. */
+export async function syncAppTeam(fd: FormData) {
+  const s = await requireRole('admin', '/team');
+  const app = String(fd.get('app') ?? '');
+  if (!isTeamApp(app)) backToTeam('Unknown app.');
+  let msg: string;
+  try {
+    const r = await syncTeam(app as TeamApp, s.org, { create: fd.get('create') === '1' });
+    msg = r.workspace ? `In step: ${r.added} added, ${r.updated} kept, ${r.removed} removed.` : 'Nothing to sync yet.';
+  } catch (e) {
+    msg = e instanceof TeamCallError ? e.message : 'Sync failed.';
+  }
+  revalidatePath('/team');
+  backToTeam(msg);
+}
+
+function isTeamApp(x: string): x is TeamApp {
+  return (TEAM_APPS as string[]).includes(x);
 }

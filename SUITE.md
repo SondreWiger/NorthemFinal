@@ -15,7 +15,7 @@ Any company can set itself up on the portal and get Screenplay Studio, Philia, G
 | Graphite | a workspace owned by a company account | owner/admin → owner, producer/crew → editor, cast → commenter, press/guest → viewer |
 | Cinderra | a company board (and everything under it) owned by a company account | owner to crew → editor, cast/press/guest → viewer |
 
-Each sign-in through the portal re-syncs the person's role in that company's workspace. Removing someone from a company on the portal stops the portal from signing them in to it; taking them out of the workspaces they already joined inside each app is still done in that app (a server-to-server removal call is the next step).
+Each sign-in through the portal re-syncs the person's role in that company's workspace, and the portal keeps the whole team in step server to server (see **Teams** below): joining, leaving or changing role on the portal reaches every app within seconds, for people who never opened the app too.
 
 Screenplay Studio matches an existing account by address when the portal says the address is confirmed (`email_verified`), so people who already use it keep their scripts. Graphite and Cinderra use a separate suite account (shared between the two).
 
@@ -39,6 +39,40 @@ The app must check: signature (constant time), `iss`, `aud`, `exp`, and that `st
 
 Portal code: `packages/core/src/suite.ts` (registry, signing), `apps/portal/app/oauth/[app]` (the hand-off), `apps/portal/app/suite/open` (open an app signed in), `apps/portal/app/start` (self-serve company), `apps/portal/app/(app)/apps` (launcher). Database: `supabase/migrations/0010_suite.sql`.
 
+## Teams
+
+The portal's **Team** page shows the company in every app: which workspace is the team's, who is in it, who there is not on the portal yet (with an Invite button), the latest Philia announcements, the Graphite wiki and the Cinderra company board. Admins can:
+
+- **Connect a team that was already in an app** (Northem's own Screenplay Studio company, for example). The portal lists the workspaces the admin owns there (matched by their portal identity or confirmed address) and links the chosen one to the org. It keeps everything in it.
+- **Start one**: makes the workspace and adds everyone.
+- **Sync people now**.
+
+The portal syncs every app after an invite is accepted, after someone already on the platform is added, after a role or status change in admin, and nightly (`/api/cron/suite-sync`, needs `CRON_SECRET`).
+
+Each app serves `POST /api/northem/team`, signed over the raw body:
+
+```
+X-Northem-Signature: t=<unix seconds>,v1=base64url(HMAC_SHA256(key, "<t>.<body>"))
+key = HMAC_SHA256(secret, "<aud>-team-v1")        five minutes of clock skew
+```
+
+| action | body | answer |
+| --- | --- | --- |
+| `status` | `org`, optional `actor {sub, email, email_verified}` | `workspace {id, name, url}` or null, `people [{name, email?, role, portal_id}]`, `candidates [{id, name, members}]`, Philia also `recent` |
+| `link` | `org`, `actor`, `workspace_id` | `workspace`, `people` |
+| `sync` | `org`, `members [{sub, role, name, email, email_verified, avatar_url}]`, `create` | `workspace`, `added`, `updated`, `removed` |
+
+`sync` finds or makes each person's account (their own one when the portal confirmed the address), sets their role, and removes portal-linked people who are no longer on the team. It never removes the workspace owner or people who were added inside the app by hand. Screenplay Studio also takes removed people off the company's projects.
+
+People with a confirmed address keep their existing account in every app now (Graphite and Cinderra included), so a team that used the apps before the portal keeps its work.
+
+## Live data
+
+The portal reads Screenplay Studio and Graphite as the person, through their MCP endpoints. Once someone has opened the app from the portal, no token is needed: for each call the portal signs a one-minute read-only bearer `nst_<body>.<sig>` (`key = HMAC_SHA256(secret, "<aud>-api-v1")`, `aud = "<aud>-api"`, `sub` = portal user id), which the app maps to the linked account. A personal token pasted in the profile still works and wins.
+
+- `/scripts` lists every script the person can read, `/scripts/<id>` shows one and re-reads it every few seconds while open, so a draft can be followed as it is written.
+- The Team page embeds the company's Cinderra board through Cinderra's partner API (`/api/partner/v1/boards` with ref `org-home:<org id>`, then `/embed`).
+
 ## Configuration
 
 Each app gets one secret shared with the portal only. Generate with `openssl rand -base64 48`.
@@ -50,6 +84,7 @@ Each app gets one secret shared with the portal only. Generate with `openssl ran
 | `SUITE_SECRET_CINDERRA` | Cinderra: `NORTHEM_PARTNER_SECRET` |
 | `SUITE_SECRET_PHILIA` | Philia: `NORTHEM_SUITE_SECRET` |
 | `SPS_BASE_URL`, `GRAPHITE_BASE_URL`, `CINDERRA_BASE_URL`, `PHILIA_BASE_URL` | each app: `NORTHEM_PORTAL_URL=https://portal.northem.group` |
+| `CRON_SECRET` (nightly team sync) | |
 | `SUITE_ORIGINS_<APP>` (optional, comma-separated extra origins such as previews) | |
 
 An app without its secret shows as "Link only" in the portal and opens without the hand-off.
