@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ConfirmSubmit, Notice, PageHeader, Submit } from '@northem/ui/app';
 import { env } from '@northem/core/env';
 import {
-  BOOKING_LABEL, CONDITION_LABEL, INV_CONDITIONS, LOG_GLYPH, LOG_LABEL, describeCode, labelPayload, nok, range, when,
+  BOOKING_LABEL, CHARGE_BADGE, CHARGE_LABEL, INV_POWER, POWER_LABEL, chargeState, timeAgoShort, CONDITION_LABEL, INV_CONDITIONS, LOG_GLYPH, LOG_LABEL, describeCode, labelPayload, nok, range, when,
 } from '@northem/core/inventory';
 import { timeAgo } from '@northem/core/format';
 import { gearBasics, itemByCode, itemDetail, listBookings, namesById, photoUrls, projectsForPicker, requireGear, teamForPicker } from '@/inventory/data';
@@ -11,8 +11,8 @@ import { Qr } from '@/inventory/qr';
 import { GearMap } from '@/inventory/map';
 import { CopyButton, LocateFields } from '@/inventory/client';
 import { Code, StatusBadge, whereabouts } from '@/inventory/ui';
-import { addPhotos, addToSet, checkForm, deleteItem, deletePhoto, pinLocation, removeFromSet, report, setCover, setItemState, updateItem } from '../actions';
-import { listItems } from '@/inventory/data';
+import { markCharged, setPower, addPhotos, addToSet, checkForm, deleteItem, deletePhoto, pinLocation, removeFromSet, report, setCover, setItemState, updateItem } from '../actions';
+import { gearSettings, listItems } from '@/inventory/data';
 
 export async function generateMetadata(props: PageProps<'/inventory/[code]'>): Promise<Metadata> {
   const { code } = await props.params;
@@ -26,11 +26,14 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
   if (!/^\d{5}$/.test(code)) notFound();
   const item = await itemByCode(s.org.id, code);
   if (!item) notFound();
-  const [d, basics, team, projects, openBookings, contents] = await Promise.all([
+  const [d, basics, team, projects, openBookings, contents, settings] = await Promise.all([
     itemDetail(item), gearBasics(s.org.id), teamForPicker(s.org.id), projectsForPicker(s.org.id),
     listBookings(s.org.id, { from: new Date().toISOString(), to: new Date(Date.now() + 2 * 864e5).toISOString() }),
     item.child_count ? listItems(s.org.id, { parent: item.id, status: 'all' }) : Promise.resolve([]),
+    gearSettings(s.org.id),
   ]);
+  const charge = chargeState(item, settings.stale_days);
+  const poweredInside = contents.filter((c) => c.power !== 'none').length;
   const [urls, names] = await Promise.all([
     photoUrls(d.images.map((i) => i.storage_path)),
     namesById([...d.log.map((l) => l.actor_id), ...d.bookings.map((b) => b.booked_by), ...d.images.map((i) => i.uploaded_by)]),
@@ -108,6 +111,8 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
                   <select name="category_code" defaultValue={item.category_code}>{basics.categories.map((c) => <option key={c.code} value={c.code}>{c.code} {c.name}</option>)}</select></div>
                 <div className="field"><label>Item number</label><input name="item_no" type="number" min={0} max={99} defaultValue={item.item_no} />
                   <small>Changing kit, category or number gives it a new code and label.</small></div>
+                <div className="field"><label>Power</label>
+                  <select name="power" defaultValue={item.power}>{INV_POWER.map((p) => <option key={p} value={p}>{POWER_LABEL[p]}</option>)}</select></div>
                 <div className="field"><label>Condition</label>
                   <select name="condition" defaultValue={item.condition}>{INV_CONDITIONS.map((c) => <option key={c} value={c}>{CONDITION_LABEL[c]}</option>)}</select></div>
                 <div className="field"><label>Brand</label><input name="brand" defaultValue={item.brand ?? ''} /></div>
@@ -236,6 +241,29 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
               </form>
             </details>
           </section>
+
+          {item.power !== 'none' || poweredInside ? (
+            <section className={`card inv-power${charge === 'stale' || charge === 'never' ? ' inv-power-warn' : ''}`}>
+              <div className="card-head"><h2>Charge</h2>{item.power !== 'none' ? <span className={`badge ${CHARGE_BADGE[charge]}`}>{CHARGE_LABEL[charge]}</span> : null}</div>
+              {item.power !== 'none' ? (
+                <p className="small" style={{ marginTop: 0 }}>
+                  {POWER_LABEL[item.power]}. {item.charged_at ? <>Last charged {when(item.charged_at)} ({timeAgoShort(item.charged_at)}).</> : 'No charge logged yet.'}
+                  {charge === 'stale' || charge === 'never' ? <><br /><strong>Not charged in over {settings.stale_days} days.</strong> Batteries that sit flat lose capacity.</> : null}
+                </p>
+              ) : <p className="small muted" style={{ marginTop: 0 }}>{poweredInside} item{poweredInside === 1 ? '' : 's'} inside with a battery.</p>}
+              <form action={markCharged}>
+                <input type="hidden" name="item" value={item.id} /><input type="hidden" name="back" value={back} />
+                <Submit className="btn btn-primary" pendingText="Saving…" disabled={charge === 'today' && !poweredInside}>{charge === 'today' && !poweredInside ? 'Charged today' : poweredInside ? 'Mark charged (with contents)' : 'Mark charged'}</Submit>
+              </form>
+            </section>
+          ) : s.manage ? (
+            <form action={setPower} className="card row inv-power-set">
+              <input type="hidden" name="item" value={item.id} /><input type="hidden" name="back" value={back} />
+              <span className="small muted grow">Battery, or runs on one?</span>
+              <button className="btn btn-sm" name="power" value="battery">It&apos;s a battery</button>
+              <button className="btn btn-sm" name="power" value="powered">Battery powered</button>
+            </form>
+          ) : null}
 
           <section className="card">
             <div className="card-head"><h2>{contents.length ? `In this set (${contents.length})` : 'Set'}</h2>

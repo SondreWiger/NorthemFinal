@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Empty, Notice, PageHeader, Submit } from '@northem/ui/app';
-import { nok, CONDITION_LABEL, type InvStatus } from '@northem/core/inventory';
-import { gearBasics, listItems, photoUrls, projectsForPicker, requireGear } from '@/inventory/data';
-import { CheckAll } from '@/inventory/client';
+import { nok, chargeState, CHARGE_LABEL, CONDITION_LABEL, POWER_LABEL, INV_POWER, type InvItemRow, type InvStatus } from '@northem/core/inventory';
+import { gearBasics, gearSettings, listItems, photoUrls, projectsForPicker, requireGear } from '@/inventory/data';
+import { CheckAll, SetToggle } from '@/inventory/client';
 import { Code, StatusBadge, Thumb, whereabouts } from '@/inventory/ui';
-import { assignProject, checkForm } from './actions';
+import { assignProject, checkForm, markCharged, setPower } from './actions';
 
 export const metadata: Metadata = { title: 'Gear' };
 
@@ -22,9 +22,12 @@ export default async function Gear(props: PageProps<'/inventory'>) {
     status: one('status') || undefined, project: one('project') || undefined, holder: one('mine') ? s.userId : undefined,
   };
   const view = one('view') === 'grid' ? 'grid' : 'table';
-  const [{ kits, categories }, items, all, projects] = await Promise.all([
-    gearBasics(s.org.id), listItems(s.org.id, filter), listItems(s.org.id, { limit: 5000 }), projectsForPicker(s.org.id),
+  const [{ kits, categories }, items, all, projects, settings] = await Promise.all([
+    gearBasics(s.org.id), listItems(s.org.id, filter), listItems(s.org.id, { limit: 5000 }), projectsForPicker(s.org.id), gearSettings(s.org.id),
   ]);
+  const rows = nest(items);
+  const flat = one('flat') === '1';
+  const needCharge = all.filter((i) => ['stale', 'never'].includes(chargeState(i, settings.stale_days)) && i.state !== 'retired' && i.state !== 'lost').length;
   const photos = await photoUrls(items.slice(0, 400).map((i) => i.cover_path));
   const count = (st: string) => all.filter((i) => i.status === st).length;
   const value = all.reduce((a, i) => a + Number(i.value_nok ?? 0), 0);
@@ -54,6 +57,7 @@ export default async function Gear(props: PageProps<'/inventory'>) {
         <a href={qs({ status: 'out' })} className="stat"><strong>{count('out') + count('overdue')}</strong><span>out</span></a>
         <a href={qs({ status: 'booked' })} className="stat"><strong>{count('booked')}</strong><span>booked now</span></a>
         <a href={qs({ status: 'repair' })} className="stat"><strong>{count('repair')}</strong><span>in repair</span></a>
+        {needCharge ? <a href="/inventory/charging" className="stat"><strong>{needCharge}</strong><span>need a charge</span></a> : null}
         {value ? <div className="stat"><strong>{nok(value)}</strong><span>total value</span></div> : null}
       </div>
 
@@ -111,6 +115,7 @@ export default async function Gear(props: PageProps<'/inventory'>) {
         {STATUSES.map((st) => <a key={st.key} href={qs({ status: st.key })} className={`badge${(one('status') || '') === st.key ? ' badge-accent' : ''}`}>{st.label}</a>)}
         <a href={qs({ mine: one('mine') ? '' : '1' })} className={`badge${one('mine') ? ' badge-accent' : ''}`}>With me</a>
         <span className="spacer" />
+        {rows.some((r) => r.kids) ? <a className="btn btn-sm btn-ghost" href={qs({ flat: flat ? '' : '1' })}>{flat ? 'Fold sets' : 'Show set contents'}</a> : null}
         <a className="btn btn-sm btn-ghost" href={qs({ view: view === 'grid' ? '' : 'grid' })}>{view === 'grid' ? 'Table' : 'Photos'}</a>
         <a className="btn btn-sm btn-ghost" href={`/inventory/export${qs({}).replace('/inventory', '')}`}>Export CSV</a>
       </div>
@@ -124,7 +129,7 @@ export default async function Gear(props: PageProps<'/inventory'>) {
           <input type="hidden" name="back" value={qs({})} />
           {view === 'grid' ? (
             <div className="inv-grid">
-              {items.map((i) => (
+              {(flat ? items : rows.filter((r) => !r.depth).map((r) => r.i)).map((i) => (
                 <label key={i.id} className="inv-card">
                   <input type="checkbox" name="item" value={i.id} aria-label={`Select ${i.name}`} />
                   <a href={`/inventory/${i.code}`} className="inv-card-img">
@@ -146,18 +151,20 @@ export default async function Gear(props: PageProps<'/inventory'>) {
                   <th>Status</th><th className="inv-hide-sm">Where / next</th><th className="inv-hide-md">Production</th><th className="inv-hide-md">Condition</th>
                 </tr></thead>
                 <tbody>
-                  {items.map((i) => (
-                    <tr key={i.id}>
+                  {(flat ? items.map((i) => ({ i, depth: 0, anc: [] as string[], kids: 0 })) : rows).map(({ i, depth, anc, kids }) => (
+                    <tr key={i.id} hidden={depth > 0} data-parent={depth ? anc[anc.length - 1] : undefined} data-anc={anc.join(' ') || undefined}
+                      className={depth ? 'inv-sub' : undefined} style={depth ? { ['--depth' as string]: depth } : undefined}>
                       <td><input type="checkbox" name="item" value={i.id} aria-label={`Select ${i.name}`} /></td>
                       <td><a href={`/inventory/${i.code}`}><Code code={i.code} /></a></td>
                       <td>
                         <a href={`/inventory/${i.code}`} className="row" style={{ flexWrap: 'nowrap', gap: 10 }}>
                           <Thumb src={photos.get(i.cover_path ?? '')} name={i.name} size={34} />
-                          <span style={{ minWidth: 0 }}><strong>{i.name}</strong><br /><small className="muted">{[i.brand, i.model].filter(Boolean).join(' ') || i.category_name}{setNote(i)}</small></span>
+                          <span style={{ minWidth: 0 }}><strong>{i.name}</strong><br /><small className="muted">{[i.brand, i.model].filter(Boolean).join(' ') || i.category_name}{kids || depth ? '' : setNote(i)}</small></span>
                         </a>
+                        {kids ? <SetToggle id={i.id} count={kids} /> : null}
                       </td>
                       <td className="inv-hide-sm"><a href={`/inventory/kits/${String(i.kit_code).padStart(2, '0')}`}><span className="inv-kit-dot" style={{ background: i.kit_color ?? undefined }} />{i.kit_name}</a></td>
-                      <td><StatusBadge status={i.status} /></td>
+                      <td><StatusBadge status={i.status} />{chargeBadge(i, settings.stale_days)}</td>
                       <td className="inv-hide-sm small muted">{whereabouts(i)}</td>
                       <td className="inv-hide-md small">{i.project_title ?? <span className="faint">–</span>}</td>
                       <td className="inv-hide-md small">{CONDITION_LABEL[i.condition]}</td>
@@ -173,6 +180,7 @@ export default async function Gear(props: PageProps<'/inventory'>) {
             <button className="btn btn-sm" name="action" value="in">Check in</button>
             <button className="btn btn-sm" formAction="/inventory/labels" formMethod="get">Print labels</button>
             <button className="btn btn-sm" formAction="/inventory/bookings/new" formMethod="get">Book</button>
+            <button className="btn btn-sm" formAction={markCharged}>Mark charged</button>
             {s.manage ? (
               <span className="row" style={{ gap: 6 }}>
                 <select className="input" name="project_id" aria-label="Production" style={{ width: 'auto' }}>
@@ -180,6 +188,14 @@ export default async function Gear(props: PageProps<'/inventory'>) {
                   {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
                 </select>
                 <button className="btn btn-sm" formAction={assignProject}>Assign</button>
+              </span>
+            ) : null}
+            {s.manage ? (
+              <span className="row" style={{ gap: 6 }}>
+                <select className="input" name="power" aria-label="Power" style={{ width: 'auto' }} defaultValue="battery">
+                  {INV_POWER.map((p) => <option key={p} value={p}>{POWER_LABEL[p]}</option>)}
+                </select>
+                <button className="btn btn-sm" formAction={setPower}>Set power</button>
               </span>
             ) : null}
           </div>
@@ -192,4 +208,28 @@ export default async function Gear(props: PageProps<'/inventory'>) {
 /** " · set of 3" or " · in 01501" */
 function setNote(i: { child_count: number | null; parent_code: string | null }) {
   return i.child_count ? ` · set of ${i.child_count}` : i.parent_code ? ` · in ${i.parent_code}` : '';
+}
+
+/**
+ * Sets fold: each item is followed by what is inside it (depth first), and
+ * contents start hidden under their set. An item whose set is not in the
+ * list (a search hit, say) shows on its own.
+ */
+function nest(items: InvItemRow[]) {
+  const ids = new Set(items.map((i) => i.id));
+  const kids = new Map<string, InvItemRow[]>();
+  for (const i of items) if (i.parent_id && ids.has(i.parent_id)) kids.set(i.parent_id, [...(kids.get(i.parent_id) ?? []), i]);
+  const out: { i: InvItemRow; depth: number; anc: string[]; kids: number }[] = [];
+  const walk = (i: InvItemRow, anc: string[]) => {
+    const k = kids.get(i.id) ?? [];
+    out.push({ i, depth: anc.length, anc, kids: k.length });
+    if (anc.length < 6) for (const c of k) walk(c, [...anc, i.id]);
+  };
+  for (const i of items) if (!(i.parent_id && ids.has(i.parent_id))) walk(i, []);
+  return out;
+}
+
+function chargeBadge(i: InvItemRow, staleDays: number) {
+  const c = chargeState(i, staleDays);
+  return c === 'stale' || c === 'never' ? <span className="badge badge-warn inv-charge-flag" title={CHARGE_LABEL[c]}>ϟ</span> : null;
 }

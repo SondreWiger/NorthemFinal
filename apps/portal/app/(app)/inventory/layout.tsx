@@ -7,6 +7,7 @@ export default async function GearLayout({ children }: { children: React.ReactNo
     { href: '/inventory', label: 'All gear' },
     { href: '/inventory/scan', label: 'Scan' },
     { href: '/inventory/bookings', label: 'Bookings' },
+    { href: '/inventory/charging', label: 'Charging' },
     { href: '/inventory/kits', label: 'Kits' },
     { href: '/inventory/map', label: 'Map' },
     { href: '/inventory/log', label: 'Log' },
