@@ -55,6 +55,7 @@ export const PERMISSIONS = [
   { key: 'podcasts.publish', label: 'Publish podcast episodes' },
   { key: 'integrations.manage', label: 'Manage integrations' },
   { key: 'audit.read', label: 'Read the audit log' },
+  { key: 'inventory.manage', label: 'Manage gear inventory' },
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number]['key'];
 

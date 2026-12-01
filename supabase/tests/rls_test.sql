@@ -169,4 +169,74 @@ end $$;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac';
 select pg_temp.expect('company: actor cannot see fjord apps', (select count(*) from org_apps a join orgs o on o.id = a.org_id where o.slug = 'fjord-films'), 0);
 reset role;
+-- Inventory: crew see and use gear, managers add it, nobody double-books.
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+select pg_temp.expect('inv: ten default categories', (select count(*) from inv_categories c join orgs o on o.id = c.org_id where o.slug = 'northem'), 10);
+insert into inv_kits (org_id, code, name) select id, 1, 'Camera kit A' from orgs where slug = 'northem';
+insert into inv_items (org_id, kit_code, category_code, item_no, name, created_by)
+select id, 1, 2, 10, 'Top handle', auth.uid() from orgs where slug = 'northem';
+insert into inv_items (org_id, kit_code, category_code, item_no, name)
+select id, 1, 2, inv_next_item_no(id, 1::smallint, 2::smallint), 'FX6 body' from orgs where slug = 'northem';
+select pg_temp.expect('inv: code is kit+category+item', (select count(*) from inv_items where code in ('01210', '01201')), 2);
+select pg_temp.expect('inv: created is logged', (select count(*) from inv_log where kind = 'created'), 2);
+do $$ begin
+  begin insert into inv_items (org_id, kit_code, category_code, item_no, name) select id, 1, 2, 10, 'Dupe' from orgs where slug = 'northem';
+        raise exception 'FAIL duplicate code';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  inv: codes are unique'; end;
+end $$;
+insert into inv_places (org_id, name, lat, lng, is_base) select id, 'Studio', 59.9139, 10.7522, true from orgs where slug = 'northem';
+insert into inv_bookings (org_id, title, starts_at, ends_at, project_id)
+select o.id, 'White Silence day 1', now() - interval '1 hour', now() + interval '2 days', p.id from orgs o, projects p where o.slug = 'northem' and p.slug = 'white-silence';
+insert into inv_booking_items (booking_id, item_id) select b.id, i.id from inv_bookings b, inv_items i where i.code = '01210';
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca';
+select pg_temp.expect('inv: gaffer sees items', (select count(*) from inv_items_v), 2);
+select pg_temp.expect('inv: handle shows booked', (select count(*) from inv_items_v where code = '01210' and status = 'booked'), 1);
+do $$ begin
+  begin update inv_items set name = 'Mine now' where code = '01210';
+        if found then raise exception 'FAIL crew edited an item'; end if;
+        raise notice 'ok  inv: crew cannot edit items';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  inv: crew cannot edit items'; end;
+end $$;
+select pg_temp.expect('inv: crew edit had no effect', (select count(*) from inv_items where name = 'Mine now'), 0);
+insert into inv_bookings (org_id, title, starts_at, ends_at) select id, 'Gaffer test', now() + interval '1 day', now() + interval '3 days' from orgs where slug = 'northem';
+select pg_temp.expect('inv: conflict is reported', (select count(*) from inv_conflicts((select array_agg(id) from inv_items), now() + interval '1 day', now() + interval '3 days')), 1);
+do $$ begin
+  begin insert into inv_booking_items (booking_id, item_id) select b.id, i.id from inv_bookings b, inv_items i where b.title = 'Gaffer test' and i.code = '01210';
+        raise exception 'FAIL double booking';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  inv: no double booking (%)', sqlerrm; end;
+end $$;
+insert into inv_booking_items (booking_id, item_id) select b.id, i.id from inv_bookings b, inv_items i where b.title = 'Gaffer test' and i.code = '01201';
+select pg_temp.expect('inv: check out on the booking', (select count(*) from inv_check((select array_agg(id) from inv_items where code = '01210'), 'out', p_lat => 59.914, p_lng => 10.752) where ok), 1);
+select pg_temp.expect('inv: out to gaffer', (select count(*) from inv_items_v where code = '01210' and status = 'out' and holder_id = auth.uid() and booking_id is not null), 1);
+select pg_temp.expect('inv: booking marked out', (select count(*) from inv_bookings where title = 'White Silence day 1' and status = 'out'), 1);
+select pg_temp.expect('inv: seen at the studio', (select count(*) from inv_items where code = '01210' and last_place = 'Studio'), 1);
+select pg_temp.expect('inv: checkout logged once', (select count(*) from inv_log l join inv_items i on i.id = l.item_id where i.code = '01210' and l.kind in ('checkout', 'state')), 1);
+select inv_report((select id from inv_items where code = '01210'), 'damage', 'Cracked screw', 'damaged');
+select pg_temp.expect('inv: damage sets condition', (select count(*) from inv_items where condition = 'damaged'), 1);
+select pg_temp.expect('inv: check in', (select count(*) from inv_check((select array_agg(id) from inv_items where code = '01210'), 'in') where ok), 1);
+select pg_temp.expect('inv: booking returned', (select count(*) from inv_bookings where title = 'White Silence day 1' and status = 'returned'), 1);
+insert into inv_booking_items (booking_id, item_id) select b.id, i.id from inv_bookings b, inv_items i where b.title = 'Gaffer test' and i.code = '01210';
+select pg_temp.expect('inv: free again after return', (select count(*) from inv_booking_items bi join inv_bookings b on b.id = bi.booking_id where b.title = 'Gaffer test'), 2);
+insert into inv_sightings (item_id, lat, lng, label) select id, 60.39, 5.32, 'Bergen' from inv_items where code = '01201';
+select pg_temp.expect('inv: pin moves last seen', (select count(*) from inv_items where last_place = 'Bergen'), 1);
+select pg_temp.expect('inv: audit finds one missing', (select missing_count from inv_audit((select id from orgs where slug = 'northem'), 1::smallint, (select array_agg(id) from inv_items where code = '01210'))), 1);
+do $$ begin
+  begin delete from inv_log; raise notice 'ok  inv: log delete ignored';
+  exception when others then raise notice 'ok  inv: log is append-only'; end;
+end $$;
+select pg_temp.expect('inv: log kept', (select (count(*) > 0)::int from inv_log), 1);
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac';
+select pg_temp.expect('inv: cast does not see gear', (select count(*) from inv_items), 0);
+do $$ begin
+  begin perform inv_check((select array_agg(id) from inv_items), 'out'); raise notice 'ok  inv: cast check-out no-op';
+  exception when others then raise notice 'ok  inv: cast cannot check out'; end;
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
+select pg_temp.expect('inv: other company sees none', (select count(*) from inv_items), 0);
+select pg_temp.expect('inv: other company has own categories', (select count(*) from inv_categories), 10);
+select pg_temp.expect('inv: cannot check out northem gear', (select count(*) from inv_check(array(select id from inv_items_v), 'out') where ok), 0);
+reset role;
+select pg_temp.expect('inv: northem handle still in', (select count(*) from inv_items where code = '01210' and state = 'in'), 1);
 select 'ALL RLS TESTS PASSED' as result;

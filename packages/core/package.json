@@ -21,6 +21,7 @@
     "./suite-team": "./src/suite-team.ts",
     "./crypto": "./src/crypto.ts",
     "./format": "./src/format.ts",
+    "./inventory": "./src/inventory.ts",
     "./supabase/proxy": "./src/supabase/proxy.ts"
   },
   "scripts": {

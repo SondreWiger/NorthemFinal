@@ -6,6 +6,12 @@ import { refreshSession } from '@northem/core/supabase/proxy';
 const PUBLIC = ['/login', '/auth', '/invite', '/no-access', '/start', '/api/cron'];
 
 export async function proxy(request: NextRequest) {
+  // Link labels are printed upper-case (a smaller QR); send /I/01210 to /i/01210.
+  if (request.nextUrl.pathname.startsWith('/I/')) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/i/' + url.pathname.slice(3);
+    return NextResponse.redirect(url);
+  }
   const { response, user } = await refreshSession(request);
   const path = request.nextUrl.pathname;
   if (!user && !PUBLIC.some((p) => path === p || path.startsWith(p + '/'))) {
