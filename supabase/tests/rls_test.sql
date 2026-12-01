@@ -143,4 +143,30 @@ do $$ begin
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  invite single-use'; end;
 end $$;
 reset role;
+-- Suite: an outside company sets itself up, and stays walled off from Northem.
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
+select (create_company('Fjord Films', 'fjord-films')).slug as made \gset
+select pg_temp.expect('company: founder is owner', (select count(*) from org_members m join orgs o on o.id = m.org_id where o.slug = 'fjord-films' and m.user_id = auth.uid() and m.role = 'owner'), 1);
+select pg_temp.expect('company: general channel', (select count(*) from chat_channels c join orgs o on o.id = c.org_id where o.slug = 'fjord-films' and c.name = 'general'), 1);
+select pg_temp.expect('company: four apps on', (select count(*) from org_apps a join orgs o on o.id = a.org_id where o.slug = 'fjord-films'), 4);
+select pg_temp.expect('company: my_orgs', (select count(*) from my_orgs()), 1);
+select pg_temp.expect('company: cannot see northem apps', (select count(*) from org_apps a join orgs o on o.id = a.org_id where o.slug = 'northem'), 0);
+update org_apps set enabled = false where app = 'philia';
+select pg_temp.expect('company: owner toggles an app', (select count(*) from org_apps where not enabled), 1);
+do $$ begin
+  begin perform create_company('Again', 'fjord-films'); raise exception 'FAIL duplicate slug';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  company slug unique'; end;
+end $$;
+do $$ begin
+  begin perform create_company('Northem', 'northem'); raise exception 'FAIL reserved slug';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  reserved slug'; end;
+end $$;
+do $$ begin
+  begin insert into org_members (org_id, user_id, role) select id, '00000000-0000-0000-0000-0000000000ff', 'owner' from orgs where slug = 'northem';
+        raise exception 'FAIL joined northem as owner';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  bootstrap flag does not leak'; end;
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac';
+select pg_temp.expect('company: actor cannot see fjord apps', (select count(*) from org_apps a join orgs o on o.id = a.org_id where o.slug = 'fjord-films'), 0);
+reset role;
 select 'ALL RLS TESTS PASSED' as result;

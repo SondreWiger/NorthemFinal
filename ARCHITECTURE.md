@@ -20,6 +20,10 @@ One Turborepo monorepo (pnpm workspaces), deployed to Vercel as three projects, 
 
 Public project pages render on the division site that owns them (`prod.northem.group/p/<slug>`, `northem.group/work/<slug>` for projects without a division) with the project's own look: site theme, then an optional saved theme, then per-project tokens, section order and scoped custom CSS from the admin page builder. People pages (`/people/<slug>`) list every credit, IMDb style.
 
+## Northem Suite
+
+The portal is also the sign-in hub for the apps. Any company can set itself up at `/start` and open Screenplay Studio, Philia, Graphite and Cinderra from **Apps** with one account; each app makes the company's workspace on first open. Protocol and setup: `SUITE.md`.
+
 ## Shared packages
 
 - `packages/core`: types, role helpers mirroring the SQL, env, Supabase clients (server, browser, service role, proxy session refresh with the cookie on `.northem.group` so one sign-in covers portal and admin), session/permission guards, public queries with demo fallback, Resend mail templates, public form handling (honeypot, timing, rate limit), invites, encrypted tool connections and the Screenplay Studio / Graphite MCP clients.

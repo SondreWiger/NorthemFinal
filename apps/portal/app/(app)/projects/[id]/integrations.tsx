@@ -1,3 +1,4 @@
+import { suiteHrefFor } from '@northem/core/suite';
 import type { Project, ProjectLink } from '@northem/core/types';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { IntegrationError, PROVIDERS, extractTodos, graphite, sps, type SpsScript } from '@northem/core/integrations';
@@ -41,7 +42,7 @@ export async function ScriptsTab({ project, userId, isLead }: { project: Project
       const sections = await Promise.all(linked.map(async (l) => ({ l, scripts: await sps.scripts(userId, l.external_id) })));
       body = sections.some((x) => x.scripts === null) ? <NotConnected name="Screenplay Studio" /> : sections.map(({ l, scripts }) => (
         <section key={l.id} className="card">
-          <div className="card-head"><h2>{l.label ?? 'Screenplay Studio'}</h2>{l.external_url ? <a className="small muted" href={l.external_url} target="_blank" rel="noreferrer">Open in Screenplay Studio ↗</a> : null}</div>
+          <div className="card-head"><h2>{l.label ?? 'Screenplay Studio'}</h2>{l.external_url ? <a className="small muted" href={suiteHrefFor('screenplay_studio', l.external_url) ?? l.external_url} target="_blank" rel="noreferrer">Open in Screenplay Studio ↗</a> : null}</div>
           {scripts && scripts.length ? (
             <ul className="list">
               {scripts.map((sc: SpsScript) => (
@@ -88,7 +89,7 @@ export async function TasksTab({ project, userId, isLead }: { project: Project; 
             const done = todos.filter((t) => t.done).length;
             return (
               <section key={l.id} className="card">
-                <div className="card-head"><h2>{l.label ?? 'Tasks'}</h2>{l.external_url ? <a className="small muted" href={l.external_url} target="_blank" rel="noreferrer">Open ↗</a> : null}</div>
+                <div className="card-head"><h2>{l.label ?? 'Tasks'}</h2>{l.external_url ? <a className="small muted" href={suiteHrefFor('graphite', l.external_url) ?? l.external_url} target="_blank" rel="noreferrer">Open ↗</a> : null}</div>
                 {todos.length ? (
                   <>
                     <div className="small muted" style={{ marginBottom: 6 }}>{done} of {todos.length} done</div>

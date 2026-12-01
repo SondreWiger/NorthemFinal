@@ -36,7 +36,7 @@ export default async function Team(props: PageProps<'/team'>) {
           <h2>Invite someone</h2>
           <p className="muted small" style={{ marginTop: -6 }}>New people get a mail with a link to set up their profile. To add someone to a production, use the project&apos;s Team tab instead.</p>
           <form action={invite} className="form-grid">
-            <div className="field"><label>Email</label><input name="email" type="email" required /></div>
+            <div className="field"><label>Email</label><input name="email" type="email" required defaultValue={typeof sp.invite === 'string' ? sp.invite : undefined} /></div>
             <div className="field"><label>Role</label>
               <select name="role" defaultValue="crew">{grantable.map((r) => <option key={r} value={r}>{ORG_ROLE_LABEL[r]}</option>)}</select>
             </div>

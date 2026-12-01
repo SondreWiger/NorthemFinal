@@ -1,5 +1,7 @@
 # Setting up Northem (one time)
 
+Setting up the suite apps and onboarding companies: see [SUITE-SETUP.md](SUITE-SETUP.md).
+
 Three Vercel projects from this one repo, one Supabase project, Resend for mail.
 
 | Vercel project | Root directory | Domains |
@@ -49,6 +51,9 @@ Add these to all three projects (Vercel team → Settings → Environment Variab
 | `CONNECTIONS_ENC_KEY` | portal + admin: output of `openssl rand -base64 32` |
 | `SPS_BASE_URL` | `https://screenplaystudio.fun` |
 | `GRAPHITE_BASE_URL` | `https://graphite.cinderra.fun` |
+| `CINDERRA_BASE_URL` | `https://cinderra.fun` |
+| `PHILIA_BASE_URL` | `https://philia.app` |
+| `SUITE_SECRET_SPS`, `SUITE_SECRET_GRAPHITE`, `SUITE_SECRET_CINDERRA`, `SUITE_SECRET_PHILIA` | portal only: one secret per app, the same value as that app's Northem secret. See SUITE.md |
 
 Without the Supabase variables the public sites still build and show demo content.
 

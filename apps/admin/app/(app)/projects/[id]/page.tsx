@@ -308,7 +308,7 @@ async function Links({ project: p }: { project: Project }) {
   const db = await supabaseServer();
   const { data } = await db.from('project_links').select('*').eq('project_id', p.id).order('created_at');
   const links = (data as ProjectLink[]) ?? [];
-  const NAMES: Record<string, string> = { screenplay_studio: 'Screenplay Studio', graphite: 'Graphite', castingcall: 'CastingCall', cinderra: 'Cinderra', github: 'GitHub', other: 'Other' };
+  const NAMES: Record<string, string> = { screenplay_studio: 'Screenplay Studio', graphite: 'Graphite', castingcall: 'CastingCall', cinderra: 'Cinderra', philia: 'Philia', github: 'GitHub', other: 'Other' };
   return (
     <div className="grid-2">
       <section className="card">

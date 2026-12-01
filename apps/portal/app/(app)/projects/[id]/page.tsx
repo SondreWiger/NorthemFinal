@@ -1,3 +1,4 @@
+import { suiteHrefFor } from '@northem/core/suite';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireMember } from '@northem/core/session';
@@ -117,7 +118,7 @@ async function Overview({ project, members, profiles, isLead }: { project: Proje
               {(links as ProjectLink[]).map((l) => (
                 <li key={l.id}>
                   <span className="badge">{l.provider.replace('_', ' ')}</span>
-                  <span className="grow">{l.external_url ? <a href={l.external_url} target="_blank" rel="noreferrer">{l.label ?? l.external_id}</a> : l.label ?? l.external_id}</span>
+                  <span className="grow">{l.external_url ? <a href={suiteHrefFor(l.provider, l.external_url) ?? l.external_url} target="_blank" rel="noreferrer">{l.label ?? l.external_id}</a> : l.label ?? l.external_id}</span>
                   {isLead ? <form action={A.removeLink}><input type="hidden" name="project_id" value={project.id} /><input type="hidden" name="link_id" value={l.id} /><ConfirmSubmit>Unlink</ConfirmSubmit></form> : null}
                 </li>
               ))}
