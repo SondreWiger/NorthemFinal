@@ -9,7 +9,7 @@ import { timeAgo } from '@northem/core/format';
 import { gearBasics, itemByCode, itemDetail, listBookings, namesById, photoUrls, projectsForPicker, requireGear, teamForPicker } from '@/inventory/data';
 import { Qr } from '@/inventory/qr';
 import { GearMap } from '@/inventory/map';
-import { CopyButton, LocateFields } from '@/inventory/client';
+import { CopyButton, LocateFields, PhotoInput } from '@/inventory/client';
 import { Code, StatusBadge, whereabouts } from '@/inventory/ui';
 import { markCharged, setPower, addPhotos, addToSet, checkForm, deleteItem, deletePhoto, pinLocation, removeFromSet, report, setCover, setItemState, updateItem } from '../actions';
 import { gearSettings, listItems } from '@/inventory/data';
@@ -93,7 +93,7 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
             ) : null}
             <form action={addPhotos} className="row" style={{ gap: 8 }}>
               <input type="hidden" name="id" value={item.id} /><input type="hidden" name="code" value={code} />
-              <input type="file" name="photos" accept="image/*" multiple capture="environment" className="input" style={{ flex: 1, minWidth: 0 }} />
+              <PhotoInput name="photos" multiple capture="environment" className="input" style={{ flex: 1, minWidth: 0 }} />
               <input type="text" name="caption" placeholder="Caption (optional)" className="input" style={{ flex: 1, minWidth: 120 }} />
               <Submit className="btn btn-sm" pendingText="Uploading…">Add photos</Submit>
             </form>
@@ -236,7 +236,7 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
                   <select name="condition" defaultValue=""><option value="">Unchanged</option>{INV_CONDITIONS.map((c) => <option key={c} value={c}>{CONDITION_LABEL[c]}</option>)}</select>
                   <small>Broken gear goes to repair.</small></div>
                 <div className="field"><label>Details</label><textarea name="note" placeholder="What, where, when" /></div>
-                <div className="field"><label>Photos</label><input type="file" name="photos" accept="image/*" multiple capture="environment" /></div>
+                <div className="field"><label>Photos</label><PhotoInput name="photos" multiple capture="environment" /></div>
                 <Submit className="btn" pendingText="Logging…">Log it</Submit>
               </form>
             </details>

@@ -4,6 +4,7 @@ import { CONDITION_LABEL, INV_CONDITIONS, INV_POWER, POWER_LABEL } from '@northe
 import { supabaseServer } from '@northem/core/supabase/server';
 import { gearBasics, itemByCode, projectsForPicker, requireGear } from '@/inventory/data';
 import { AddGearWizard } from '@/inventory/wizard';
+import { PhotoInput } from '@/inventory/client';
 import { createItem } from '../actions';
 
 export const metadata: Metadata = { title: 'Add gear' };
@@ -64,7 +65,7 @@ export default async function NewItem(props: PageProps<'/inventory/new'>) {
         <div className="field"><label>Production</label>
           <select name="project_id" defaultValue=""><option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></div>
         <div className="field"><label>Tags</label><input name="tags" placeholder="v-mount, 4k, rental" /></div>
-        <div className="field wide"><label>Photos</label><input type="file" name="photos" accept="image/*" multiple /></div>
+        <div className="field wide"><label>Photos</label><PhotoInput name="photos" multiple /></div>
         <div className="field wide"><label>Notes</label><textarea name="description" placeholder="What is in it, quirks, how to pack it" /></div>
         <div className="wide row"><Submit pendingText="Adding…">Add gear</Submit><a href="/inventory" className="btn btn-ghost">Cancel</a><a href="/inventory/new" className="btn btn-ghost">Step by step</a></div>
       </form>
