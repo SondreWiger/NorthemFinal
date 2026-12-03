@@ -2,11 +2,15 @@ import type { Metadata } from 'next';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { dateLabel } from '@northem/core/format';
 import type { Division, Opening, Project } from '@northem/core/types';
+import { env } from '@northem/core/env';
 import { ConfirmSubmit, Empty, Notice, PageHeader, Submit } from '@northem/ui/app';
 import { requireCan } from '@/guard';
 import { deleteOpening, saveOpening } from './actions';
 
-export const metadata: Metadata = { title: 'Jobs & casting' };
+export const metadata: Metadata = { title: 'Jobs & crew calls' };
+
+// Casting calls moved to the casting app; old ones still show here so they can be closed.
+const castingAdmin = `${env.portalUrl}/suite/open?app=castingcall&to=${encodeURIComponent('/dashboard')}`;
 
 const KIND_LABEL: Record<string, string> = { job: 'Job', crew: 'Crew call', casting: 'Casting call', collab: 'Collaboration', internship: 'Internship' };
 
@@ -29,7 +33,13 @@ export default async function Openings(props: PageProps<'/openings'>) {
   const qs = (o?: Opening) => (o?.questions ?? []).map((x) => `${x.label} | ${x.type}${x.required ? ' | required' : ''}`).join('\n');
   return (
     <>
-      <PageHeader title="Jobs & casting" sub="Open roles, crew calls and casting calls. Public ones show on the right division site with an application form." />
+      <PageHeader title="Jobs & crew calls" sub="Jobs, crew calls, collaborations and internships. Public ones show on the right division site with an application form."
+        actions={<a className="btn" href={castingAdmin}>Casting app ↗</a>} />
+      <div className="notice" style={{ marginBottom: 20 }}>
+        Casting calls for actors now live in the <a href={castingAdmin}>casting app</a>: roles, applicants, self-tapes and auditions in one place.
+        The Productions site lists what is being cast there automatically.
+        {openings.some((o) => o.kind === 'casting' && o.is_open) ? ' Older casting calls below no longer show on the sites; close them once they are moved.' : ''}
+      </div>
       {typeof sp.msg === 'string' ? <Notice kind={/saved|deleted/i.test(sp.msg) ? 'ok' : 'bad'}>{sp.msg}</Notice> : null}
       <div className="grid-2" style={{ gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)' }}>
         <section className="card">
@@ -38,7 +48,7 @@ export default async function Openings(props: PageProps<'/openings'>) {
             <ul className="list">
               {openings.map((o) => (
                 <li key={o.id}>
-                  <span className="badge">{KIND_LABEL[o.kind]}</span>
+                  <span className="badge">{KIND_LABEL[o.kind]}{o.kind === 'casting' ? ' (moved)' : ''}</span>
                   <a className="grow" href={`/openings?edit=${o.id}`} style={{ textDecoration: 'none' }}>
                     <strong className="small">{o.title}</strong>
                     <small>{divisions.find((d) => d.id === o.division_id)?.name ?? 'All'}{o.closes_at ? ` · closes ${dateLabel(o.closes_at)}` : ''} · {n.get(o.id) ?? 0} applied</small>
@@ -48,17 +58,17 @@ export default async function Openings(props: PageProps<'/openings'>) {
                 </li>
               ))}
             </ul>
-          ) : <Empty title="Nothing open">Post a casting call or a crew call.</Empty>}
+          ) : <Empty title="Nothing open">Post a job or a crew call. Casting calls go in the casting app.</Empty>}
         </section>
         <section className="card">
           <div className="card-head"><h2>{editing ? 'Edit opening' : 'New opening'}</h2>{editing ? <a className="small" href="/openings">New instead</a> : null}</div>
           <form action={saveOpening} className="stack" key={editing?.id ?? 'new'}>
             <input type="hidden" name="id" value={editing?.id ?? ''} />
             <div className="row" style={{ gap: 8 }}>
-              <div className="field" style={{ flex: 1 }}><label>Kind</label><select name="kind" defaultValue={editing?.kind ?? 'casting'}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+              <div className="field" style={{ flex: 1 }}><label>Kind</label><select name="kind" defaultValue={editing?.kind ?? 'crew'}>{Object.entries(KIND_LABEL).filter(([k]) => k !== 'casting' || editing?.kind === 'casting').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
               <div className="field" style={{ flex: 1 }}><label>Division</label><select name="division_id" defaultValue={editing?.division_id ?? ''}><option value="">Main site</option>{divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
             </div>
-            <div className="field"><label>Title</label><input name="title" defaultValue={editing?.title} required placeholder="Lead role: Frostline" /></div>
+            <div className="field"><label>Title</label><input name="title" defaultValue={editing?.title} required placeholder="Gaffer: Frostline, two weeks in March" /></div>
             <div className="field"><label>Project</label><select name="project_id" defaultValue={editing?.project_id ?? ''}><option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></div>
             <div className="field"><label>Description</label><textarea name="body" rows={6} defaultValue={editing?.body ?? ''} /></div>
             <div className="row" style={{ gap: 8 }}>

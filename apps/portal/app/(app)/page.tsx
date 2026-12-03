@@ -3,10 +3,14 @@ import { env } from '@northem/core/env';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { KIND_LABEL, STATUS_LABEL, timeAgo } from '@northem/core/format';
 import { PROJECT_ROLE_LABEL } from '@northem/core/roles';
-import type { ChatMessage, Notification } from '@northem/core/types';
+import type { Notification } from '@northem/core/types';
+import { SUITE_APPS, SUITE_ORDER, suiteOpenHref, type SuiteApp } from '@northem/core/suite';
+import { getCasting, roleCount } from '@northem/core/casting';
 import { Poster } from '@northem/ui/poster';
-import { Empty, PageHeader, UserAvatar } from '@northem/ui/app';
-import { myChannels, myProjects, profilesById, unreadCounts } from '@/data';
+import { Empty, PageHeader } from '@northem/ui/app';
+import { myProjects, unreadCounts } from '@/data';
+
+const LANDING: Partial<Record<SuiteApp, string>> = { screenplay_studio: '/dashboard', graphite: '/w', cinderra: '/boards', philia: '/channels/@me', castingcall: '/dashboard' };
 
 function greeting() {
   const h = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/Oslo' }));
@@ -16,17 +20,13 @@ function greeting() {
 export default async function Home() {
   const s = await requireMember('/');
   const db = await supabaseServer();
-  const [{ mine, all, roles }, channels, counts, { data: notes }] = await Promise.all([
-    myProjects(s.org.id, s.userId), myChannels(s.org.id), unreadCounts(),
+  const [{ mine, all, roles }, counts, { data: notes }, casting] = await Promise.all([
+    myProjects(s.org.id, s.userId), unreadCounts(),
     db.from('notifications').select('*').order('created_at', { ascending: false }).limit(6),
+    getCasting(),
   ]);
-  const channelIds = channels.slice(0, 30).map((c) => c.id);
-  const { data: recent } = channelIds.length
-    ? await db.from('chat_messages').select('*').in('channel_id', channelIds).is('deleted_at', null).order('created_at', { ascending: false }).limit(8)
-    : { data: [] };
-  const msgs = (recent as ChatMessage[]) ?? [];
-  const people = await profilesById(msgs.map((m) => m.author_id ?? ''));
-  const chName = new Map(channels.map((c) => [c.id, c]));
+  const apps = SUITE_ORDER.filter((id) => id !== 'castingcall' || s.atLeast('producer'));
+  const open = roleCount(casting);
   const active = all.filter((p) => ['pre_production', 'production', 'post_production', 'building', 'beta'].includes(p.status));
   const first = (s.profile.display_name || '').split(' ')[0];
 
@@ -41,9 +41,21 @@ export default async function Home() {
 
       <div className="grid-3" style={{ marginBottom: 20 }}>
         <div className="card stat"><strong>{mine.length}</strong><span>your projects</span></div>
-        <a className="card stat" href="/chat" style={{ textDecoration: 'none' }}><strong>{counts.chat}</strong><span>unread messages</span></a>
+        <a className="card stat" href={casting.casting_url} style={{ textDecoration: 'none' }}><strong>{open}</strong><span>open roles in casting</span></a>
         <a className="card stat" href="/notifications" style={{ textDecoration: 'none' }}><strong>{counts.notifications}</strong><span>new notifications</span></a>
       </div>
+
+      <section className="card" style={{ marginBottom: 20 }}>
+        <div className="card-head"><h2>Your apps</h2><a className="small muted" href="/apps">All apps →</a></div>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+          {apps.map((id) => (
+            <a key={id} className="btn" href={suiteOpenHref(id, LANDING[id])} style={{ borderLeft: `3px solid ${SUITE_APPS[id].accent}` }}>
+              <span aria-hidden style={{ color: SUITE_APPS[id].accent }}>{SUITE_APPS[id].glyph}</span> {SUITE_APPS[id].name}
+            </a>
+          ))}
+        </div>
+        <p className="small muted" style={{ marginBottom: 0 }}>Chat is in Philia, scripts in Screenplay Studio, the wiki in Graphite, boards in Cinderra and casting in the casting app. One account opens all of them.</p>
+      </section>
 
       <div className="grid-2">
         <section className="card">
@@ -65,25 +77,20 @@ export default async function Home() {
 
         <div className="stack" style={{ gap: 16 }}>
           <section className="card">
-            <div className="card-head"><h2>Latest in chat</h2><a className="small muted" href="/chat">Open chat →</a></div>
-            {msgs.length ? (
+            <div className="card-head"><h2>Now casting</h2><a className="small muted" href={casting.casting_url}>Casting page ↗</a></div>
+            {casting.productions.length ? (
               <ul className="list">
-                {msgs.map((m) => {
-                  const a = people.get(m.author_id ?? '');
-                  const ch = chName.get(m.channel_id);
-                  return (
-                    <li key={m.id}>
-                      <UserAvatar name={a?.display_name ?? '?'} src={a?.avatar_url} size={28} />
-                      <a className="grow" href={`/chat/${m.channel_id}`} style={{ textDecoration: 'none' }}>
-                        <strong className="small">{a?.display_name ?? 'Someone'} <span className="faint">in {ch?.kind === 'dm' ? 'a DM' : `#${ch?.name ?? 'channel'}`}</span></strong>
-                        <small style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.body}</small>
-                      </a>
-                      <small className="faint">{timeAgo(m.created_at)}</small>
-                    </li>
-                  );
-                })}
+                {casting.productions.slice(0, 5).map((p) => (
+                  <li key={p.id}>
+                    <a className="grow" href={s.atLeast('producer') ? suiteOpenHref('castingcall', '/dashboard') : p.url} style={{ textDecoration: 'none' }}>
+                      <strong className="small">{p.name}</strong>
+                      <small>{p.roles.map((r) => r.title).join(', ') || 'No open roles'}</small>
+                    </a>
+                    <span className="badge">{p.roles.length} open</span>
+                  </li>
+                ))}
               </ul>
-            ) : <Empty title="Quiet in here">Say hi in a project channel.</Empty>}
+            ) : <Empty title="Nothing being cast">Open calls show up here as soon as they are posted in the casting app.</Empty>}
           </section>
 
           <section className="card">

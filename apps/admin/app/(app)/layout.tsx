@@ -20,7 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/projects', label: 'Projects', icon: '▦', section: 'Work' },
     ...(s.can('people.manage') || s.can('projects.create') ? [{ href: '/credits', label: 'Credits & people pages', icon: '★' }] : []),
     ...(s.can('podcasts.publish') ? [{ href: '/podcasts', label: 'Podcasts', icon: '◉' }] : []),
-    ...(s.can('openings.manage') ? [{ href: '/openings', label: 'Jobs & casting', icon: '✚' }] : []),
+    ...(s.can('openings.manage') ? [{ href: '/openings', label: 'Jobs & crew', icon: '✚' }] : []),
     ...(s.can('sites.edit') ? [{ href: '/press', label: 'Press kits', icon: '✎' }, { href: '/themes', label: 'Themes', icon: '◐' }] : []),
     ...(s.can('people.invite') || s.can('people.manage') ? [{ href: '/team', label: 'Team & invites', icon: '☺', section: 'Organisation' }] : []),
     ...(s.atLeast('owner') ? [{ href: '/roles', label: 'Roles & permissions', icon: '⚿' }] : []),

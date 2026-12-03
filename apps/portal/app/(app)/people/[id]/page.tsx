@@ -7,7 +7,7 @@ import { ORG_ROLE_LABEL, PROJECT_ROLE_LABEL } from '@northem/core/roles';
 import type { OrgRole, Profile, Project, ProjectRole } from '@northem/core/types';
 import { Poster } from '@northem/ui/poster';
 import { Empty, PageHeader, UserAvatar } from '@northem/ui/app';
-import { openDm } from '../../chat/actions';
+import { suiteOpenHref } from '@northem/core/suite';
 
 export const metadata: Metadata = { title: 'Person' };
 
@@ -30,7 +30,7 @@ export default async function PersonView(props: PageProps<'/people/[id]'>) {
       <PageHeader crumbs={[{ href: '/people', label: 'People' }]}
         title={<span className="row" style={{ gap: 14 }}><UserAvatar name={p.display_name} src={p.avatar_url} size={56} />{p.display_name || 'Unnamed'}</span>}
         sub={[m?.title ?? (m ? ORG_ROLE_LABEL[m.role] : null), p.headline, p.location].filter(Boolean).join(' · ')}
-        actions={id !== s.userId ? <form action={openDm}><input type="hidden" name="user_id" value={id} /><button className="btn btn-primary">Message</button></form> : <a className="btn" href="/me">Edit profile</a>} />
+        actions={id !== s.userId ? <a className="btn btn-primary" href={suiteOpenHref('philia', '/channels/@me')}>Message in Philia</a> : <a className="btn" href="/me">Edit profile</a>} />
       <div className="grid-2">
         <section className="card">
           <h2>About</h2>

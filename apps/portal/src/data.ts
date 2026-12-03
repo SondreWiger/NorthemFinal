@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { supabaseServer } from '@northem/core/supabase/server';
-import type { ChatChannel, Profile, Project, ProjectRole } from '@northem/core/types';
+import type { Profile, Project, ProjectRole } from '@northem/core/types';
 
 export const myProjects = cache(async (orgId: string, userId: string) => {
   const db = await supabaseServer();
@@ -33,17 +33,6 @@ export const profilesById = async (ids: string[]): Promise<Map<string, Profile>>
 
 export const unreadCounts = cache(async () => {
   const db = await supabaseServer();
-  const [{ data: chats }, { count }] = await Promise.all([
-    db.rpc('chat_unread'),
-    db.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null),
-  ]);
-  const rows = (chats as { channel_id: string; unread: number }[]) ?? [];
-  return { chat: rows.reduce((a, r) => a + Number(r.unread), 0), byChannel: new Map(rows.map((r) => [r.channel_id, Number(r.unread)])), notifications: count ?? 0 };
-});
-
-export const myChannels = cache(async (orgId: string) => {
-  const db = await supabaseServer();
-  const { data } = await db.from('chat_channels').select('*').eq('org_id', orgId).is('archived_at', null)
-    .order('last_message_at', { ascending: false, nullsFirst: false }).limit(200);
-  return (data as ChatChannel[]) ?? [];
+  const { count } = await db.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+  return { notifications: count ?? 0 };
 });

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getSession, myOrgs } from '@northem/core/session';
 import { env, hasSupabase } from '@northem/core/env';
+import { suiteOpenHref } from '@northem/core/suite';
 import { ORG_ROLE_LABEL } from '@northem/core/roles';
 import { AppShell, type NavItem } from '@northem/ui/app';
 import { unreadCounts } from '@/data';
@@ -9,15 +10,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!hasSupabase) redirect('/login');
   const s = await getSession();
   if (!s) redirect('/login');
-  const [counts, orgs] = await Promise.all([s.role ? unreadCounts() : { chat: 0, notifications: 0 }, myOrgs()]);
+  const [counts, orgs] = await Promise.all([s.role ? unreadCounts() : { notifications: 0 }, myOrgs()]);
   const nav: NavItem[] = s.role ? [
     { href: '/', label: 'Home', icon: '⌂' },
     { href: '/projects', label: 'Projects', icon: '▦' },
     { href: '/apps', label: 'Apps', icon: '⊞' },
     { href: '/team', label: 'Team', icon: '⚇' },
-    { href: '/scripts', label: 'Scripts', icon: '✦' },
     ...(s.atLeast('crew') ? [{ href: '/inventory', label: 'Gear', icon: '⌗' }] : []),
-    { href: '/chat', label: 'Chat', icon: '✉', count: counts.chat },
+    // Chat, scripts and casting each have their own app; these open them signed in.
+    { href: suiteOpenHref('philia', '/channels/@me'), label: 'Chat ↗', icon: '✉' },
+    { href: suiteOpenHref('screenplay_studio', '/dashboard'), label: 'Scripts ↗', icon: '✦' },
+    ...(s.atLeast('producer') ? [{ href: suiteOpenHref('castingcall', '/dashboard'), label: 'Casting ↗', icon: '◐' }] : []),
     { href: '/people', label: 'People', icon: '☺' },
     { href: '/notifications', label: 'Notifications', icon: '◔', count: counts.notifications },
     ...(s.atLeast('press') ? [{ href: '/press', label: 'Press room', icon: '✎' }] : []),

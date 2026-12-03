@@ -103,7 +103,7 @@ function Details({ project: p, divisions, canDelete }: { project: Project; divis
         {canDelete ? (
           <section className="card">
             <h2>Delete project</h2>
-            <p className="small muted">Removes documents, media, credits, chat and the public page. There is no undo.</p>
+            <p className="small muted">Removes documents, media, credits and the public page. There is no undo.</p>
             <form action={A.deleteProject} className="row" style={{ gap: 6 }}>
               <input type="hidden" name="id" value={p.id} /><input type="hidden" name="title" value={p.title} />
               <input name="confirm" placeholder={`Type “${p.title}”`} style={{ flex: 1 }} />

@@ -72,9 +72,9 @@ export const SUITE_APPS: Record<SuiteApp, SuiteAppInfo> = {
   },
   castingcall: {
     id: 'castingcall', name: 'Casting', aud: 'castingcall', glyph: '◐', accent: '#d9a441',
-    blurb: 'Roles, self-tapes and auditions.',
+    blurb: 'Casting calls, applicants, self-tapes and auditions for Northem Productions.',
     url: () => env.castingUrl,
-    secretEnv: 'SUITE_SECRET_CASTINGCALL', originsEnv: 'SUITE_ORIGINS_CASTINGCALL', sso: false,
+    secretEnv: 'SUITE_SECRET_CASTINGCALL', originsEnv: 'SUITE_ORIGINS_CASTINGCALL', sso: true,
   },
 };
 

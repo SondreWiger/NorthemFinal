@@ -14,6 +14,7 @@ const LANDING: Partial<Record<SuiteApp, string>> = {
   graphite: '/w',
   cinderra: '/boards',
   philia: '/channels/@me',
+  castingcall: '/dashboard',
 };
 
 export default async function Apps(props: PageProps<'/apps'>) {
@@ -57,7 +58,7 @@ export default async function Apps(props: PageProps<'/apps'>) {
               </p>
               <div className="row">
                 {on ? <a className="btn btn-primary" href={suiteOpenHref(id, LANDING[id])}>Open {app.name}</a> : <span className="muted small">Switched off by an admin.</span>}
-                {admin && id !== 'castingcall' ? (
+                {admin ? (
                   <form action={setAppEnabled}>
                     <input type="hidden" name="app" value={id} />
                     <input type="hidden" name="enabled" value={on ? 'false' : 'true'} />
@@ -75,6 +76,7 @@ export default async function Apps(props: PageProps<'/apps'>) {
         <ul className="list">
           <li><strong>One account.</strong> <span className="muted">Signing in here signs you in everywhere. Joining, leaving or changing role here reaches every app straight away (see <a href="/team">Team</a>).</span></li>
           <li><strong>One company.</strong> <span className="muted">Each app keeps one workspace for {s.org.name}: a company in Screenplay Studio, a workspace in Graphite and Cinderra, and an intranet in Philia. Your role here decides what you can do there.</span></li>
+          <li><strong>Nothing twice.</strong> <span className="muted">The portal keeps projects, people, gear and documents. Chat is Philia, scripts are Screenplay Studio, casting is the casting app: the portal links straight into them instead of keeping copies.</span></li>
           <li><strong>Projects link everything.</strong> <span className="muted">A project here links its script and schedule, its wiki pages, its boards and its chat channel, so the people on it find them all in one place.</span></li>
           <li><strong>Northem Pro</strong> <span className="muted">unlocks Pro in every app at once.</span></li>
         </ul>

@@ -1,4 +1,5 @@
-import { suiteHrefFor } from '@northem/core/suite';
+import { suiteHrefFor, suiteOpenHref } from '@northem/core/suite';
+import { castingFor, getCasting } from '@northem/core/casting';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireMember } from '@northem/core/session';
@@ -43,7 +44,13 @@ export default async function ProjectView(props: PageProps<'/projects/[id]'>) {
   const { data: membersRaw } = await db.from('project_members').select('*').eq('project_id', id);
   const members = (membersRaw as ProjectMember[]) ?? [];
   const profiles = await profilesById(members.map((m) => m.user_id));
-  const { data: channel } = await db.from('chat_channels').select('id').eq('project_id', id).eq('kind', 'project').maybeSingle();
+  // Chat lives in Philia: the project's own channel if one is linked, else the team's intranet.
+  const [{ data: philia }, casting] = await Promise.all([
+    db.from('project_links').select('external_url').eq('project_id', id).eq('provider', 'philia').limit(1).maybeSingle(),
+    getCasting(),
+  ]);
+  const chatHref = suiteHrefFor('philia', (philia as { external_url: string | null } | null)?.external_url) ?? suiteOpenHref('philia', '/channels/@me');
+  const nowCasting = castingFor(casting, project.title);
   const publicUrl = project.visibility !== 'private' && project.visibility !== 'internal' && project.published_at
     ? siteUrl(siteForDivisionSlug(project.division?.slug), siteForDivisionSlug(project.division?.slug) === 'landing' ? `/work/${project.slug}` : `/p/${project.slug}`) : null;
 
@@ -54,7 +61,8 @@ export default async function ProjectView(props: PageProps<'/projects/[id]'>) {
         title={<span className="row" style={{ gap: 14 }}><span style={{ width: 44 }}><Poster title={project.title} seed={project.id} kind={project.kind} src={project.poster_url} /></span>{project.title}</span>}
         sub={`${project.division?.name ?? 'Northem'} · ${KIND_LABEL[project.kind]} · ${STATUS_LABEL[project.status]}${role ? ` · you're ${PROJECT_ROLE_LABEL[role].toLowerCase()}` : ''}`}
         actions={<>
-          {channel ? <a className="btn" href={`/chat/${(channel as { id: string }).id}`}>Project chat</a> : null}
+          <a className="btn" href={chatHref}>Chat in Philia</a>
+          {nowCasting ? <a className="btn" href={session.atLeast('producer') ? suiteOpenHref('castingcall', '/dashboard') : nowCasting.url}>Casting · {nowCasting.roles.length} open</a> : null}
           {publicUrl ? <a className="btn" href={publicUrl} target="_blank" rel="noreferrer">Public page ↗</a> : null}
           {isLead ? <a className="btn btn-primary" href={`${env.adminUrl}/projects/${id}`}>Edit page & credits</a> : null}
         </>}
@@ -123,7 +131,7 @@ async function Overview({ project, members, profiles, isLead }: { project: Proje
                 </li>
               ))}
             </ul>
-          ) : <p className="muted small">Link the Screenplay Studio project or Graphite workspace from the Scripts and Tasks tabs.</p>}
+          ) : <p className="muted small">Link the Screenplay Studio project or Graphite workspace from the Scripts and Tasks tabs, or a Philia channel and Cinderra board in the admin.</p>}
         </section>
       </div>
     </div>
