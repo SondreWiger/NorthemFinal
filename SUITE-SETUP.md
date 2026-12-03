@@ -43,6 +43,7 @@ Run each file in that app's own Supabase project (SQL editor → paste → Run, 
 | `SUITE_SECRET_GRAPHITE` | secret 2 |
 | `SUITE_SECRET_CINDERRA` | secret 3 |
 | `SUITE_SECRET_PHILIA` | secret 4 |
+| `SUITE_SECRET_CASTINGCALL` | secret 5 |
 | `SPS_BASE_URL` | `https://screenplaystudio.fun` |
 | `GRAPHITE_BASE_URL` | `https://graphite.cinderra.fun` |
 | `CINDERRA_BASE_URL` | `https://cinderra.fun` |
@@ -58,6 +59,7 @@ Run each file in that app's own Supabase project (SQL editor → paste → Run, 
 | Graphite | `NORTHEM_SUITE_SECRET` | secret 2 |
 | Cinderra | `NORTHEM_PARTNER_SECRET` | secret 3 |
 | Philia (`apps/web`) | `NORTHEM_SUITE_SECRET` | secret 4 |
+| Casting (CastingCall) | `NORTHEM_SUITE_SECRET` | secret 5. Also `NORTHEM_ORG_ID` = the Northem org's id, so producers and up get in without a separate invite. Casting is Northem's own, not set up per company. |
 
 Every app also needs these:
 

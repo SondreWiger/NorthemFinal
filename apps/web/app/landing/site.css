@@ -1,78 +1,70 @@
-/* northem.group: the front door. Warm near-black, one orange, real images,
-   type does the work. See DESIGN.md in the repo root. */
+/* northem.group: the front door. Warm near-black, one orange, and the four
+   houses each speaking in their own face and colour. See DESIGN.md. */
 .site-landing {
   --bg: #0f0e0d; --surface: #181614; --fg: #efe9e1; --muted: #a89f94; --accent: #ff5a1f; --line: #2b2723; --radius: 2px;
   --font-display: var(--f-space), system-ui, sans-serif; --font-body: var(--f-sans), system-ui, sans-serif; --font-mono: var(--f-jet), ui-monospace, monospace;
 }
 body:has(.site-landing) { background: #0f0e0d; }
 
-.l-link { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; transition: text-decoration-color .2s; }
-.l-link:hover { text-decoration-color: var(--accent); }
+/* Hero: one sentence, each house's word in that house's voice. */
+.l-hero { padding-top: clamp(48px, 8vw, 112px); padding-bottom: clamp(40px, 6vw, 72px); max-width: 1440px; }
+.l-h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(44px, 8.6vw, 150px); line-height: .9; letter-spacing: -.045em; }
+.l-w { text-decoration: none; display: inline-block; transition: transform .35s var(--ease); }
+.l-w:hover { transform: translateY(-.04em) rotate(-1deg); }
+.l-w-prod { font-family: var(--f-playfair), serif; font-style: italic; font-weight: 500; color: #e0b25e; letter-spacing: -.02em; }
+.l-w-dev { font-family: var(--f-jet), monospace; font-weight: 500; color: #5fc8e6; letter-spacing: -.06em; font-size: .86em; }
+.l-w-specprod { font-family: var(--f-archivo), sans-serif; font-stretch: 70%; font-weight: 800; text-transform: uppercase; color: #ff6a2b; letter-spacing: -.01em; }
+.l-w-so { font-family: var(--f-bricolage), sans-serif; font-weight: 800; color: #111; background: #ff4d8d; padding: 0 .12em; border-radius: .12em; transform: rotate(-1.5deg); letter-spacing: -.04em; }
+.l-w-so:hover { transform: rotate(1deg) translateY(-.04em); }
+.l-hero-foot { display: flex; align-items: end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; margin-top: clamp(28px, 4vw, 48px); }
+.l-lede { font-size: clamp(18px, 1.7vw, 22px); line-height: 1.45; color: var(--muted); max-width: 40ch; margin: 0; }
+.l-now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: clamp(40px, 6vw, 72px) 0 0; border-top: 1px solid var(--line); }
+.l-now > div { padding: 18px 20px 0 0; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline; }
+.l-now dt { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.l-now dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(48px, 6vw, 88px); line-height: 1; letter-spacing: -.04em; color: var(--accent); }
+.l-now span { color: var(--muted); font-size: 15px; line-height: 1.35; }
+.l-now a { color: var(--fg); }
+@media (max-width: 700px) { .l-now { grid-template-columns: 1fr; } .l-now > div { padding: 14px 0; border-bottom: 1px solid var(--line); } }
 
-/* Hero: a sentence and, when we have one, a real frame from a real project. */
-.l-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: end; padding-top: clamp(56px, 10vw, 128px); padding-bottom: clamp(48px, 7vw, 96px); }
-.l-hero:not(:has(.l-lead)) { grid-template-columns: minmax(0, 1fr); }
-.l-hero h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(38px, 5.6vw, 76px); line-height: 1.02; letter-spacing: -.02em; margin: 0 0 24px; max-width: 16ch; text-wrap: balance; }
-.l-lede { font-size: clamp(17px, 1.5vw, 19px); line-height: 1.55; color: var(--muted); max-width: 52ch; margin: 0; text-wrap: pretty; }
-.l-cta { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin: 32px 0 0; }
-.l-lead { display: block; text-decoration: none; color: inherit; }
-.l-lead img { display: block; width: 100%; object-fit: cover; background: var(--surface); }
-.l-lead img.is-wide { aspect-ratio: 4 / 3; }
-.l-lead img.is-tall { aspect-ratio: 4 / 5; max-height: 640px; }
-.l-caption { display: block; margin-top: 10px; font-size: 14px; color: var(--muted); }
-.l-caption strong { color: var(--fg); font-weight: 500; margin-right: 6px; }
-.l-lead:hover .l-caption strong { color: var(--accent); }
-@media (max-width: 860px) { .l-hero { grid-template-columns: 1fr; align-items: start; } }
+.l-tk { --tk-bg: var(--accent); --tk-fg: #0f0e0d; }
 
-.l-h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.01em; margin: 0; }
-.l-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
-.l-sub { color: var(--muted); max-width: 60ch; margin: -12px 0 28px; line-height: 1.55; }
-.l-section { padding-top: clamp(72px, 10vw, 136px); }
+/* Doors: four full-width bands, each dressed as its house. */
+.l-doors { margin-top: clamp(64px, 9vw, 120px); }
+.l-door { position: relative; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px 48px; align-items: end;
+  padding: clamp(28px, 4vw, 52px) var(--gutter); background: var(--d-bg); color: var(--d-fg); transition: padding .45s var(--ease); }
+.l-door:hover { padding-top: clamp(40px, 6vw, 84px); padding-bottom: clamp(40px, 6vw, 84px); }
+.l-door-name { grid-row: span 2; display: flex; align-items: flex-end; gap: .3em; text-decoration: none; color: inherit; font-family: var(--d-font); font-size: clamp(48px, 9vw, 148px); line-height: .88; letter-spacing: -.04em; }
+.l-door-name small { display: block; font-size: .22em; letter-spacing: 0; font-family: var(--font-body); opacity: .7; margin-bottom: .2em; }
+.l-door-name i { font-style: normal; font-size: .5em; transition: transform .35s var(--ease); }
+.l-door:hover .l-door-name i { transform: translateX(.3em) rotate(-20deg); }
+.l-door-line { margin: 0; font-size: 18px; line-height: 1.45; max-width: 40ch; opacity: .85; }
+.l-door-recent { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.l-door-recent a, .l-door-recent span { color: inherit; text-decoration: none; border: 1px solid currentColor; padding: 5px 12px; border-radius: 999px; opacity: .85; transition: opacity .2s, background .2s; }
+.l-door-recent a:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }
+.l-door-recent .l-door-hot { background: var(--d-hot); color: var(--d-bg); border-color: var(--d-hot); opacity: 1; }
+.l-door-prod { --d-bg: #16110c; --d-fg: #f1e8dc; --d-hot: #d9a54a; --d-font: var(--f-playfair), serif; }
+.l-door-prod .l-door-name { font-style: italic; color: #e0b25e; font-weight: 500; }
+.l-door-dev { --d-bg: #f5f4f0; --d-fg: #16181a; --d-hot: #0b6e8c; --d-font: var(--f-space), sans-serif;
+  background-image: linear-gradient(rgba(11,110,140,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(11,110,140,.09) 1px, transparent 1px); background-size: 24px 24px; }
+.l-door-dev .l-door-name { color: #0b6e8c; font-weight: 700; }
+.l-door-specprod { --d-bg: #ff6a2b; --d-fg: #111416; --d-hot: #111416; --d-font: var(--f-archivo), sans-serif; }
+.l-door-specprod .l-door-name { font-stretch: 70%; font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; }
+.l-door-specprod::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 10px; background: repeating-linear-gradient(-45deg, #111416 0 14px, transparent 14px 28px); }
+.l-door-so { --d-bg: #ff4d8d; --d-fg: #1d1320; --d-hot: #1d1320; --d-font: var(--f-bricolage), sans-serif; }
+.l-door-so .l-door-name { font-weight: 800; letter-spacing: -.05em; }
+@media (max-width: 800px) { .l-door { grid-template-columns: 1fr; } .l-door-name { grid-row: auto; } }
 
-/* Houses: four rows, not four cards. */
-.l-houses { padding-top: clamp(40px, 6vw, 72px); border-top: 1px solid var(--line); }
-.l-houses .l-h2 { margin-bottom: 8px; }
-.l-houses ul { list-style: none; margin: 0; padding: 0; }
-.l-house { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .9fr); gap: 12px 40px; padding: 28px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
-.l-house p { margin: 0; color: var(--muted); line-height: 1.5; }
-.l-house-name { font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 30px); font-weight: 500; text-decoration: none; color: var(--fg); transition: color .2s; }
-.l-house-name::after { content: '\00a0→'; color: var(--muted); transition: color .2s; }
-.l-house-prod .l-house-name:hover, .l-house-prod .l-house-name:hover::after { color: #d9a54a; }
-.l-house-dev .l-house-name:hover, .l-house-dev .l-house-name:hover::after { color: #5fc8e6; }
-.l-house-specprod .l-house-name:hover, .l-house-specprod .l-house-name:hover::after { color: #ff5a1f; }
-.l-house-so .l-house-name:hover, .l-house-so .l-house-name:hover::after { color: #ff5c8a; }
-.l-house-recent { font-size: 14px; }
-.l-house-recent a { color: var(--fg); text-decoration: none; }
-.l-house-recent a:hover { text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 900px) { .l-house { grid-template-columns: 1fr; gap: 8px; } }
+.l-credits { columns: 3 240px; }
 
-/* Work: posters in a plain grid, captions in the body face. */
-.l-work { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; }
-.l-work a { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; }
-.l-work .nm-poster { margin-bottom: 10px; }
-.l-work strong { font-weight: 500; font-size: 17px; }
-.l-work small { color: var(--muted); font-size: 14px; }
-.l-work a:hover strong { color: var(--accent); }
-@media (max-width: 760px) { .l-work { grid-template-columns: 1fr 1fr; gap: 28px 14px; } }
-
-/* People: a credit list. */
-.l-people ul { list-style: none; margin: 0; padding: 0; columns: 3 240px; column-gap: 40px; }
-.l-people li { break-inside: avoid; padding: 10px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
-.l-people li a { color: var(--fg); text-decoration: none; }
-.l-people li a:hover { color: var(--accent); }
-.l-people li span { color: var(--muted); font-size: 14px; text-align: right; }
-
-/* Start: the way in. */
-.l-start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 80px); padding-bottom: clamp(56px, 8vw, 112px); }
-.l-start .l-sub { margin-top: 16px; }
-.l-asks { list-style: none; margin: 0; padding: 0; }
-.l-asks a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; }
+/* Start. */
+.l-start-h { font-size: clamp(48px, 8vw, 120px); }
+.l-asks { list-style: none; margin: 32px 0 0; padding: 0; }
+.l-asks a { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px); font-weight: 500; transition: color .2s, padding .3s var(--ease); }
 .l-asks li:last-child a { border-bottom: 1px solid var(--line); }
-.l-asks a::after { content: '→'; color: var(--muted); transition: transform .2s; }
-.l-asks a:hover { color: var(--accent); }
-.l-asks a:hover::after { color: var(--accent); transform: translateX(3px); }
-.l-form h3 { font-family: var(--font-display); font-weight: 500; font-size: 22px; margin: 0 0 20px; }
-@media (max-width: 860px) { .l-start { grid-template-columns: 1fr; } }
+.l-asks a::after { content: '→'; color: var(--accent); }
+.l-asks a:hover { color: var(--accent); padding-left: 10px; }
+.l-form { background: var(--surface); padding: clamp(20px, 3vw, 36px); border-top: 4px solid var(--accent); }
+.l-form h3 { font-family: var(--font-display); font-weight: 700; font-size: 26px; margin: 0 0 20px; letter-spacing: -.02em; }
 
 /* /pro */
 .pro-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); max-width: 860px; }

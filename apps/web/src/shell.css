@@ -72,3 +72,106 @@
 .h-plain strong { color: var(--fg); font-weight: 500; }
 @media (max-width: 860px) { .h-split { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .h-rows > div { grid-template-columns: 1fr; } }
+
+/* ------------------------------------------------------------------ *
+ * Loud pass (Dec 2026): more pace, more personality. See DESIGN.md.
+ * ------------------------------------------------------------------ */
+
+/* Footer: the house name, huge, then the map. */
+.site-foot { position: relative; overflow: hidden; }
+.site-foot-word { display: block; font-family: var(--font-display); font-weight: 700; font-size: clamp(64px, 17vw, 260px); line-height: .8; letter-spacing: -.045em;
+  text-decoration: none; color: var(--fg); padding: clamp(28px, 4vw, 48px) var(--gutter) 0; white-space: nowrap; transition: color .3s; margin-bottom: -.06em; }
+.site-foot-word:hover { color: var(--accent); }
+.site-foot-inner { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+@media (max-width: 900px) { .site-foot-inner { grid-template-columns: 1fr 1fr; } .site-foot-brand { grid-column: 1 / -1; } }
+
+/* Kinetic headlines: each line rises out of its own mask. */
+.kinetic { margin: 0; }
+.k-line { display: block; overflow: hidden; padding-bottom: .06em; margin-bottom: -.06em; }
+.k-line > span { display: inline-block; animation: k-rise .9s var(--ease) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+@keyframes k-rise { from { transform: translateY(105%); } to { transform: none; } }
+.k-fade { animation: k-fade .8s var(--ease) both .45s; }
+@keyframes k-fade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* Scroll reveals (only once Motion has run, so no-JS pages never hide anything). */
+.mo [data-reveal]:not(.in), .mo [data-stagger] > :not(.in) { opacity: 0; transform: translateY(28px); }
+.mo [data-reveal], .mo [data-stagger] > * { transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: var(--d, 0ms); }
+
+/* Ticker: real items only (open roles, projects in motion). */
+.tk { overflow: hidden; border-block: 1px solid var(--line); background: var(--tk-bg, var(--accent)); color: var(--tk-fg, var(--bg)); }
+.tk-track { display: flex; width: max-content; animation: tk-run calc(var(--n, 6) * 7s) linear infinite; }
+.tk:hover .tk-track { animation-play-state: paused; }
+.tk-row { display: flex; list-style: none; margin: 0; padding: 0; }
+.tk-row li { padding: 14px 0; white-space: nowrap; font-family: var(--font-display); font-weight: 700; font-size: clamp(18px, 2vw, 26px); letter-spacing: -.01em; }
+.tk-row li::after { content: '✶'; margin: 0 28px; opacity: .7; }
+.tk-row a { color: inherit; text-decoration: none; }
+.tk-row a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@keyframes tk-run { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .tk-track { animation: none; } .tk { overflow-x: auto; } }
+
+/* Casting board: productions with their open roles, from the casting app. */
+.cb { list-style: none; margin: 0; padding: 0; border-top: 1px solid currentColor; }
+.cb a { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px 32px; align-items: baseline; padding: 22px 0; border-bottom: 1px solid currentColor; color: inherit; text-decoration: none; transition: padding .25s var(--ease); }
+.cb a:hover { padding-left: 14px; }
+.cb-name { font-family: var(--font-display); font-size: clamp(24px, 2.6vw, 36px); line-height: 1.05; }
+.cb-log { opacity: .8; line-height: 1.5; }
+.cb-roles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.cb-roles span { border: 1px solid currentColor; padding: 4px 10px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+.cb-empty { font-size: 18px; max-width: 46ch; }
+@media (max-width: 800px) { .cb a { grid-template-columns: 1fr; } .cb-roles { justify-content: flex-start; } }
+
+/* Tool index: our own products as big rows. */
+.ti { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.ti a, .ti .ti-soon { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 8px 32px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.ti strong { font-family: var(--font-display); font-weight: 700; font-size: clamp(24px, 3vw, 40px); letter-spacing: -.02em; line-height: 1; transition: color .2s, transform .3s var(--ease); display: inline-block; }
+.ti span { color: var(--muted); }
+.ti small { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.ti a:hover strong { color: var(--accent); transform: translateX(8px); }
+@media (max-width: 720px) { .ti a, .ti .ti-soon { grid-template-columns: 1fr auto; } .ti span { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Big statement list: a few short beliefs set very large. */
+.bigsay { list-style: none; margin: 0; padding: 0; }
+.bigsay li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px 48px; align-items: end; padding: clamp(18px, 3vw, 36px) 0; border-top: 1px solid var(--line); }
+.bigsay b { font-family: var(--font-display); font-weight: 700; font-size: clamp(40px, 7vw, 104px); line-height: .92; letter-spacing: -.035em; }
+.bigsay span { color: var(--muted); font-size: 18px; line-height: 1.5; max-width: 40ch; }
+@media (max-width: 760px) { .bigsay li { grid-template-columns: 1fr; } }
+
+/* Shared section rhythm for the loud pages. */
+.x-sec { padding-top: clamp(80px, 12vw, 168px); }
+.x-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: clamp(24px, 4vw, 44px); flex-wrap: wrap; }
+.x-h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(40px, 6vw, 88px); line-height: .92; letter-spacing: -.035em; margin: 0; text-wrap: balance; }
+.x-more { color: var(--fg); font-weight: 500; text-decoration: none; border-bottom: 2px solid var(--accent); padding-bottom: 2px; white-space: nowrap; }
+.x-more:hover { color: var(--accent); }
+.x-lede { font-size: clamp(18px, 1.7vw, 22px); line-height: 1.5; color: var(--muted); max-width: 46ch; margin: 0; text-wrap: pretty; }
+.x-cta { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; margin-top: 36px; }
+.x-btn { display: inline-flex; align-items: center; gap: 10px; padding: 16px 24px; background: var(--accent); color: var(--bg); font-family: var(--font-display); font-weight: 700; font-size: 17px;
+  text-decoration: none; border-radius: var(--radius); transition: transform .2s var(--ease), box-shadow .2s var(--ease); box-shadow: 0 0 0 0 var(--fg); }
+.x-btn::after { content: '→'; transition: transform .2s var(--ease); }
+.x-btn:hover { transform: translate(-3px, -3px); box-shadow: 4px 4px 0 0 var(--fg); }
+.x-btn:hover::after { transform: translateX(4px); }
+.x-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
+@media (max-width: 860px) { .x-split { grid-template-columns: 1fr; } }
+
+/* Posters: a mosaic where the first one leads. */
+.mosaic { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 22px); }
+.mosaic li:first-child { grid-column: span 2; grid-row: span 2; }
+.mosaic a { display: block; position: relative; text-decoration: none; color: inherit; height: 100%; }
+.mosaic .nm-poster { height: 100%; aspect-ratio: auto; min-height: 220px; transition: transform .5s var(--ease); }
+.mosaic li:first-child .nm-poster { min-height: 460px; }
+.mosaic a:hover .nm-poster { transform: scale(.985); }
+.mosaic .nm-poster-plate { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 16px; }
+.mosaic li:first-child .nm-poster-title { font-size: clamp(28px, 4vw, 56px); }
+.mo-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; font-size: 14px; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s var(--ease); }
+.mosaic a:hover .mo-cap, .mosaic a:focus-visible .mo-cap { opacity: 1; transform: none; }
+@media (max-width: 860px) { .mosaic { grid-template-columns: 1fr 1fr; } .mosaic li:first-child .nm-poster { min-height: 320px; } }
+.x-sec > .x-h2, .x-sec > div > .x-h2:only-child, .x-split .x-h2 { margin-bottom: clamp(24px, 4vw, 44px); }
+.x-split .x-h2 { margin-bottom: 0; }
+/* Sideways strips start in line with the page column and run off the right edge. */
+.so-reel, .p-strip ul { padding-left: max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter))) !important; padding-right: var(--gutter) !important; }
+.join-casting { background: var(--surface); border-top: 4px solid var(--accent); padding-top: 28px; padding-bottom: 28px; margin-bottom: 24px; }
+.join-casting .x-h2 { font-size: clamp(30px, 4vw, 52px); }
+.join-h { font-family: var(--font-display); font-size: 28px; margin: 12px 0 16px; }
+.proj-casting { display: flex; align-items: baseline; gap: 10px 20px; flex-wrap: wrap; padding: 14px var(--gutter); background: var(--accent); color: var(--bg); text-decoration: none; font-size: 16px; }
+.proj-casting b { font-family: var(--font-display); font-size: 20px; }
+.proj-casting i { font-style: normal; margin-left: auto; font-weight: 600; }
+.proj-casting:hover i { text-decoration: underline; }
