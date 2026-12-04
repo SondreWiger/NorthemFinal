@@ -6,7 +6,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**"],
-      "env": ["SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "MAIL_FROM", "MAIL_INBOX", "CONNECTIONS_ENC_KEY", "SPS_BASE_URL", "GRAPHITE_BASE_URL"]
+      "env": ["SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "MAIL_FROM", "MAIL_INBOX", "CONNECTIONS_ENC_KEY", "SPS_BASE_URL", "GRAPHITE_BASE_URL", "ME_OWNER_EMAIL"]
     },
     "dev": { "cache": false, "persistent": true },
     "lint": {},

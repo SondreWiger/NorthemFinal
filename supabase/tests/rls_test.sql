@@ -309,5 +309,22 @@ do $$ declare v uuid; begin
 end $$;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
 select pg_temp.expect('storage: others cannot list them', (select count(*) from storage.objects where bucket_id = 'public-media'), 0);
+-- Meg: only the owner email can read or write the private dashboard tables.
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e1', 'Sondre@Northem.no'), ('00000000-0000-0000-0000-0000000000e2', 'other@northem.no') on conflict do nothing;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+insert into me_habits (slug, name) values ('dusj', 'Dusj');
+insert into me_checks (habit_id, day, state) select id, '2026-12-04', 'done' from me_habits where slug = 'dusj';
+insert into me_tests (day, metric, value) values ('2026-12-04', 'pullups', 7);
+select pg_temp.expect('meg: owner sees own habit', (select count(*) from me_habits), 1);
+select pg_temp.expect('meg: owner sees own check', (select count(*) from me_checks), 1);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e2';
+select pg_temp.expect('meg: others see nothing', (select count(*) from me_habits) + (select count(*) from me_checks) + (select count(*) from me_tests), 0);
+do $$ begin
+  begin insert into me_habits (slug, name) values ('x', 'X'); raise exception 'FAIL non-owner wrote a habit';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  meg: non-owner cannot write'; end;
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
+select pg_temp.expect('meg: org members see nothing', (select count(*) from me_habits), 0);
 reset role;
 select 'ALL RLS TESTS PASSED' as result;
