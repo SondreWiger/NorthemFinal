@@ -1,20 +1,27 @@
 # Northem design rules
 
-The public sites should look like a small, real studio made them. Work and words carry the page; the chrome stays quiet.
+The public sites should look like a small, real studio with a lot of nerve made them.
 
-## Shared rules (all five sites)
+## The idea (December 2026 pass)
 
-- One display face and one body face per site. Body text is Instrument Sans, 16px or larger, line height about 1.5 to 1.6, lines of 55 to 75 characters.
-- Sentence case everywhere: headings, buttons and navigation. No uppercase labels above headings, and no numbered section labels ("01 /").
-- One solid accent colour per site. No gradients, glows, gradient text, marquees, pulsing dots or typing cursors.
-- No invented numbers. Show a figure only when it comes from the database or the owner.
-- Real images when there are any. When a project has no poster, show a plain plate with the title (`nm-poster-plate`), never generated art.
-- Lists of things are rows (`.h-rows`), not identical cards. The same project grid is used on every site.
-- No em-dashes in copy. Plain, specific sentences.
+Loud and specific, never generic. The calm pass made the sites tidy but interchangeable; now each house sounds like itself and every page moves. What reads as "AI template" is sameness and vagueness, not energy, so:
+
+- **Big, confident type.** Hero headlines run 9 to 13vw and rise in line by line (`Kinetic`). Section heads (`.x-h2`) are large and tight. The footer ends on the house name set huge.
+- **Each house in its own voice.** Productions: Playfair italic, grain, a film strip, a camera-report shoot day. Development: blueprint paper, mono only where it is code, the product index. Specprod: hazard tape, condensed caps, call-sheet stop rules, real daylight at the places we shoot. SoNorthem: heavy Bricolage, pink highlights, phone frames, tilted colour blocks. The landing hero sets each house's word in that house's face and colour.
+- **Motion with a job.** Lines rise on load, sections slide in once (`Motion`, `[data-reveal]`, `[data-stagger]`), the doors on the landing page open on hover, strips scroll sideways. Everything stops for reduced motion and nothing is hidden without JS.
+- **Real data only.** Numbers and tickers come from the database or the casting app (`getCasting()`), or are computed (daylight). Never invented stats, fake testimonials or placeholder logos.
+- **Copy:** short, concrete, a bit cheeky. Sentence case. No em-dashes. Cut anything that could be on any agency's site.
+- **Still banned:** gradient text, glows, pulsing dots, typing cursors, emoji, stock photos, generated "art" where a real image belongs (use the plain title plate).
+
+## Everything links across
+
+- Casting lives only in the casting app (CastingCall repo). The sites read its open roles (`packages/core/src/casting.ts`) for the Productions casting block, the ticker, `/join` and a "Now casting" bar on matching project pages. Admin "Jobs & crew" no longer offers casting calls.
+- The footer on every site lists the tools (`apps/web/src/tools.ts`) and Northem Pro, which must stay one click away.
+- Division pages point at the houses they work with and the tools they use; project pages end with more from the same house.
 
 ## Shared layout
 
-`apps/web/src/shell.css` holds the house layout: `.h-hero`, `.h-lede`, `.h-cta`, `.h-section`, `.h-head`, `.h-h2`, `.h-rows`, `.h-split`, `.credit-list`. Each `app/<site>/site.css` only sets tokens and a few details.
+`apps/web/src/shell.css` holds the house layout. The loud pieces are `.x-sec`, `.x-head`, `.x-h2`, `.x-btn`, `.x-more`, `.x-split`, `.kinetic`, `.tk` (ticker), `.cb` (casting board), `.ti` (tool index), `.bigsay`, `.mosaic`. Components in `apps/web/src/bits.tsx`. Each `app/<site>/site.css` sets tokens and that house's own pieces.
 
 ## Each site's voice
 

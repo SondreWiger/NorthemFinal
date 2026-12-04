@@ -12,6 +12,7 @@
     "./supabase/admin": "./src/supabase/admin.ts",
     "./session": "./src/session.ts",
     "./queries": "./src/queries.ts",
+    "./casting": "./src/casting.ts",
     "./demo": "./src/demo.ts",
     "./mail": "./src/mail.ts",
     "./forms": "./src/forms.ts",

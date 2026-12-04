@@ -133,9 +133,9 @@ export default async function Team(props: PageProps<'/team'>) {
 
       <div className="grid-2">
         <section className="card">
-          <div className="card-head"><h2>Scripts</h2><a className="small muted" href="/scripts">All scripts →</a></div>
-          <p className="muted small">Every script the team writes in Screenplay Studio reads here, live, as it is written.</p>
-          <a className="btn btn-sm" href="/scripts">Open scripts</a>
+          <div className="card-head"><h2>Scripts</h2><a className="small muted" href={suiteOpenHref('screenplay_studio', '/dashboard')}>Screenplay Studio ↗</a></div>
+          <p className="muted small">The team writes, breaks down and schedules in Screenplay Studio. Each project here links its scripts under the Scripts tab.</p>
+          <a className="btn btn-sm" href={suiteOpenHref('screenplay_studio', '/dashboard')}>Open Screenplay Studio</a>
         </section>
 
         {rows.find((r) => r.app === 'philia')?.status?.workspace ? (

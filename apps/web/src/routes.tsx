@@ -2,7 +2,7 @@
 // wrappers that pass their site key, so URLs and behaviour stay identical
 // while the look comes from that site's stylesheet.
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { SiteKey } from '@northem/core/types';
 import { env } from '@northem/core/env';
 import {
@@ -12,6 +12,8 @@ import { OpeningList, PersonPage, PodcastList, ProjectGrid, ProjectPage, Avatar 
 import { SiteForm } from '@northem/ui/forms';
 import { SITE_CONFIG } from './sites';
 import { submitForm } from './actions';
+import { castingFor, getCasting } from '@northem/core/casting';
+import { CastingBoard } from './bits';
 
 
 type Params<K extends string> = { params: Promise<Record<K, string>> };
@@ -39,9 +41,28 @@ export async function WorkPage({ site }: { site: SiteKey }) {
 
 export async function ProjectRoute({ site, params }: { site: SiteKey } & Params<'slug'>) {
   const { slug } = await params;
-  const [bundle, divisions] = await Promise.all([getProjectBundle(slug), getDivisions()]);
+  const [bundle, divisions, casting] = await Promise.all([getProjectBundle(slug), getDivisions(), getCasting()]);
   if (!bundle) notFound();
-  return <ProjectPage bundle={bundle} site={site} divisions={divisions} />;
+  const p = bundle.project;
+  const now = castingFor(casting, p.title);
+  const division = divisions.find((d) => d.id === p.division_id);
+  const more = (await listProjects(division?.slug ?? null, 7)).filter((x) => x.id !== p.id).slice(0, 4);
+  return (
+    <>
+      {now ? (
+        <a className="proj-casting" href={now.url}>
+          <b>Now casting</b><span>{now.roles.map((r) => r.title).join(' · ')}</span><i>Apply →</i>
+        </a>
+      ) : null}
+      <ProjectPage bundle={bundle} site={site} divisions={divisions} />
+      {more.length ? (
+        <section className="nm-wrap x-sec" aria-labelledby="more">
+          <div className="x-head"><h2 id="more" className="x-h2">More from {division?.name ?? 'Northem'}</h2><a className="x-more" href="/work">All of it</a></div>
+          <ProjectGrid projects={more} divisions={divisions} site={site} variant={SITE_CONFIG[site].workVariant} />
+        </section>
+      ) : null}
+    </>
+  );
 }
 
 export async function projectMetadata({ params }: Params<'slug'>): Promise<Metadata> {
@@ -88,11 +109,20 @@ export async function personMetadata({ params }: Params<'slug'>): Promise<Metada
 
 export async function JoinPage({ site }: { site: SiteKey }) {
   const c = SITE_CONFIG[site];
-  const openings = await listOpenings(c.division);
+  const [openings, casting] = await Promise.all([listOpenings(c.division), site === 'prod' || site === 'landing' ? getCasting() : null]);
   return (
     <>
-      <PageHead kicker={c.name} title={site === 'prod' ? 'Casting & crew' : 'Join us'} intro="Open calls, jobs and collaborations. Nothing that fits? Send an open application below." />
-      <section className="nm-wrap page-body"><OpeningList openings={openings} /></section>
+      <PageHead kicker={c.name} title={site === 'prod' ? 'Casting & crew' : 'Join us'} intro="Crew calls, jobs and collaborations. Nothing that fits? Send an open application below." />
+      {casting ? (
+        <section className="nm-wrap page-body join-casting">
+          <div className="x-head">
+            <h2 className="x-h2">Acting? Casting has its own home.</h2>
+            <p className="x-cta" style={{ margin: 0 }}><a className="x-btn" href={casting.apply_url}>Make a casting profile</a><a className="x-more" href={casting.casting_url}>All open roles</a></p>
+          </div>
+          <CastingBoard feed={casting} limit={3} />
+        </section>
+      ) : null}
+      <section className="nm-wrap page-body">{casting ? <h2 className="join-h">Crew and jobs</h2> : null}<OpeningList openings={openings} /></section>
       <section className="nm-wrap page-body form-panel">
         <h2>Open application</h2>
         <SiteForm action={submitForm} form="application" division={c.division} submitLabel="Send application" successTitle="Application sent"
@@ -108,15 +138,17 @@ export async function OpeningRoute({ site, params }: { site: SiteKey } & Params<
   const { id } = await params;
   const o = await getOpening(id);
   if (!o || !o.is_open) notFound();
+  // Casting calls are handled by the casting app now; old links go there.
+  if (o.kind === 'casting') redirect(`${env.castingUrl}/casting`);
   const c = SITE_CONFIG[site];
   return (
     <>
       <PageHead kicker={`${o.kind} · ${o.location ?? 'Anywhere'}`} title={o.title} intro={o.body ?? undefined} />
       <section className="nm-wrap page-body form-panel">
-        <SiteForm action={submitForm} form={o.kind === 'casting' ? 'casting' : 'application'} division={c.division} openingId={o.id}
+        <SiteForm action={submitForm} form="application" division={c.division} openingId={o.id}
           submitLabel="Apply" successTitle="Application sent"
           fields={[{ name: 'name', label: 'Your name', required: true }, { name: 'email', label: 'Email', type: 'email', required: true },
-            { name: 'phone', label: 'Phone', type: 'tel' }, { name: 'portfolio', label: o.kind === 'casting' ? 'Self-tape or photos (link)' : 'Portfolio', type: 'url' },
+            { name: 'phone', label: 'Phone', type: 'tel' }, { name: 'portfolio', label: 'Portfolio', type: 'url' },
             ...o.questions.map((q) => ({ name: `q_${q.id}`, label: q.label, type: q.type, required: q.required, wide: true })),
             { name: 'message', label: 'Why you', type: 'textarea', required: true }]} />
       </section>

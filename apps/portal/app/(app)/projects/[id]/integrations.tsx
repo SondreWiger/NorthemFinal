@@ -1,4 +1,4 @@
-import { suiteHrefFor } from '@northem/core/suite';
+import { suiteHrefFor, suiteOpenHref } from '@northem/core/suite';
 import type { Project, ProjectLink } from '@northem/core/types';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { IntegrationError, PROVIDERS, extractTodos, graphite, sps, type SpsScript } from '@northem/core/integrations';
@@ -48,7 +48,7 @@ export async function ScriptsTab({ project, userId, isLead }: { project: Project
               {scripts.map((sc: SpsScript) => (
                 <li key={sc.id}>
                   <span className="badge">{sc.revision_color ?? 'white'}</span>
-                  <a className="grow" href={`/scripts/${sc.id}?project=${project.id}`} style={{ textDecoration: 'none' }}><strong>{sc.title}</strong><small>v{sc.version ?? 1}{sc.scenes ? ` · ${sc.scenes} scenes` : ''}{sc.updated_at ? ` · updated ${dateLabel(sc.updated_at)}` : ''}</small></a>
+                  <a className="grow" href={suiteOpenHref('screenplay_studio', `/projects/${l.external_id}/script?script_id=${sc.id}`)} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}><strong>{sc.title}</strong><small>v{sc.version ?? 1}{sc.scenes ? ` · ${sc.scenes} scenes` : ''}{sc.updated_at ? ` · updated ${dateLabel(sc.updated_at)}` : ''}</small></a>
                 </li>
               ))}
             </ul>

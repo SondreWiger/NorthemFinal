@@ -20,7 +20,7 @@ export default async function NewProject(props: PageProps<'/projects/new'>) {
   try { spsProjects = await sps.projects(s.userId); } catch (e) { spsError = e instanceof IntegrationError ? e.message : 'Screenplay Studio did not answer.'; }
   return (
     <>
-      <PageHeader title="New project" crumbs={[{ href: '/projects', label: 'Projects' }]} sub="You become its lead. A project chat channel is made for it automatically." />
+      <PageHeader title="New project" crumbs={[{ href: '/projects', label: 'Projects' }]} sub="You become its lead. Link its script, wiki, boards and Philia channel from the project page." />
       {typeof sp.msg === 'string' ? <Notice kind="bad">{sp.msg}</Notice> : null}
       <section className="card">
         <form action={createProject} className="form-grid">

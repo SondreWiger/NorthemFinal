@@ -1,15 +1,12 @@
 import { Slate } from '@northem/ui/micro';
 import { siteMeta } from '@/routes';
+import { TOOLS } from '@/tools';
 
 export const metadata = siteMeta('landing', 'Northem Pro');
 
 // Northem Pro is sold through Screenplay Studio today; one licence unlocks
 // Pro in every app that redeems Northem licence codes.
-const APPS = [
-  { name: 'Screenplay Studio', what: 'Screenwriting and pre-production', url: 'https://screenplaystudio.fun' },
-  { name: 'Cinderra', what: 'Infinite canvas for ideas', url: 'https://cinderra.fun' },
-  { name: 'CastingCall', what: 'Casting for indie films', url: 'https://screenplaystudio.fun/casting' },
-];
+const APPS = TOOLS.filter((t) => t.pro && t.url).map((t) => ({ name: t.name, what: t.line, url: t.url! }));
 
 export default function Pro() {
   return (
@@ -17,7 +14,7 @@ export default function Pro() {
       <header className="page-head nm-wrap">
         <span className="nm-kicker">Licence</span>
         <h1>Northem Pro</h1>
-        <p>One licence, every Northem tool. Buy it once and redeem the code in any app that supports it.</p>
+        <p>One licence. Pro in every Northem tool. Buy it once, redeem the code anywhere.</p>
       </header>
       <section className="nm-wrap page-body">
         <div className="pro-cards">

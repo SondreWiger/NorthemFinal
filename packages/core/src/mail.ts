@@ -48,7 +48,7 @@ ${cta ? `<tr><td style="padding:24px 32px 4px"><a href="${esc(cta.url)}" style="
 export function inviteMail(p: { brand: string; inviter: string; project?: string | null; role: string; url: string; message?: string | null; expiresDays: number }) {
   const title = p.project ? `${p.inviter} added you to ${p.project}` : `${p.inviter} invited you to ${p.brand}`;
   const paras = [
-    p.project ? `You're on the team for ${p.project} as ${p.role}. Set up your profile to see the project, documents and chat.` : `You've been invited as ${p.role}. Set up your profile to get started.`,
+    p.project ? `You're on the team for ${p.project} as ${p.role}. Set up your profile to see the project, its documents and the apps the team works in.` : `You've been invited as ${p.role}. Set up your profile to get started.`,
     ...(p.message ? [`"${p.message}"`] : []),
     `The link works once and expires in ${p.expiresDays} days. Use the address this mail was sent to.`,
   ];

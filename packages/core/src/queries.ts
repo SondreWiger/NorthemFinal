@@ -170,9 +170,10 @@ export const listPodcasts = cache(async (limit = 30): Promise<(PodcastEpisode & 
 export const listOpenings = cache(async (divisionSlug: string | null): Promise<Opening[]> => {
   const divisions = await getDivisions();
   const div = divisionSlug ? divisions.find((d) => d.slug === divisionSlug) : null;
-  if (isDemo) return demo.demoOpenings.filter((o) => !div || o.division_id === div.id);
+  // Casting calls live in the casting app (see casting.ts), never in this list.
+  if (isDemo) return demo.demoOpenings.filter((o) => o.kind !== 'casting' && (!div || o.division_id === div.id));
   const org = await getOrgId();
-  let q = anon().from('openings').select('*').eq('org_id', org!).eq('is_public', true).eq('is_open', true).order('created_at', { ascending: false });
+  let q = anon().from('openings').select('*').eq('org_id', org!).eq('is_public', true).eq('is_open', true).neq('kind', 'casting').order('created_at', { ascending: false });
   if (div) q = q.eq('division_id', div.id);
   const { data } = await q;
   return ((data as Opening[]) ?? []).filter((o) => !o.closes_at || new Date(o.closes_at) > new Date());

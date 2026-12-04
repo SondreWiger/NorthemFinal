@@ -18,7 +18,7 @@ export default async function Login(props: PageProps<'/login'>) {
       <div className="auth-card">
         <div className="auth-brand"><NorthemMark />{brand}</div>
         <h1>Welcome back</h1>
-        <p className="muted" style={{ margin: 0 }}>Projects, documents, chat and the people you make things with.</p>
+        <p className="muted" style={{ margin: 0 }}>Projects, gear, documents and every Northem app, with one account.</p>
         {!hasSupabase ? <div className="notice notice-bad">Supabase isn&apos;t configured for this deployment yet. See SETUP.md.</div> : null}
         {typeof sp.error === 'string' ? <div className="notice notice-bad">That link didn&apos;t work. It may have expired, so try again.</div> : null}
         <LoginForm next={next} />

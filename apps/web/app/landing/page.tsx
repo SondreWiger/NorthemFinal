@@ -1,109 +1,128 @@
-import { getDivisions, listPeople, listPodcasts, listProjects } from '@northem/core/queries';
+import { getDivisions, listOpenings, listPeople, listPodcasts, listProjects } from '@northem/core/queries';
+import { getCasting, roleCount } from '@northem/core/casting';
 import { siteUrl } from '@northem/core/env';
-import { KIND_LABEL, STATUS_LABEL } from '@northem/core/format';
+import { STATUS_LABEL } from '@northem/core/format';
 import type { Division, Project } from '@northem/core/types';
-import { Poster } from '@northem/ui/poster';
 import { PodcastList, projectHref } from '@northem/ui/public';
 import { SiteForm } from '@northem/ui/forms';
 import { submitForm } from '@/actions';
 import { SITE_CONFIG } from '@/sites';
+import { Kinetic, Mosaic, Ticker } from '@/bits';
+import { TOOLS } from '@/tools';
 
 export const revalidate = 60;
 
+const IN_MOTION = ['pre_production', 'production', 'post_production', 'building', 'beta'];
+
 const HOUSES = [
-  { site: 'prod' as const, slug: 'productions', name: 'Northem Productions', host: 'prod.northem.group',
-    line: 'Documentaries, short films and commercials about real people. Small crews, long days, no narrator.' },
-  { site: 'dev' as const, slug: 'development', name: 'Northem Development', host: 'dev.northem.group',
-    line: 'Websites, apps and platforms. We also build and run our own tools, like Screenplay Studio and Graphite.' },
-  { site: 'specprod' as const, slug: 'specprod', name: 'Specprod', host: 'specprod.northem.group',
-    line: 'Shoots that need more than a camera crew: storms, glaciers, heights, deep cold.' },
-  { site: 'so' as const, slug: 'sonorthem', name: 'SoNorthem', host: 'so.northem.group',
-    line: 'Series and channels made for social, planned like television and cut for the phone.' },
+  { site: 'prod' as const, slug: 'productions', name: 'Productions', word: 'films',
+    line: 'Documentaries, shorts and ads about people nobody films. Small crews, long days, no narrator.' },
+  { site: 'dev' as const, slug: 'development', name: 'Development', word: 'software',
+    line: 'Websites, apps and the tools we shoot with. Screenplay Studio, Graphite, Cinderra, Philia.' },
+  { site: 'specprod' as const, slug: 'specprod', name: 'Specprod', word: 'impossible shots',
+    line: 'Storms, glaciers, ridges, minus thirty. We plan it, rig it and bring everyone home.' },
+  { site: 'so' as const, slug: 'sonorthem', name: 'SoNorthem', word: 'series for your phone',
+    line: 'Social series planned like TV, shot by film people, cut for the feed.' },
 ];
 
 const ASKS = [
-  { href: siteUrl('prod', '/contact'), t: 'Pitch a film or a commercial' },
-  { href: siteUrl('dev', '/contact'), t: 'Get a website, app or tool built' },
-  { href: siteUrl('specprod', '/contact'), t: 'Book a difficult shoot' },
-  { href: siteUrl('so', '/contact'), t: 'Start a social series' },
-  { href: '/join', t: 'Work with us, on set or in code' },
-  { href: '/press', t: 'Press and interviews' },
+  { href: siteUrl('prod', '/contact'), t: 'Pitch a film' },
+  { href: siteUrl('dev', '/contact'), t: 'Get something built' },
+  { href: siteUrl('specprod', '/contact'), t: 'Book a hard shoot' },
+  { href: siteUrl('so', '/contact'), t: 'Start a series' },
+  { href: '/join', t: 'Work with us' },
+  { href: '/press', t: 'Press' },
 ];
 
 const hrefFor = (p: Project, ds: Division[]) => projectHref(p, ds, 'landing');
-const meta = (p: Project) => [KIND_LABEL[p.kind], p.year, ['released', 'live'].includes(p.status) ? null : STATUS_LABEL[p.status]].filter(Boolean).join(', ');
 
 export default async function Home() {
-  const [divisions, projects, people, pods] = await Promise.all([getDivisions(), listProjects(null, 9), listPeople(), listPodcasts(3)]);
+  const [divisions, projects, people, pods, openings, casting] = await Promise.all([
+    getDivisions(), listProjects(null, 12), listPeople(), listPodcasts(3), listOpenings(null), getCasting(),
+  ]);
   const c = SITE_CONFIG.landing;
-  const lead = projects.find((p) => p.cover_url || p.poster_url);
-  const rest = projects.filter((p) => p !== lead).slice(0, 6);
+  const moving = projects.filter((p) => IN_MOTION.includes(p.status));
+  const roles = roleCount(casting);
+  const word = (h: (typeof HOUSES)[number]) => <a href={siteUrl(h.site, '/')} className={`l-w l-w-${h.site}`}>{h.word}</a>;
+
+  const ticker = [
+    ...moving.map((p) => <a key={p.id} href={hrefFor(p, divisions)}>{p.title}: {STATUS_LABEL[p.status].toLowerCase()}</a>),
+    ...casting.productions.flatMap((p) => p.roles.map((r) => <a key={r.id} href={p.url}>Casting {r.title.toLowerCase()} for {p.name}</a>)),
+    ...openings.slice(0, 4).map((o) => <a key={o.id} href={`/join/${o.id}`}>Hiring: {o.title}</a>),
+  ];
+
   return (
     <>
       <section className="l-hero nm-wrap">
-        <div className="l-hero-text">
-          <h1>Films, software and the shots nobody else will get.</h1>
-          <p className="l-lede">
-            Northem is a small group from Oslo. We make documentaries and short films about real people,
-            build the tools we wish existed, and take cameras where they usually break.
-          </p>
-          <p className="l-cta">
-            <a className="nm-btn nm-btn-primary" href="#start">Tell us what you&rsquo;re making</a>
-            <a className="l-link" href="/work">See the work</a>
+        <Kinetic className="l-h1" lines={[
+          <>Northem makes</>,
+          <>{word(HOUSES[0]!)}, {word(HOUSES[1]!)},</>,
+          <>{word(HOUSES[2]!)}</>,
+          <>and {word(HOUSES[3]!)}.</>,
+        ]} />
+        <div className="l-hero-foot k-fade">
+          <p className="l-lede">Four houses, one crew, out of Oslo. Tell us what you&rsquo;re making and we&rsquo;ll send it to the right people.</p>
+          <p className="x-cta" style={{ margin: 0 }}>
+            <a className="x-btn" href="#start">Start something</a>
+            <a className="x-more" href="/work">See the work</a>
           </p>
         </div>
-        {lead ? (
-          <a className="l-lead" href={hrefFor(lead, divisions)}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={(lead.cover_url || lead.poster_url)!} alt="" className={lead.cover_url ? 'is-wide' : 'is-tall'} />
-            <span className="l-caption"><strong>{lead.title}</strong> {meta(lead)}</span>
-          </a>
-        ) : null}
+        <dl className="l-now k-fade">
+          <div><dt>In motion</dt><dd>{moving.length}</dd><span>projects shooting, cutting or building</span></div>
+          <div><dt>Casting</dt><dd>{roles}</dd><span>open {roles === 1 ? 'role' : 'roles'} at <a href={casting.casting_url}>casting</a></span></div>
+          <div><dt>Hiring</dt><dd>{openings.length}</dd><span><a href="/join">crew and jobs</a></span></div>
+        </dl>
       </section>
 
-      <section className="l-houses nm-wrap" aria-labelledby="houses">
-        <h2 id="houses" className="l-h2">Four houses</h2>
-        <ul>
-          {HOUSES.map((h) => {
-            const d = divisions.find((x) => x.slug === h.slug);
-            const recent = d ? projects.filter((p) => p.division_id === d.id).slice(0, 3) : [];
-            return (
-              <li key={h.site} className={`l-house l-house-${h.site}`}>
-                <a href={siteUrl(h.site, '/')} className="l-house-name">{d?.name ?? h.name}</a>
-                <p>{h.line}</p>
-                <p className="l-house-recent">
-                  {recent.length ? recent.map((p, i) => (
-                    <span key={p.id}>{i ? ', ' : 'Recent: '}<a href={hrefFor(p, divisions)}>{p.title}</a></span>
-                  )) : <span>{h.host}</span>}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
+      <Ticker label="Happening now" className="l-tk" items={ticker} />
+
+      <section className="l-doors" aria-label="The four houses">
+        {HOUSES.map((h) => {
+          const d = divisions.find((x) => x.slug === h.slug);
+          const recent = d ? projects.filter((p) => p.division_id === d.id).slice(0, 3) : [];
+          return (
+            <article key={h.site} className={`l-door l-door-${h.site}`} data-reveal>
+              <a href={siteUrl(h.site, '/')} className="l-door-name">
+                <span>{h.site === 'prod' || h.site === 'dev' ? <small>Northem </small> : null}{h.name}</span>
+                <i aria-hidden>→</i>
+              </a>
+              <p className="l-door-line">{h.line}</p>
+              <p className="l-door-recent">
+                {recent.length ? recent.map((p) => <a key={p.id} href={hrefFor(p, divisions)}>{p.title}</a>) : <span>{siteUrl(h.site, '/').replace('https://', '')}</span>}
+                {h.site === 'prod' && roles ? <a href={casting.casting_url} className="l-door-hot">Casting now ({roles})</a> : null}
+              </p>
+            </article>
+          );
+        })}
       </section>
 
-      {rest.length ? (
-        <section className="nm-wrap l-section" aria-labelledby="work">
-          <div className="l-head"><h2 id="work" className="l-h2">Recent work</h2><a href="/work" className="l-link">All work</a></div>
-          <ul className="l-work">
-            {rest.map((p) => (
-              <li key={p.id}>
-                <a href={hrefFor(p, divisions)}>
-                  <Poster title={p.title} seed={p.id} kind={p.kind} src={p.poster_url} year={p.year} />
-                  <strong>{p.title}</strong>
-                  <small>{meta(p)}</small>
-                </a>
-              </li>
-            ))}
-          </ul>
+      {projects.length ? (
+        <section className="nm-wrap x-sec" aria-labelledby="work">
+          <div className="x-head"><h2 id="work" className="x-h2" data-reveal>Recent work</h2><a href="/work" className="x-more">All of it</a></div>
+          <Mosaic projects={projects.slice(0, 7)} divisions={divisions} site="landing" />
         </section>
       ) : null}
 
+      <section className="nm-wrap x-sec" aria-labelledby="tools">
+        <div className="x-head">
+          <h2 id="tools" className="x-h2" data-reveal>We build the tools<br />we shoot with.</h2>
+          <a href="/pro" className="x-more">Northem Pro unlocks them all</a>
+        </div>
+        <ul className="ti" data-stagger>
+          {TOOLS.map((t) => (
+            <li key={t.slug}>
+              {t.url
+                ? <a href={t.url}><strong>{t.name}</strong><span>{t.line}</span><small>{t.url.replace('https://', '')} ↗</small></a>
+                : <div className="ti-soon"><strong>{t.name}</strong><span>{t.line}</span><small>soon</small></div>}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {people.length ? (
-        <section className="nm-wrap l-section l-people" aria-labelledby="people">
-          <div className="l-head"><h2 id="people" className="l-h2">People</h2><a href="/people" className="l-link">Everyone</a></div>
-          <p className="l-sub">The crews change from project to project. These are some of the people in the credits.</p>
-          <ul>
+        <section className="nm-wrap x-sec" aria-labelledby="people">
+          <div className="x-head"><h2 id="people" className="x-h2" data-reveal>In the credits</h2><a href="/people" className="x-more">Everyone</a></div>
+          <ul className="credit-list l-credits" data-stagger>
             {people.slice(0, 18).map((p) => (
               <li key={p.id}><a href={`/people/${p.slug}`}>{p.name}</a>{p.known_for ? <span>{p.known_for}</span> : null}</li>
             ))}
@@ -112,22 +131,21 @@ export default async function Home() {
       ) : null}
 
       {pods.length ? (
-        <section className="nm-wrap l-section" aria-labelledby="pod">
-          <div className="l-head"><h2 id="pod" className="l-h2">Podcast</h2><a href="/podcast" className="l-link">Every episode</a></div>
+        <section className="nm-wrap x-sec" aria-labelledby="pod">
+          <div className="x-head"><h2 id="pod" className="x-h2" data-reveal>The podcast</h2><a href="/podcast" className="x-more">Every episode</a></div>
           <PodcastList items={pods} showProject />
         </section>
       ) : null}
 
-      <section id="start" className="nm-wrap l-section l-start" aria-labelledby="start-h">
+      <section id="start" className="nm-wrap x-sec x-split" aria-labelledby="start-h">
         <div>
-          <h2 id="start-h" className="l-h2">Start something</h2>
-          <p className="l-sub">Write to the house that fits, or use the form and we&rsquo;ll pass it on. A person reads every message, usually within two working days.</p>
-          <ul className="l-asks">
+          <h2 id="start-h" className="x-h2 l-start-h" data-reveal>Got something?</h2>
+          <ul className="l-asks" data-stagger>
             {ASKS.map((a) => <li key={a.t}><a href={a.href}>{a.t}</a></li>)}
           </ul>
         </div>
         <div className="l-form">
-          <h3>{c.form.title}</h3>
+          <h3>Or just write</h3>
           <SiteForm action={submitForm} form={c.form.form} fields={c.form.fields} submitLabel={c.form.submit} successTitle={c.form.success} />
         </div>
       </section>
