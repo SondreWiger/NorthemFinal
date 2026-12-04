@@ -1,0 +1,108 @@
+# XcodeGen spec. Run `xcodegen generate` in this folder, then open Meg.xcodeproj.
+# The .xcodeproj is generated and git-ignored: edit this file, never the project.
+name: Meg
+options:
+  deploymentTarget: { iOS: "17.0" }
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Secrets.xcconfig
+  Release: Config/Secrets.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    from: "2.5.0"
+
+targets:
+  Meg:
+    type: application
+    platform: iOS
+    sources: [Meg, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: group.northem.meg
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+    dependencies:
+      - package: Supabase
+      - target: MegMonitor
+      - target: MegShield
+      - target: MegShieldAction
+    entitlements:
+      path: Meg/Meg.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.developer.usernotifications.time-sensitive: true
+        com.apple.security.application-groups: [group.group.northem.meg]
+    info:
+      path: Meg/Info.plist
+      properties:
+        CFBundleDisplayName: Meg
+        UILaunchScreen: { UIColorName: "" }
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [group.northem.meg.sync]
+        SUPABASE_HOST: $(SUPABASE_HOST)
+        SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)
+
+  # Runs when the dumb-phone window starts and ends, even if Meg is closed.
+  MegMonitor:
+    type: app-extension
+    platform: iOS
+    sources: [MegMonitor, Shared]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: group.northem.meg.monitor } }
+    entitlements:
+      path: MegMonitor/MegMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.group.northem.meg]
+    info:
+      path: MegMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: MegMonitor
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Monitor
+
+  # Draws the screen you hit when you open a blocked app.
+  MegShield:
+    type: app-extension
+    platform: iOS
+    sources: [MegShield, Shared]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: group.northem.meg.shield } }
+    entitlements:
+      path: MegShield/MegShield.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.group.northem.meg]
+    info:
+      path: MegShield/Info.plist
+      properties:
+        CFBundleDisplayName: MegShield
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfig
+
+  # Handles the two buttons on that screen.
+  MegShieldAction:
+    type: app-extension
+    platform: iOS
+    sources: [MegShieldAction, Shared]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: group.northem.meg.shieldaction } }
+    entitlements:
+      path: MegShieldAction/MegShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.group.northem.meg]
+    info:
+      path: MegShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: MegShieldAction
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ActionHandler

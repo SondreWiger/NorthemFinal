@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { base, bests, checks, dayLog, planFor, reports, sessions, tests, weekStatus } from '@/data';
+import { addictions, base, bests, checks, dayLog, daysSince, planFor, reports, sessions, tests, weekStatus } from '@/data';
 import { GOALS, SHARED, metric } from '@/content';
 import { addDays, fmtTime, monday, pretty } from '@/time';
-import { logSession, saveDay, saveShutdown } from '@/actions';
+import { addictionEvent, bumpWater, logSession, saveDay, saveShutdown, setFeel } from '@/actions';
 import { HabitTiles, type S } from '@/ui/habits';
 
 export const metadata: Metadata = { title: 'I dag' };
@@ -14,7 +14,7 @@ const SHUTDOWN_FROM = 21 * 60 + 15, MORNING = 5 * 60;
 export default async function Today() {
   const { habits, profile, now } = await base();
   const day = now.day, yesterday = addDays(day, -1);
-  const [chk, ses, log, tst, reps] = await Promise.all([checks(addDays(day, -60), day), sessions(addDays(day, -14), day), dayLog(day), tests(), reports()]);
+  const [chk, ses, log, tst, reps, ads] = await Promise.all([checks(addDays(day, -60), day), sessions(addDays(day, -14), day), dayLog(day), tests(), reports(), addictions()]);
   const plan = planFor(day, profile.plan_start);
   const wk = weekStatus(ses, day);
   const shutdown = now.minutes >= SHUTDOWN_FROM || now.minutes < MORNING;
@@ -87,6 +87,30 @@ export default async function Today() {
             )}
         </div>
       </section>
+
+      <section className="quick" aria-label="Rask logg">
+        <div className="card">
+          <span className="mono dim">Vann</span>
+          <div className="row between"><b className="n">{log?.water ?? 0}</b><form action={bumpWater.bind(null, day, 1)}><button className="btn btn-goal">+ glass</button></form></div>
+        </div>
+        {(['mood', 'energy'] as const).map((k) => (
+          <div key={k} className="card">
+            <span className="mono dim">{k === 'mood' ? 'Humør' : 'Energi'} i dag</span>
+            <div className="five">{[1, 2, 3, 4, 5].map((n) => <form key={n} action={setFeel.bind(null, day, k, n)}><button aria-pressed={log?.[k] === n}>{n}</button></form>)}</div>
+          </div>
+        ))}
+        {ads.slice(0, 1).map((a) => (
+          <div key={a.id} className="card ad" style={{ ['--c' as string]: a.color }}>
+            <span className="mono dim">{a.name} · dager rene</span>
+            <div className="row between"><b className="n">{daysSince(a.clean_since)}</b>
+              <form action={addictionEvent}><input type="hidden" name="addiction_id" value={a.id} /><button name="kind" value="urge" className="btn btn-sm btn-white">Trang motstått</button></form></div>
+          </div>
+        ))}
+        {ads.length ? null : <Link href="/logg?t=avhengighet" className="card" style={{ textDecoration: 'none' }}><span className="mono dim">Avhengighet</span><b>Start en teller →</b></Link>}
+      </section>
+      <nav className="row" style={{ gap: 6 }}>
+        {[['mat', 'Logg måltid'], ['avhengighet', 'Tellere'], ['sosialt', 'Logg sosialt'], ['skjerm', 'Skjermtid og telefon']].map(([k, l]) => <Link key={k} href={`/logg?t=${k}`} className="btn btn-sm">{l} →</Link>)}
+      </nav>
 
       <section className="card">
         <h2><span>Vaner i dag</span><Link href="/vaner" className="dim">Hele året →</Link></h2>

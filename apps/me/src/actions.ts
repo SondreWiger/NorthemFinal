@@ -114,3 +114,114 @@ export async function setPlanStart(fd: FormData) {
   await db.from('me_profile').update({ plan_start: monday(d), updated_at: new Date().toISOString() }).not('user_id', 'is', null);
   done();
 }
+
+/* ------------------------------------------------------------- Meg v2 */
+
+const uuid = (v: string) => (/^[0-9a-f-]{36}$/i.test(v) ? v : null);
+
+/** Patch a few columns of a day row without touching the rest. */
+async function patchDay(day: string, patch: Record<string, unknown>) {
+  const { db } = await requireOwner();
+  const { data } = await db.from('me_days').select('day').eq('day', day).maybeSingle();
+  if (data) await db.from('me_days').update(patch).eq('day', day);
+  else await db.from('me_days').insert({ day, ...patch });
+}
+
+export async function bumpWater(day: string, delta: number) {
+  const { db } = await requireOwner();
+  if (!isDay(day)) return;
+  const { data } = await db.from('me_days').select('water').eq('day', day).maybeSingle();
+  await patchDay(day, { water: Math.max(0, Math.min(40, (data?.water ?? 0) + Math.sign(delta))) });
+  done();
+}
+
+export async function setFeel(day: string, key: 'mood' | 'energy', value: number) {
+  if (!isDay(day) || !['mood', 'energy'].includes(key) || !(value >= 1 && value <= 5)) return;
+  await patchDay(day, { [key]: Math.round(value) });
+  done();
+}
+
+export async function addMeal(fd: FormData) {
+  const { db } = await requireOwner();
+  const kind = str(fd, 'kind', 10), quality = str(fd, 'quality', 10), what = str(fd, 'what', 300);
+  if (!['frokost', 'lunsj', 'middag', 'kvelds', 'snack'].includes(kind) || !what) return;
+  await db.from('me_meals').insert({
+    day: dayOf(fd), at: time(str(fd, 'at', 5)) ?? osloNow().hhmm, kind, what,
+    quality: ['bra', 'ok', 'soppel'].includes(quality) ? quality : 'ok', protein_g: int(fd, 'protein_g', 0, 300),
+  });
+  done();
+}
+
+export async function deleteRow(fd: FormData) {
+  const { db } = await requireOwner();
+  const table = str(fd, 'table', 40), id = uuid(str(fd, 'id', 40));
+  if (!id || !['me_meals', 'me_social', 'me_addiction_events'].includes(table)) return;
+  await db.from(table).delete().eq('id', id);
+  done();
+}
+
+export async function addSocial(fd: FormData) {
+  const { db } = await requireOwner();
+  const kind = str(fd, 'kind', 20);
+  if (!['kjaereste', 'venner', 'familie', 'oppfolging', 'annet'].includes(kind)) return;
+  await db.from('me_social').insert({
+    day: dayOf(fd), kind, who: str(fd, 'who', 120) || null, minutes: int(fd, 'minutes', 0, 1440),
+    quality: int(fd, 'quality', 1, 5), planned: str(fd, 'planned', 5) === 'on', note: str(fd, 'note', 1000) || null,
+  });
+  done();
+}
+
+export async function addAddiction(fd: FormData) {
+  const { db } = await requireOwner();
+  const name = str(fd, 'name', 60);
+  if (!name) return;
+  const since = str(fd, 'since', 10);
+  const color = /^#[0-9a-f]{6}$/i.test(str(fd, 'color', 7)) ? str(fd, 'color', 7) : '#8b6cff';
+  await db.from('me_addictions').insert({ name, color, clean_since: isDay(since) ? `${since}T00:00:00+01:00` : new Date().toISOString() });
+  done();
+}
+
+export async function archiveAddiction(fd: FormData) {
+  const { db } = await requireOwner();
+  const id = uuid(str(fd, 'id', 40));
+  if (id) await db.from('me_addictions').update({ archived: true }).eq('id', id);
+  done();
+}
+
+/** Log a craving you rode out, or a relapse. A relapse banks the streak and restarts the clock. */
+export async function addictionEvent(fd: FormData) {
+  const { db } = await requireOwner();
+  const id = uuid(str(fd, 'addiction_id', 40)), kind = str(fd, 'kind', 10);
+  if (!id || !['urge', 'relapse'].includes(kind)) return;
+  await db.from('me_addiction_events').insert({
+    addiction_id: id, kind, intensity: int(fd, 'intensity', 1, 5), trigger: str(fd, 'trigger', 80) || null, note: str(fd, 'note', 1000) || null,
+  });
+  if (kind === 'relapse') {
+    const { data: a } = await db.from('me_addictions').select('clean_since, best_days').eq('id', id).maybeSingle();
+    if (a) {
+      const days = Math.floor((Date.now() - Date.parse(a.clean_since)) / 864e5);
+      await db.from('me_addictions').update({ clean_since: new Date().toISOString(), best_days: Math.max(a.best_days, days) }).eq('id', id);
+    }
+  }
+  done();
+}
+
+export async function saveScreen(fd: FormData) {
+  await requireOwner();
+  await patchDay(dayOf(fd), { screen_min: int(fd, 'screen_min', 0, 1440), pickups: int(fd, 'pickups', 0, 2000) });
+  done();
+}
+
+export async function saveDevice(fd: FormData) {
+  const { db } = await requireOwner();
+  const row = {
+    dumb_from: time(str(fd, 'dumb_from', 5)) ?? '21:15', dumb_until: time(str(fd, 'dumb_until', 5)) ?? '07:15',
+    strict: int(fd, 'strict', 1, 3) ?? 2, nag_minutes: int(fd, 'nag_minutes', 2, 120) ?? 10,
+    deny_app_removal: str(fd, 'deny_app_removal', 5) === 'on', allow_note: str(fd, 'allow_note', 500) || null,
+    updated_at: new Date().toISOString(),
+  };
+  const { data } = await db.from('me_device').select('user_id').maybeSingle();
+  if (data) await db.from('me_device').update(row).not('user_id', 'is', null);
+  else await db.from('me_device').insert(row);
+  done();
+}

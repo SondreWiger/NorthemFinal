@@ -326,5 +326,19 @@ do $$ begin
 end $$;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
 select pg_temp.expect('meg: org members see nothing', (select count(*) from me_habits), 0);
+-- Meg v2 tables follow the same lock.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+insert into me_addictions (name) values ('Snus');
+insert into me_addiction_events (addiction_id, kind) select id, 'urge' from me_addictions;
+insert into me_meals (day, kind, what) values ('2026-12-04', 'lunsj', 'Kylling og ris');
+insert into me_social (day, kind) values ('2026-12-04', 'venner');
+insert into me_device default values;
+select pg_temp.expect('meg v2: owner sees own rows', (select count(*) from me_addiction_events) + (select count(*) from me_meals) + (select count(*) from me_social) + (select count(*) from me_device), 4);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e2';
+select pg_temp.expect('meg v2: others see nothing', (select count(*) from me_addictions) + (select count(*) from me_meals) + (select count(*) from me_device), 0);
+do $$ begin
+  begin insert into me_meals (day, kind, what) values ('2026-12-04', 'lunsj', 'x'); raise exception 'FAIL non-owner logged a meal';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  meg v2: non-owner cannot write'; end;
+end $$;
 reset role;
 select 'ALL RLS TESTS PASSED' as result;
