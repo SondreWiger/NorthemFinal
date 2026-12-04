@@ -6,36 +6,36 @@ export const OWNER_EMAIL = (process.env.ME_OWNER_EMAIL ?? 'sondre@northem.no').t
 
 /* ------------------------------------------------------------------ rules */
 
-export const RULES: { n: number; title: string; tag: string; rules: string[] }[] = [
-  { n: 1, title: 'Søvn og kveld', tag: 'Ikke til forhandling', rules: [
+export const RULES: { n: number; title: string; tag: string; stats: [string, string][]; rules: string[] }[] = [
+  { n: 1, stats: [['23:15', 'Senest i seng'], ['07:15', 'Senest opp'], ['21:15', 'Shutdown']], title: 'Søvn og kveld', tag: 'Ikke til forhandling', rules: [
     'Leggetid senest 23:15 hver dag (også helg de første 8 ukene).',
     'Oppstandelsestid senest 07:15 hver dag (også helg).',
     'Etter kl. 21:15 er det totalforbud mot dyp fokus, planlegging, research, kreative prosjekter og «bare litt til».',
     'Hvis flyt treffer etter 21:00: Stopp med en gang → skriv stikkord på 1–2 minutter → reis deg opp → kaldt vann i ansiktet → shutdown.',
     'Ingen skjerm i sengen. Telefonen lades utenfor soverommet.'] },
-  { n: 2, title: 'Skole', tag: 'Først skole, så trening', rules: [
+  { n: 2, stats: [['2 t', 'Fokus hver hverdag'], ['0', 'Telefon']], title: 'Skole', tag: 'Først skole, så trening', rules: [
     'Skolearbeid skal gjøres før trening på hverdager.',
     'Minimum 2 timer fokusert skolearbeid hver hverdag (uten telefon).',
     'Det som ligger etter skal tas igjen systematisk, ikke «når jeg får tid».'] },
-  { n: 3, title: 'Trening', tag: 'Uten treningssenter', rules: [
+  { n: 3, stats: [['5', 'Dager i uken'], ['3', 'Løpeøkter'], ['2', 'Styrkeøkter']], title: 'Trening', tag: 'Uten treningssenter', rules: [
     'Minimum 5 treningsdager i uken.',
     'Hver uke skal inneholde: minst 3 løpeøkter, minst 2 styrkeøkter (kroppsvekt + det du har), og svømming når mulig.',
     'Klatring er lov, men skal ikke erstatte løping eller pull-ups/push-ups.',
     'Ingen null-dager to dager på rad.'] },
-  { n: 4, title: 'Forholdet', tag: 'Planlagt, ikke tilfeldig', rules: [
+  { n: 4, stats: [['2', 'Faste tidslommer i uken']], title: 'Forholdet', tag: 'Planlagt, ikke tilfeldig', rules: [
     'Kjæresten skal ha minimum to faste, planlagte tidslommer hver uke.',
     'Forholdet skal ikke få lov til å ødelegge søvn, skole eller trening.',
     'Hvis forholdet skaper gjentatt drama eller apati: Ta det opp direkte, ikke la det ligge og råtne.'] },
-  { n: 5, title: 'Motivasjon og apati', tag: 'Handling teller', rules: [
+  { n: 5, stats: [['48 t', 'Til du handler']], title: 'Motivasjon og apati', tag: 'Handling teller', rules: [
     'Motivasjon er irrelevant. Handling er det som teller.',
     'Når apatien kommer: Du har 48 timer på å handle (trening + skole + kontakt med oppfølgingsperson). Etter 48 timer er det ikke lenger lov å «bare vente til det går over».',
     'Du skal ikke stole på viljestyrke alene. Du skal ha ytre rapportering.'] },
-  { n: 6, title: 'Generelle regler', tag: 'Én ting om gangen', rules: [
+  { n: 6, stats: [['1', 'Ting om gangen']], title: 'Generelle regler', tag: 'Én ting om gangen', rules: [
     'Én ting om gangen. Ikke prøv å fikse alt samtidig.',
     'Hvis du faller av planen: Start igjen samme dag eller neste morgen. Ingen dramatikk, ingen «nå er alt ødelagt».',
     'Du skal være ærlig med deg selv. Ingen pynting av hvor mye du faktisk har gjort.',
     'Du skal ikke diskutere disse reglene med deg selv når du er sliten eller umotivert. Da skal du bare følge dem.'] },
-  { n: 7, title: 'Rapportering', tag: 'Hver søndag', rules: [
+  { n: 7, stats: [['SØN', 'Kort status']], title: 'Rapportering', tag: 'Hver søndag', rules: [
     'Hver søndag: Kort status på søvn, trening, skole, hvordan det går med kjæresten, og motivasjonsnivå 1–10.',
     'Enten til en person i virkeligheten, eller her.'] },
 ];
