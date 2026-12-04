@@ -2,13 +2,14 @@
 
 Setting up the suite apps and onboarding companies: see [SUITE-SETUP.md](SUITE-SETUP.md).
 
-Three Vercel projects from this one repo, one Supabase project, Resend for mail.
+Four Vercel projects from this one repo, one Supabase project, Resend for mail.
 
 | Vercel project | Root directory | Domains |
 | --- | --- | --- |
 | northem-web | `apps/web` | northem.group, www.northem.group, prod.northem.group, dev.northem.group, specprod.northem.group, so.northem.group |
 | northem-portal | `apps/portal` | portal.northem.group |
 | northem-admin | `apps/admin` | admin.northem.group |
+| northem-me | `apps/me` | meg.northem.group (private: only `ME_OWNER_EMAIL`, default sondre@northem.no) |
 
 `apps/web` serves the landing site and all four division sites; it picks the site from the hostname. That keeps one build, one cache and shared project pages, and each site still has its own look.
 
@@ -17,7 +18,7 @@ Three Vercel projects from this one repo, one Supabase project, Resend for mail.
 1. Supabase dashboard → SQL editor → paste all of `supabase/apply_all.sql` → Run. It creates every table, the access rules, storage buckets and the Northem org with its four divisions.
 2. Authentication → URL configuration:
    - Site URL: `https://portal.northem.group`
-   - Redirect URLs: `https://portal.northem.group/**`, `https://admin.northem.group/**`, `http://localhost:3001/**`, `http://localhost:3002/**`
+   - Redirect URLs: `https://portal.northem.group/**`, `https://admin.northem.group/**`, `https://meg.northem.group/**`, `http://localhost:3001/**`, `http://localhost:3002/**`
 3. Authentication → Emails → SMTP settings → enable custom SMTP with Resend, so sign-in mails come from northem.group:
    host `smtp.resend.com`, port `465`, user `resend`, password = your Resend API key, sender `hello@northem.group`.
 4. Sign in once at portal.northem.group (magic link), then make yourself owner in the SQL editor:
@@ -47,7 +48,8 @@ Add these to all three projects (Vercel team → Settings → Environment Variab
 | `NEXT_PUBLIC_SITE_URL` | `https://northem.group` |
 | `NEXT_PUBLIC_PORTAL_URL` | `https://portal.northem.group` |
 | `NEXT_PUBLIC_ADMIN_URL` | `https://admin.northem.group` |
-| `COOKIE_DOMAIN` | `.northem.group` (one sign-in for portal and admin) |
+| `COOKIE_DOMAIN` | `.northem.group` (one sign-in for portal, admin and meg) |
+| `ME_OWNER_EMAIL` | meg only, optional: the one email that may open meg.northem.group (default `sondre@northem.no`). The database allows the emails in the `me_owners` table, so add a new address there too. |
 | `CONNECTIONS_ENC_KEY` | portal + admin: output of `openssl rand -base64 32` |
 | `SPS_BASE_URL` | `https://screenplaystudio.fun` |
 | `GRAPHITE_BASE_URL` | `https://graphite.cinderra.fun` |
@@ -66,7 +68,7 @@ Point `northem.group` and the subdomains above at Vercel as each project's Domai
 ```bash
 pnpm install
 cp .env.example apps/web/.env.local     # and apps/portal, apps/admin; leave COOKIE_DOMAIN empty
-pnpm dev                                # web :3000, portal :3001, admin :3002
+pnpm dev                                # web :3000, portal :3001, admin :3002, meg :3003
 ```
 
 Division sites locally: `http://prod.localhost:3000`, `http://specprod.localhost:3000`, and so on.
