@@ -22,7 +22,7 @@ targets:
   Meg:
     type: application
     platform: iOS
-    sources: [Meg, Shared]
+    sources: [Meg, Shared, Common]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: group.northem.meg
@@ -32,6 +32,7 @@ targets:
       - target: MegMonitor
       - target: MegShield
       - target: MegShieldAction
+      - target: MegWidget
     entitlements:
       path: Meg/Meg.entitlements
       properties:
@@ -106,3 +107,26 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ActionHandler
+
+  # Home screen, lock screen and Control Center widgets. Reads the snapshot the app writes to the
+  # app group; its buttons run the shared App Intents (Common/Intents.swift) right here.
+  MegWidget:
+    type: app-extension
+    platform: iOS
+    sources: [MegWidget, Shared, Common]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: group.northem.meg.widget } }
+    dependencies:
+      - package: Supabase
+    entitlements:
+      path: MegWidget/MegWidget.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.group.northem.meg]
+    info:
+      path: MegWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Meg
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        SUPABASE_HOST: $(SUPABASE_HOST)
+        SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)

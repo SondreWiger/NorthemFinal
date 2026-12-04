@@ -4,11 +4,19 @@ import Supabase
 /// Talks straight to Supabase with the logged-in user's token. RLS (me_is_owner) does the gatekeeping,
 /// exactly like the website, so only sondre@northem.no gets data back.
 enum Api {
+  /// One client for the app and the widget extension. The session lives in the app group, so the
+  /// widget's buttons and Control Center are logged in as soon as the app is.
   static let client: SupabaseClient = {
     let info = Bundle.main.infoDictionary ?? [:]
     let host = info["SUPABASE_HOST"] as? String ?? ""
     let key = info["SUPABASE_ANON_KEY"] as? String ?? ""
-    return SupabaseClient(supabaseURL: URL(string: "https://\(host)")!, supabaseKey: key)
+    // Only the app refreshes tokens in the background; two processes rotating the same refresh
+    // token would log each other out. The widget still refreshes on demand when it needs to.
+    let isApp = Bundle.main.bundlePath.hasSuffix(".app")
+    return SupabaseClient(
+      supabaseURL: URL(string: "https://\(host)")!, supabaseKey: key,
+      options: .init(auth: .init(storage: GroupAuthStorage(), autoRefreshToken: isApp))
+    )
   }()
 
   static var signedIn: Bool { client.auth.currentSession != nil }
@@ -56,11 +64,7 @@ enum Api {
   // MARK: addictions
 
   struct Addiction: Codable, Identifiable { let id: UUID; let name: String; let color: String; let clean_since: String; let best_days: Int
-    var days: Int {
-      let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-      let d = f.date(from: clean_since) ?? ISO8601DateFormatter().date(from: clean_since) ?? .now
-      return max(0, Int(Date.now.timeIntervalSince(d) / 86400))
-    }
+    var days: Int { Meg.daysClean(since: clean_since) }
   }
   static func addictions() async throws -> [Addiction] {
     try await client.from("me_addictions").select("id,name,color,clean_since,best_days").eq("archived", value: false).order("sort").execute().value
@@ -76,4 +80,21 @@ enum Api {
     let kind = h < 10 ? "frokost" : h < 14 ? "lunsj" : h < 19 ? "middag" : "kvelds"
     try await client.from("me_meals").insert(Meal(day: today, kind: kind, what: what, quality: quality)).execute()
   }
+}
+
+/// Auth session storage in the app group's UserDefaults, readable by the app and the widget.
+/// Sessions saved by older builds sit in the app's own Keychain; they are moved over on first read.
+struct GroupAuthStorage: AuthLocalStorage {
+  private var d: UserDefaults { Meg.defaults }
+  private func k(_ key: String) -> String { "auth." + key }
+
+  func store(key: String, value: Data) throws { d.set(value, forKey: k(key)) }
+  func retrieve(key: String) throws -> Data? {
+    if let v = d.data(forKey: k(key)) { return v }
+    let old = KeychainLocalStorage()
+    guard let v = try? old.retrieve(key: key) else { return nil }
+    d.set(v, forKey: k(key)); try? old.remove(key: key)
+    return v
+  }
+  func remove(key: String) throws { d.removeObject(forKey: k(key)) }
 }

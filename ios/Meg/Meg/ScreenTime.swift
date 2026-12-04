@@ -32,6 +32,7 @@ import Foundation
     }
     policy = Local.policy; pending = Local.pending
     arm()
+    Snap.savePhone()
   }
 
   func arm() {
@@ -39,6 +40,7 @@ import Foundation
     Schedule.start(policy)
     // If we are already inside the window, don't wait for tomorrow's start event.
     if policy.contains() { Shield.apply(policy) } else if Shield.isOn { Shield.clear() }
+    Snap.savePhone()
   }
 
   /// The Action-button panic switch: dumb now, until the window ends tomorrow morning.
@@ -46,6 +48,7 @@ import Foundation
     guard approved else { return }
     Shield.apply(policy)
     Local.queue("manual_dumb")
+    Snap.savePhone()
   }
 
   func setAllowed(_ s: FamilyActivitySelection) { Local.allowed = s; if Shield.isOn { Shield.apply(policy) } }

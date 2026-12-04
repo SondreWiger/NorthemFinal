@@ -56,14 +56,14 @@ struct Home: View {
         header
         if st.policy.contains() { shutdown }
         HStack(spacing: 10) {
-          tile("Vann", "\(day.water ?? 0)", "+ GLASS") { let w = (day.water ?? 0) + 1; day.water = w; try await Api.patchDay(water: w) }
-          VStack(alignment: .leading, spacing: 8) { five("Humør", day.mood) { day.mood = $0; try await Api.patchDay(mood: $0) }; five("Energi", day.energy) { day.energy = $0; try await Api.patchDay(energy: $0) } }
+          tile("Vann", "\(day.water ?? 0)", "+ GLASS") { let w = (day.water ?? 0) + 1; day.water = w; Snap.save(day: day); try await Api.patchDay(water: w) }
+          VStack(alignment: .leading, spacing: 8) { five("Humør", day.mood) { day.mood = $0; Snap.save(day: day); try await Api.patchDay(mood: $0) }; five("Energi", day.energy) { day.energy = $0; Snap.save(day: day); try await Api.patchDay(energy: $0) } }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading).card()
         }
         ForEach(ads) { a in addiction(a) }
         mealBox
         phone
-        Button("Logg ut") { Task { await Api.signOut(); signedIn = false } }.font(.footnote).foregroundStyle(.secondary).padding(.top, 20)
+        Button("Logg ut") { Task { await Api.signOut(); Snap.update { $0 = Snapshot() }; signedIn = false } }.font(.footnote).foregroundStyle(.secondary).padding(.top, 20)
       }.padding(16)
     }
     .background(Color.black)
@@ -73,8 +73,9 @@ struct Home: View {
   }
 
   private func load() async {
-    if let d = try? await Api.day() { day = d }
-    if let a = try? await Api.addictions() { ads = a }
+    if let d = try? await Api.day() { day = d; Snap.save(day: d) }
+    if let a = try? await Api.addictions() { ads = a; Snap.save(addictions: a) }
+    Snap.savePhone()
   }
   private func run(_ msg: String, _ f: @escaping () async throws -> Void) {
     UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
