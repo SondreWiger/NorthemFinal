@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONDITION_LABEL, INV_CONDITIONS, INV_POWER, POWER_LABEL, type InvCondition, type InvPower } from '@northem/core/inventory';
 import { wizardCreate, wizardNextCode } from '../../app/(app)/inventory/actions';
+import { shrink } from './shrink';
 
 type Kit = { code: number; name: string; color: string | null; count: number };
 type Cat = { code: number; name: string; icon: string | null };
@@ -11,19 +12,6 @@ type Photo = { file: File; url: string };
 const STEPS = ['Photo', 'Name', 'Category', 'Kit', 'Details', 'Check'] as const;
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Phone photos are 5–12 MB; shrink them to 2000 px JPEG before upload so it is quick on mobile data. */
-async function shrink(file: File): Promise<File> {
-  if (!file.type.startsWith('image/') || file.size < 900_000) return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.85));
-    return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
-  } catch { return file; }
-}
 
 /**
  * Adding gear one question at a time, built for a phone in one hand and the
@@ -82,7 +70,8 @@ export function AddGearWizard({ kits, categories, projects, canManage, initialKi
 
   async function addPhotos(list: FileList | null) {
     if (!list?.length) return;
-    const files = await Promise.all(Array.from(list).slice(0, 8).map(shrink));
+    const files: File[] = [];
+    for (const f of Array.from(list).slice(0, 8)) files.push(await shrink(f));   // one at a time, see shrink.ts
     setPhotos((p) => [...p, ...files.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, 8));
   }
 

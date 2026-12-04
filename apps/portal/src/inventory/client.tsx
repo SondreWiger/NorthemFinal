@@ -1,4 +1,5 @@
 'use client';
+import { shrink } from './shrink';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 
@@ -122,5 +123,27 @@ export function SetToggle({ id, count }: { id: string; count: number }) {
       }}>
       <span aria-hidden>▸</span> {count} inside
     </button>
+  );
+}
+
+/**
+ * A photo picker that shrinks the chosen photos before the form sends them
+ * (see shrink.ts). Same name and attributes as a plain file input.
+ */
+export function PhotoInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input {...props} type="file" accept="image/*" onChange={async (e) => {
+      const input = e.currentTarget;
+      const files = Array.from(input.files ?? []);
+      if (!files.length || typeof DataTransfer === 'undefined') return;
+      // Hold the form's buttons until the photos are small, or the big originals get sent.
+      const buttons = Array.from(input.form?.querySelectorAll<HTMLButtonElement>('button[type=submit], button:not([type])') ?? []);
+      buttons.forEach((b) => { b.disabled = true; });
+      try {
+        const dt = new DataTransfer();
+        for (const f of files.slice(0, 12)) dt.items.add(await shrink(f));   // one at a time: phones run out of memory decoding several at once
+        input.files = dt.files;
+      } finally { buttons.forEach((b) => { b.disabled = false; }); }
+    }} />
   );
 }
