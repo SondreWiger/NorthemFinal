@@ -288,5 +288,26 @@ select pg_temp.expect('power: view has charged_at', (select count(*) from inv_it
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
 select pg_temp.expect('power: other team cannot mark', (select count(*) from (select 1) x where (
   select count(*) from inv_items where charged_at is not null) > 0), 0);
+-- Avatars: Storage inserts the object and reads it back (insert ... returning), so the
+-- owner needs a read policy on their own folder too. Others can't write there.
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac';
+do $$ declare v uuid; begin
+  insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-0000000000ac/me.jpg') returning id into v;
+  raise notice 'ok  avatar: upload own folder with read-back';
+end $$;
+do $$ begin
+  begin insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-0000000000ca/x.jpg');
+        raise exception 'FAIL wrote into someone else''s avatar folder';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  avatar: not into another folder'; end;
+end $$;
+-- Any upload is read back by its uploader: project photos had no read policy at all.
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+do $$ declare v uuid; begin
+  insert into storage.objects (bucket_id, name, owner) select 'public-media', p.id || '/a.jpg', auth.uid() from projects p limit 1 returning id into v;
+  insert into storage.objects (bucket_id, name, owner) select 'public-media', p.id || '/b.jpg', auth.uid() from projects p limit 1 returning id into v;
+  raise notice 'ok  storage: two project photos upload with read-back';
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
+select pg_temp.expect('storage: others cannot list them', (select count(*) from storage.objects where bucket_id = 'public-media'), 0);
 reset role;
 select 'ALL RLS TESTS PASSED' as result;

@@ -18,7 +18,7 @@ export async function saveProfile(fd: FormData) {
   if (file instanceof File && file.size > 0) {
     if (file.size > 5 * 1024 * 1024 || !file.type.startsWith('image/')) back('Photos must be images up to 5 MB.');
     const path = `${s.userId}/${randomUUID()}.${(file.type.split('/')[1] ?? 'jpg').replace(/[^a-z0-9]/g, '')}`;
-    const { error } = await db.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: true });
+    const { error } = await db.storage.from('avatars').upload(path, file, { contentType: file.type });
     if (error) back(`Upload failed: ${error.message}`);
     avatar_url = db.storage.from('avatars').getPublicUrl(path).data.publicUrl;
   }

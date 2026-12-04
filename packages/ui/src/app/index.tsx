@@ -4,6 +4,7 @@ import { DEPARTMENT_GROUPS, deptLabel } from '@northem/core/roles';
 import { NorthemMark } from '../micro';
 import { rng } from '../micro';
 import { MobileBar, NavLinks, type NavItem } from './client';
+import { ShrinkImageUploads } from './shrink';
 
 export { NavLinks, MobileBar, Submit, ConfirmSubmit } from './client';
 export type { NavItem } from './client';
@@ -60,6 +61,7 @@ export function AppShell({ brand, product, accent, logoUrl, nav, me, orgs, child
       <div style={{ minWidth: 0 }}>
         <div className="app-mobile-only"><MobileBar title={brand}>{side}</MobileBar></div>
         <main className="app-main" id="main">{children}</main>
+        <ShrinkImageUploads />
       </div>
     </div>
   );
