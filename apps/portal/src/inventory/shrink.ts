@@ -11,6 +11,7 @@ export async function shrink(file: File): Promise<File> {
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
     c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.82));
     return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
   } catch { return file; }

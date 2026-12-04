@@ -136,9 +136,14 @@ export function PhotoInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
       const input = e.currentTarget;
       const files = Array.from(input.files ?? []);
       if (!files.length || typeof DataTransfer === 'undefined') return;
-      const dt = new DataTransfer();
-      for (const f of await Promise.all(files.slice(0, 12).map(shrink))) dt.items.add(f);
-      input.files = dt.files;
+      // Hold the form's buttons until the photos are small, or the big originals get sent.
+      const buttons = Array.from(input.form?.querySelectorAll<HTMLButtonElement>('button[type=submit], button:not([type])') ?? []);
+      buttons.forEach((b) => { b.disabled = true; });
+      try {
+        const dt = new DataTransfer();
+        for (const f of files.slice(0, 12)) dt.items.add(await shrink(f));   // one at a time: phones run out of memory decoding several at once
+        input.files = dt.files;
+      } finally { buttons.forEach((b) => { b.disabled = false; }); }
     }} />
   );
 }

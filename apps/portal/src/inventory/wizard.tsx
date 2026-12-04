@@ -70,7 +70,8 @@ export function AddGearWizard({ kits, categories, projects, canManage, initialKi
 
   async function addPhotos(list: FileList | null) {
     if (!list?.length) return;
-    const files = await Promise.all(Array.from(list).slice(0, 8).map(shrink));
+    const files: File[] = [];
+    for (const f of Array.from(list).slice(0, 8)) files.push(await shrink(f));   // one at a time, see shrink.ts
     setPhotos((p) => [...p, ...files.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, 8));
   }
 
