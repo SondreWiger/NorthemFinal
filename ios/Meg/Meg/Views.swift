@@ -1,5 +1,6 @@
 import SwiftUI
 import FamilyControls
+import Supabase
 
 struct Root: View {
   @State private var signedIn = Api.signedIn
@@ -23,11 +24,19 @@ struct Login: View {
       TextField("E-post", text: $email).textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).field()
       SecureField("Passord", text: $password).textContentType(.password).field()
       if let error { Text(error).foregroundStyle(Color.goal).font(.footnote) }
-      Button { Task { do { try await Api.signIn(email, password); signedIn = true } catch { self.error = "Feil e-post eller passord." } } } label: {
+      Button { Task { do { try await Api.signIn(email, password); signedIn = true } catch { self.error = Self.message(for: error) } } } label: {
         Text("LOGG INN").font(.system(size: 16, weight: .black)).frame(maxWidth: .infinity).padding(16).background(Color.goal).foregroundStyle(.black).clipShape(Capsule())
       }
       Spacer()
     }.padding(22).background(Color.black)
+  }
+
+  /// Only a real invalid-credentials answer from Supabase means wrong e-mail or password.
+  static func message(for error: Error) -> String {
+    let key = Bundle.main.infoDictionary?["SUPABASE_ANON_KEY"] as? String ?? ""
+    if key.isEmpty || key.contains("paste") { return "Appen mangler Supabase-nøkkel (Secrets.xcconfig)." }
+    if let e = error as? AuthError, e.errorCode == .invalidCredentials { return "Feil e-post eller passord." }
+    return error.localizedDescription
   }
 }
 
