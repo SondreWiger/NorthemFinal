@@ -19,9 +19,9 @@ struct MegApp: App {
     .backgroundTask(.appRefresh(Self.refreshID)) { await st.sync(); Self.scheduleRefresh() }
   }
 
-  static let refreshID = "group.northem.meg.sync"
+  nonisolated static let refreshID = "group.northem.meg.sync"
   /// iOS decides when; we ask for roughly every half hour so policy changes and queued events move.
-  static func scheduleRefresh() {
+  nonisolated static func scheduleRefresh() {
     let r = BGAppRefreshTaskRequest(identifier: refreshID)
     r.earliestBeginDate = .now.addingTimeInterval(30 * 60)
     try? BGTaskScheduler.shared.submit(r)
