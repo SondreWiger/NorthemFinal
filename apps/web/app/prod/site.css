@@ -66,12 +66,24 @@ body:has(.site-prod) { background: #120f0c; }
 
 .p-credits a:hover { color: var(--accent); }
 
-.p-family { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.p-family { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .p-family a { display: flex; flex-direction: column; gap: 8px; padding: 28px; background: var(--bg); height: 100%; text-decoration: none; color: inherit; transition: background .25s; }
 .p-family a:hover { background: var(--surface); }
 .p-family b { font-family: var(--font-display); font-weight: 500; font-size: 30px; font-style: italic; }
 .p-family a:hover b { color: var(--accent); }
 .p-family span { color: var(--muted); }
-@media (max-width: 800px) { .p-family { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .p-family { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .p-family { grid-template-columns: 1fr; } }
+
+/* Spoke Society TV: our action-sports channel, shown in its own colours as a door out. */
+.p-sstv { display: block; margin-top: clamp(56px, 8vw, 112px); background: #0a0a0a; color: #f4f4f0; text-decoration: none; border-block: 6px solid #e4ff1a; overflow: hidden; }
+.p-sstv-in { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px clamp(20px, 4vw, 56px); padding-top: clamp(28px, 4vw, 48px); padding-bottom: clamp(28px, 4vw, 48px); }
+.p-sstv-badge { font-family: var(--f-archivo), sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: -.04em; font-size: clamp(44px, 8vw, 120px); line-height: .8; background: #e4ff1a; color: #0a0a0a; padding: .08em .14em .04em; transform: skewX(-9deg); }
+.p-sstv-text small { display: block; font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #e4ff1a; margin-bottom: 8px; }
+.p-sstv-text strong { display: block; font-family: var(--f-archivo), sans-serif; font-weight: 900; font-stretch: 112%; text-transform: uppercase; letter-spacing: -.02em; font-size: clamp(24px, 3vw, 42px); line-height: .95; }
+.p-sstv-text span { display: block; color: #a3a3a0; margin-top: 10px; max-width: 52ch; }
+.p-sstv-go { font-family: var(--font-mono); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; border-bottom: 2px solid #e4ff1a; padding-bottom: 3px; white-space: nowrap; }
+.p-sstv:hover .p-sstv-go { color: #e4ff1a; }
+@media (max-width: 760px) { .p-sstv-in { grid-template-columns: 1fr; } .p-sstv-badge { justify-self: start; } }
 
 .p-pitch .x-h2 { font-size: clamp(48px, 7vw, 104px); }

@@ -32,3 +32,6 @@ Loud and specific, never generic. The calm pass made the sites tidy but intercha
 | Development | paper `#f5f4f0` (light) | teal `#0b6e8c` | Space Grotesk |
 | Specprod | cold grey `#111416` | safety orange `#ff6a2b` | Archivo, condensed |
 | SoNorthem | warm paper `#fbf6f1` (light) | pink `#d61f5c` | Bricolage Grotesque |
+| Spoke Society TV (sstv.) | black `#0a0a0a` | hi-vis yellow `#e4ff1a`; MTB `#ff5a1f`, ski `#7fd6ff`, board yellow | Archivo 900, wide (125%), leaned -9deg |
+
+Spoke Society TV is a Productions channel, not a house: it has its own chrome (`app/sstv/layout.tsx`), no SiteShell, and signs off as "A channel from Northem Productions". Its videos come from YouTube's public channel feed (`src/sstv.ts`, env `SSTV_YOUTUBE_CHANNEL_ID`); without it the grid shows marked placeholder slots.
