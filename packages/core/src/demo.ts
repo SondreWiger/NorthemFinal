@@ -12,6 +12,7 @@ export const demoDivisions: Division[] = [
   { id: 'd-prod', org_id: ORG, slug: 'productions', name: 'Northem Productions', tagline: 'The parts of people nobody films.', description: 'Films, documentaries and commercials about the people at the edge of the frame.', theme: {}, sort: 1, is_public: true },
   { id: 'd-dev', org_id: ORG, slug: 'development', name: 'Northem Development', tagline: 'Tools that get out of the way.', description: 'Websites, apps, tools and platforms, many of them built for filmmakers.', theme: {}, sort: 2, is_public: true },
   { id: 'd-spec', org_id: ORG, slug: 'specprod', name: 'Specprod', tagline: 'Shots from places cameras should not go.', description: 'Specialist crews for storms, volcanoes, glaciers and minus thirty.', theme: {}, sort: 3, is_public: true },
+  { id: 'd-sstv', org_id: ORG, slug: 'sstv', name: 'Spoke Society TV', tagline: 'Mountain biking, skiing and snowboarding, filmed properly.', description: 'A YouTube channel from Northem Productions.', theme: {}, sort: 5, is_public: true },
   { id: 'd-so', org_id: ORG, slug: 'sonorthem', name: 'SoNorthem', tagline: 'Made for the feed, built to last.', description: 'Social-first series, formats and channels that people actually follow.', theme: {}, sort: 4, is_public: true },
 ];
 
@@ -46,6 +47,13 @@ export const demoProjects: Project[] = [
   P({ id: 'p8', slug: 'micron', title: 'Micron', division_id: 'd-dev', kind: 'app', status: 'beta', year: 2026, logline: 'Parametric CAD for 3D printing, for the Mac.' }),
   P({ id: 'p9', slug: '30-days-north', title: '30 Days North', division_id: 'd-so', kind: 'social', status: 'production', year: 2026,
       logline: 'One creator, one month, travelling north until the road ends.', stats: { 'Episodes': 30, 'Avg. watch time': '71%' } }),
+  P({ id: 'p11', slug: 'blue-hour-laps', title: 'Blue Hour Laps', division_id: 'd-sstv', kind: 'short', year: 2026, runtime_minutes: 9,
+      logline: 'Two riders, one bike park, the forty minutes after the lifts close.', locations: ['Hafjell'], genres: ['MTB'],
+      synopsis: 'Shot in one evening on the lower lines at Hafjell, with a follow cam on a second bike and two fixed angles on the big step-down.' }),
+  P({ id: 'p12', slug: 'north-face-couloir', title: 'North Face Couloir', division_id: 'd-sstv', kind: 'short', year: 2026, runtime_minutes: 12,
+      logline: 'A spring ski descent in the Lyngen Alps, from the skin track to the last turn.', locations: ['Lyngen Alps'], genres: ['Ski'] }),
+  P({ id: 'p13', slug: 'rail-season', title: 'Rail Season', division_id: 'd-sstv', kind: 'series', year: 2025,
+      logline: 'A winter of street and park snowboarding across Oslo, one episode a week.', locations: ['Oslo', 'Tryvann'], genres: ['Snowboard'] }),
   P({ id: 'p10', slug: 'frost-fridays', title: 'Frost Fridays', division_id: 'd-so', kind: 'social', status: 'live', year: 2025, logline: 'A weekly cold-weather experiment, filmed vertical.' }),
 ];
 
@@ -55,6 +63,11 @@ export const demoPeople: Person[] = [
   { id: 'pe3', org_id: ORG, slug: 'mira-solberg', name: 'Mira Solberg', known_for: 'Cinematographer', bio: 'Shoots in places where the camera needs a sleeping bag.', photo_url: null, links: [], profile_id: null, is_public: true },
   { id: 'pe4', org_id: ORG, slug: 'emil-dahl', name: 'Emil Dahl', known_for: 'Drone pilot', bio: 'Has melted three propellers and regrets none of them.', photo_url: null, links: [], profile_id: null, is_public: true },
   { id: 'pe5', org_id: ORG, slug: 'sara-nyborg', name: 'Sara Nyborg', known_for: 'Sound', bio: 'Records the wind so you can hear the people.', photo_url: null, links: [], profile_id: null, is_public: true },
+  { id: 'pe7', org_id: ORG, slug: 'tobias-ruud', name: 'Tobias Ruud', known_for: 'MTB, downhill', bio: 'Grew up on the trails above Lillehammer and races downhill in summer.', photo_url: null, links: [], profile_id: null, is_public: true },
+  { id: 'pe8', org_id: ORG, slug: 'nora-eik', name: 'Nora Eik', known_for: 'Ski, big mountain', bio: 'Guides in Lyngen in spring and skis whatever is in condition.', photo_url: null, links: [], profile_id: null, is_public: true },
+  { id: 'pe9', org_id: ORG, slug: 'kasper-lund', name: 'Kasper Lund', known_for: 'Snowboard, street', bio: 'Rides rails in Oslo when there is snow and builds them when there is not.', photo_url: null, links: [], profile_id: null, is_public: true },
+  { id: 'pe10', org_id: ORG, slug: 'ida-berg', name: 'Ida Berg', known_for: 'MTB, enduro', bio: 'Enduro racer from Voss.', photo_url: null, links: [], profile_id: null, is_public: true },
+  { id: 'pe11', org_id: ORG, slug: 'henrik-moe', name: 'Henrik Moe', known_for: 'Snowboard, park', bio: 'Park rider, mostly at Tryvann.', photo_url: null, links: [], profile_id: null, is_public: true },
   { id: 'pe6', org_id: ORG, slug: 'liv-aas', name: 'Liv Aas', known_for: 'Producer', bio: 'Keeps everyone alive, fed, insured and roughly on schedule.', photo_url: null, links: [], profile_id: null, is_public: true },
 ];
 
@@ -79,6 +92,17 @@ export const demoCredits: CreditView[] = [
   credit('c12', 'p5', 'pe6', 'producing', 'Producer', 2),
   credit('c13', 'p9', 'pe1', 'cast', 'Host', 1),
   credit('c14', 'p3', 'pe3', 'camera', 'Camera', 1),
+  credit('c15', 'p11', 'pe7', 'riders', 'Rider', 1),
+  credit('c16', 'p11', 'pe10', 'riders', 'Rider', 2),
+  credit('c17', 'p11', 'pe4', 'camera', 'Follow cam and drone', 10),
+  credit('c18', 'p11', 'pe2', 'editing', 'Editor', 11),
+  credit('c19', 'p12', 'pe8', 'riders', 'Skier', 1),
+  credit('c20', 'p12', 'pe3', 'camera', 'Camera', 10),
+  credit('c21', 'p12', 'pe5', 'sound', 'Sound', 11),
+  credit('c22', 'p13', 'pe9', 'riders', 'Rider', 1),
+  credit('c23', 'p13', 'pe11', 'riders', 'Rider', 2),
+  credit('c24', 'p13', 'pe4', 'camera', 'Camera', 10),
+  credit('c25', 'p13', 'pe2', 'editing', 'Editor', 11),
 ];
 
 export const demoTrivia: Trivia[] = [

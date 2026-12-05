@@ -21,7 +21,7 @@ export const PROJECT_STATUSES = [
 ] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-export type SiteKey = 'landing' | 'prod' | 'dev' | 'specprod' | 'so';
+export type SiteKey = 'landing' | 'prod' | 'dev' | 'specprod' | 'so' | 'sstv';
 
 export interface Org {
   id: string;
