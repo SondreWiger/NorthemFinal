@@ -93,6 +93,7 @@ body:has(.sstv) { background: #0a0a0a; }
 .v-grid strong { font-family: var(--font-display); font-weight: 800; font-stretch: 110%; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.15; letter-spacing: -.01em; }
 .v-lead strong { font-size: clamp(20px, 2vw, 28px); }
 .v-grid small { color: var(--muted); font-size: 11px; }
+.v-old { color: var(--fg); }
 .v-placeholder-note { color: var(--ink); background: var(--accent); display: inline-block; padding: 6px 10px; margin: 0 0 18px; }
 .v-thumb-empty { background: repeating-linear-gradient(-60deg, #121212 0 22px, #161616 22px 44px); border-color: color-mix(in srgb, var(--sport) 40%, var(--line)); }
 .v-thumb-empty .v-no { color: var(--sport); }

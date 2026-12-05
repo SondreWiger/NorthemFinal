@@ -6,28 +6,30 @@
 export const SSTV = {
   name: 'Spoke Society TV',
   short: 'SSTV',
+  // The channel we are moving to: Subscribe buttons and the main YouTube link.
   youtubeUrl: process.env.SSTV_YOUTUBE_URL?.trim() || null,
   channelId: process.env.SSTV_YOUTUBE_CHANNEL_ID?.trim() || null,
+  // The channel we are moving away from: its videos still show, marked "Old channel".
+  oldYoutubeUrl: process.env.SSTV_YOUTUBE_OLD_URL?.trim() || null,
+  oldChannelId: process.env.SSTV_YOUTUBE_OLD_CHANNEL_ID?.trim() || null,
 };
 
-export interface SstvVideo { id: string; title: string; published: string; url: string; thumb: string }
+export interface SstvVideo { id: string; title: string; published: string; url: string; thumb: string; old: boolean }
 
 const decode = (s: string) => s
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'");
 
-/** The newest videos on the channel, newest first. Empty when there is no channel id or YouTube is unreachable. */
-export async function getSstvVideos(limit = 9): Promise<SstvVideo[]> {
-  if (!SSTV.channelId) return [];
+async function feed(channelId: string, old: boolean): Promise<SstvVideo[]> {
   try {
-    const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(SSTV.channelId)}`, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(4000) } as RequestInit);
+    const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(4000) } as RequestInit);
     if (!res.ok) return [];
     const xml = await res.text();
-    return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].slice(0, limit).flatMap(([, e]) => {
+    return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].flatMap(([, e]) => {
       const id = e!.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)?.[1];
       if (!id) return [];
       return [{
-        id,
+        id, old,
         title: decode(e!.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''),
         published: e!.match(/<published>([^<]+)<\/published>/)?.[1] ?? '',
         url: `https://www.youtube.com/watch?v=${id}`,
@@ -37,6 +39,22 @@ export async function getSstvVideos(limit = 9): Promise<SstvVideo[]> {
   } catch {
     return [];
   }
+}
+
+/**
+ * The newest videos from both channels, newest first (YouTube's feed holds the
+ * latest 15 per channel). Empty when no channel is set or YouTube is unreachable.
+ */
+export async function getSstvVideos(limit = 9): Promise<SstvVideo[]> {
+  const lists = await Promise.all([
+    SSTV.channelId ? feed(SSTV.channelId, false) : [],
+    SSTV.oldChannelId ? feed(SSTV.oldChannelId, true) : [],
+  ]);
+  const seen = new Set<string>();
+  return lists.flat()
+    .sort((a, b) => b.published.localeCompare(a.published))
+    .filter((v) => (seen.has(v.id) ? false : (seen.add(v.id), true)))
+    .slice(0, limit);
 }
 
 /** Subscribe link: the channel with YouTube's subscribe prompt, or null until the channel is set. */

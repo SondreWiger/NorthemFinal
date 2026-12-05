@@ -60,6 +60,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <nav aria-label="Channel">
             <span className="v-mono">Channel</span>
             {SSTV.youtubeUrl ? <a href={SSTV.youtubeUrl}>YouTube</a> : null}
+            {SSTV.oldYoutubeUrl ? <a href={SSTV.oldYoutubeUrl}>Our old channel</a> : null}
             {NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
           </nav>
           <nav aria-label="Northem">
