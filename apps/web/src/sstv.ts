@@ -7,11 +7,13 @@ export const SSTV = {
   name: 'Spoke Society TV',
   short: 'SSTV',
   // The channel we are moving to: Subscribe buttons and the main YouTube link.
-  youtubeUrl: process.env.SSTV_YOUTUBE_URL?.trim() || null,
-  channelId: process.env.SSTV_YOUTUBE_CHANNEL_ID?.trim() || null,
-  // The channel we are moving away from: its videos still show, marked "Old channel".
-  oldYoutubeUrl: process.env.SSTV_YOUTUBE_OLD_URL?.trim() || null,
-  oldChannelId: process.env.SSTV_YOUTUBE_OLD_CHANNEL_ID?.trim() || null,
+  // Channel ids are public; env vars override them (see .env.example).
+  youtubeUrl: process.env.SSTV_YOUTUBE_URL?.trim() || 'https://www.youtube.com/@SPOKESOCIETYTV',
+  channelId: process.env.SSTV_YOUTUBE_CHANNEL_ID?.trim() || 'UCAM8MvVGJKbGnWUQ0KBIdHQ',
+  // The channel we are moving away from (Riders Unite): its videos still show, marked "Old channel".
+  // Set SSTV_YOUTUBE_OLD_CHANNEL_ID to "off" to drop it.
+  oldYoutubeUrl: process.env.SSTV_YOUTUBE_OLD_CHANNEL_ID?.trim() === 'off' ? null : process.env.SSTV_YOUTUBE_OLD_URL?.trim() || 'https://www.youtube.com/@RidersUnites',
+  oldChannelId: process.env.SSTV_YOUTUBE_OLD_CHANNEL_ID?.trim() === 'off' ? null : process.env.SSTV_YOUTUBE_OLD_CHANNEL_ID?.trim() || 'UClGzR6hmJYM4o4fD0RiAh_Q',
 };
 
 export interface SstvVideo { id: string; title: string; published: string; url: string; thumb: string; old: boolean }
@@ -19,6 +21,12 @@ export interface SstvVideo { id: string; title: string; published: string; url: 
 const decode = (s: string) => s
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'");
+
+/** Drop the hashtag tail YouTube Shorts titles often carry ("Jump line #bikelife #trysil"). */
+function cleanTitle(t: string): string {
+  const cut = t.replace(/(\s*#[\p{L}\p{N}_]+)+\s*$/u, '').replace(/\s*[-|]\s*$/, '').trim();
+  return cut || t.trim();
+}
 
 async function feed(channelId: string, old: boolean): Promise<SstvVideo[]> {
   try {
@@ -30,7 +38,7 @@ async function feed(channelId: string, old: boolean): Promise<SstvVideo[]> {
       if (!id) return [];
       return [{
         id, old,
-        title: decode(e!.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''),
+        title: cleanTitle(decode(e!.match(/<title>([^<]*)<\/title>/)?.[1] ?? '')),
         published: e!.match(/<published>([^<]+)<\/published>/)?.[1] ?? '',
         url: `https://www.youtube.com/watch?v=${id}`,
         thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
