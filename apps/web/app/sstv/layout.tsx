@@ -15,7 +15,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(env.sstvUrl),
   title: { default: 'Spoke Society TV', template: '%s · Spoke Society TV' },
   description: SITE_CONFIG.sstv.description,
-  openGraph: { siteName: 'Spoke Society TV', type: 'website' },
+  openGraph: { siteName: 'Spoke Society TV', type: 'website', images: [{ url: '/sstv/share-image-1200x630.png', width: 1200, height: 630, alt: 'Spoke Society TV' }] },
+  twitter: { card: 'summary_large_image', images: ['/sstv/share-image-1200x630.png'] },
+  // Brand files from the SSTV kit (project files sstv-brand); rebuild there, then copy.
+  icons: {
+    icon: [{ url: '/sstv/sstv-favicon.svg', type: 'image/svg+xml' }, { url: '/sstv/sstv-favicon-32.png', sizes: '32x32', type: 'image/png' }],
+    apple: [{ url: '/sstv/sstv-icon-180.png', sizes: '180x180' }],
+  },
 };
 
 export const viewport: Viewport = { themeColor: '#0a0a0a' };
@@ -54,6 +60,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <nav aria-label="Channel">
             <span className="v-mono">Channel</span>
             {SSTV.youtubeUrl ? <a href={SSTV.youtubeUrl}>YouTube</a> : null}
+            {SSTV.oldYoutubeUrl ? <a href={SSTV.oldYoutubeUrl}>Our old channel</a> : null}
             {NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
           </nav>
           <nav aria-label="Northem">

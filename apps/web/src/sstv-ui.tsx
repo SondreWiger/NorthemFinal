@@ -119,7 +119,7 @@ export function VideoGrid({ videos, slots = 6 }: { videos: SstvVideo[]; slots?: 
                 <span className="v-no">{pad(i + 1)}</span>
               </span>
               <strong>{v.title}</strong>
-              <small className="v-mono">{fmtDate(v.published)}</small>
+              <small className="v-mono">{fmtDate(v.published)}{v.old ? <span className="v-old"> / Old channel</span> : null}</small>
             </a>
           </li>
         ))}
