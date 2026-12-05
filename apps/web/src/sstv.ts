@@ -45,3 +45,32 @@ export function subscribeUrl(): string | null {
   if (SSTV.youtubeUrl) return `${SSTV.youtubeUrl.replace(/\/$/, '')}?sub_confirmation=1`;
   return null;
 }
+
+export type Sport = 'mtb' | 'ski' | 'board';
+export const SPORTS: { key: Sport; n: string; name: string; line: string; what: string[] }[] = [
+  { key: 'mtb', n: '01', name: 'MTB', line: 'Downhill, enduro and jump lines, filmed with a follow cam on the trail and fixed angles on the features.', what: ['Downhill', 'Enduro', 'Jumps', 'Street'] },
+  { key: 'ski', n: '02', name: 'Ski', line: 'Big mountain lines, park and backcountry days, from the skin track to the last turn.', what: ['Big mountain', 'Park', 'Backcountry', 'Touring'] },
+  { key: 'board', n: '03', name: 'Snowboard', line: 'Park, powder and street rails through the winter, shot close and edited tight.', what: ['Park', 'Powder', 'Street', 'Splitboard'] },
+];
+
+/** Which sport a person or project belongs to, read from free text ("MTB, downhill", genres). */
+export function sportOf(...texts: (string | null | undefined)[]): Sport | null {
+  const t = texts.filter(Boolean).join(' ').toLowerCase();
+  if (/snowboard|\bboard|splitboard/.test(t)) return 'board';
+  if (/\bski|freeride|telemark/.test(t)) return 'ski';
+  if (/mtb|bike|downhill|enduro|dirt ?jump|trail/.test(t)) return 'mtb';
+  return null;
+}
+
+export const sportName = (s: Sport | null) => SPORTS.find((x) => x.key === s)?.name ?? null;
+
+export function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+}
+
+/** A YouTube video id from any YouTube URL, or null. */
+export function youtubeId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+  return m?.[1] ?? null;
+}

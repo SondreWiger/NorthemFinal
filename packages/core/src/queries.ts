@@ -149,6 +149,43 @@ export const getPersonBundle = cache(async (slug: string): Promise<PersonBundle 
   };
 });
 
+/** Credit departments that mark a rider (athlete) rather than crew on a channel like SSTV. */
+export const RIDER_DEPARTMENTS = ['riders', 'rider', 'athletes', 'athlete', 'cast'];
+
+export interface RosterMember {
+  person: Person;
+  rider: boolean;
+  jobs: string[];          // distinct jobs across the division's projects
+  projects: string[];      // project ids they are credited on
+}
+
+/** Everyone credited on a division's public projects, split into riders and crew by department. */
+export const getRoster = cache(async (divisionSlug: string): Promise<RosterMember[]> => {
+  const projects = await listProjects(divisionSlug, 200);
+  const ids = projects.map((p) => p.id);
+  if (!ids.length) return [];
+  let rows: { project_id: string; department: string; job: string; billing: number; person: Person | null }[];
+  if (isDemo) {
+    rows = demo.demoCredits.filter((c) => ids.includes(c.project_id))
+      .map((c) => ({ ...c, person: demo.demoPeople.find((p) => p.id === c.person_id) ?? null }));
+  } else {
+    const { data } = await anon().from('credits').select('project_id, department, job, billing, person:people(*)').in('project_id', ids).eq('is_public', true);
+    rows = (data as unknown as typeof rows) ?? [];
+  }
+  const by = new Map<string, RosterMember & { billing: number }>();
+  for (const r of rows.sort((a, b) => a.billing - b.billing)) {
+    if (!r.person || !r.person.is_public) continue;
+    const m = by.get(r.person.id) ?? { person: r.person, rider: false, jobs: [], projects: [], billing: r.billing };
+    if (RIDER_DEPARTMENTS.includes(r.department.toLowerCase())) m.rider = true;
+    if (!m.jobs.includes(r.job)) m.jobs.push(r.job);
+    if (!m.projects.includes(r.project_id)) m.projects.push(r.project_id);
+    m.billing = Math.min(m.billing, r.billing);
+    by.set(r.person.id, m);
+  }
+  return [...by.values()].sort((a, b) => b.projects.length - a.projects.length || a.billing - b.billing || a.person.name.localeCompare(b.person.name))
+    .map(({ billing: _b, ...m }) => m);
+});
+
 export const listPeople = cache(async (limit = 48): Promise<Person[]> => {
   if (isDemo) return demo.demoPeople;
   const org = await getOrgId();

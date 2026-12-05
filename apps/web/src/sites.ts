@@ -70,6 +70,21 @@ export const SITE_CONFIG: Record<SiteKey, SiteConfig> = {
         { name: 'message', label: 'The problem you want gone', type: 'textarea', required: true }],
     },
   },
+  sstv: {
+    key: 'sstv', name: 'Spoke Society TV', short: 'SSTV', division: 'sstv',
+    description: 'Mountain biking, skiing and snowboarding, filmed properly. A YouTube channel from Northem Productions.',
+    nav: [{ href: '/videos', label: 'Videos' }, { href: '/riders', label: 'Riders' }, { href: '/crew', label: 'Crew' }, { href: '/ride', label: 'Ride with us' }],
+    workVariant: 'frames',
+    form: {
+      form: 'pitch', title: 'Ride with us', intro: 'Riders, brands and crew. Say who you are, what you ride and where. Links to clips help more than a long message.', submit: 'Send', success: 'Message received',
+      fields: [...base,
+        { name: 'who', label: 'I am', type: 'chips', options: ['A rider', 'A brand', 'Crew', 'A location or resort', 'Something else'], wide: true },
+        { name: 'sport', label: 'Sport', type: 'chips', options: ['MTB', 'Ski', 'Snowboard'], wide: true },
+        { name: 'where', label: 'Where', placeholder: 'Home trails, resort or area' },
+        { name: 'links', label: 'Clips or profile', type: 'url', placeholder: 'Instagram, YouTube, a Drive folder' },
+        { name: 'message', label: 'Message', type: 'textarea', required: true }],
+    },
+  },
   so: {
     key: 'so', name: 'SoNorthem', short: 'SoNorthem', division: 'sonorthem',
     description: 'Series and channels made for social, planned like television and cut for the phone.',

@@ -4,6 +4,7 @@ import { NorthemMark } from '@northem/ui/micro';
 import { Motion } from '@/motion';
 import { TOOLS } from '@/tools';
 import { SSTV, subscribeUrl } from '@/sstv';
+import { SITE_CONFIG } from '@/sites';
 import '@/shell.css';
 import './site.css';
 
@@ -13,18 +14,13 @@ import './site.css';
 export const metadata: Metadata = {
   metadataBase: new URL(env.sstvUrl),
   title: { default: 'Spoke Society TV', template: '%s · Spoke Society TV' },
-  description: 'Mountain bikes, skis and snowboards at full speed. A Northem Productions channel on YouTube.',
+  description: SITE_CONFIG.sstv.description,
   openGraph: { siteName: 'Spoke Society TV', type: 'website' },
 };
 
 export const viewport: Viewport = { themeColor: '#0a0a0a' };
 
-const NAV = [
-  { href: '#videos', label: 'Videos' },
-  { href: '#channels', label: 'MTB / Ski / Board' },
-  { href: '#rules', label: 'Rules' },
-  { href: '#ride', label: 'Ride with us' },
-];
+const NAV = SITE_CONFIG.sstv.nav;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const sub = subscribeUrl();
@@ -40,9 +36,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <nav aria-label="Main" className="v-nav">
           {NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
         </nav>
-        {sub
-          ? <a className="v-yt" href={sub}>Subscribe</a>
-          : <a className="v-yt" href="#subscribe">Subscribe</a>}
+        <a className="v-yt" href={sub ?? '/videos'}>{sub ? 'Subscribe' : 'Watch'}</a>
       </header>
 
       <main id="main">{children}</main>
@@ -55,13 +49,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <a className="v-foot-prod" href={siteUrl('prod', '/')}>
               <NorthemMark className="v-foot-mark" /> Northem Productions
             </a>
-            <p className="v-foot-line">Same crew that makes our films, on bikes, skis and boards.</p>
+            <p className="v-foot-line">Mountain biking, skiing and snowboarding, filmed by the Northem Productions crew.</p>
           </div>
           <nav aria-label="Channel">
             <span className="v-mono">Channel</span>
             {SSTV.youtubeUrl ? <a href={SSTV.youtubeUrl}>YouTube</a> : null}
             {NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
-            <a href={siteUrl('prod', '/contact')}>Pitch an edit</a>
           </nav>
           <nav aria-label="Northem">
             <span className="v-mono">Northem</span>
@@ -77,7 +70,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <a href={siteUrl('landing', '/pro')}>Northem Pro</a>
           </nav>
         </div>
-        <p className="v-foot-legal"><span>© {year} Northem, Oslo</span><span>Ride within your limits. Ours took years.</span></p>
+        <p className="v-foot-legal"><span>© {year} Northem, Oslo</span><span>A Northem Productions channel</span></p>
       </footer>
       <Motion />
     </div>

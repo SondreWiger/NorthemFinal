@@ -13,7 +13,7 @@ type Ground = { bg: string; fg: string };
 type Colour = { hex: string; name: string; use: string };
 type Face = { name: string; css: string; weight: number; role: string; url: string; style?: 'italic'; stretch?: string };
 
-const HOUSE_OF: Record<SiteKey, House> = { landing: 'northem', prod: 'productions', dev: 'development', specprod: 'specprod', so: 'sonorthem' };
+const HOUSE_OF: Record<SiteKey, House> = { landing: 'northem', prod: 'productions', dev: 'development', specprod: 'specprod', so: 'sonorthem', sstv: 'productions' };
 const SITE_OF: Record<House, SiteKey> = { northem: 'landing', productions: 'prod', development: 'dev', specprod: 'specprod', sonorthem: 'so' };
 
 const gf = (name: string) => `https://fonts.google.com/specimen/${name.replace(/ /g, '+')}`;

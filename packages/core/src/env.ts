@@ -37,6 +37,8 @@ export const SITES = {
   dev: { sub: 'dev', division: 'development', name: 'Northem Development' },
   specprod: { sub: 'specprod', division: 'specprod', name: 'Specprod' },
   so: { sub: 'so', division: 'sonorthem', name: 'SoNorthem' },
+  // A Productions channel with its own site, not a fifth house.
+  sstv: { sub: 'sstv', division: 'sstv', name: 'Spoke Society TV' },
 } as const;
 
 export function siteUrl(site: keyof typeof SITES, path = '/'): string {

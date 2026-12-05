@@ -9,6 +9,7 @@ export const SITE_THEMES: Record<SiteKey, ThemeTokens> = {
   prod: { bg: '#100d0a', surface: '#1a1511', fg: '#f4e9da', muted: '#b0a08a', accent: '#d9a54a', accent2: '#ff5a1f', line: '#2e261e', texture: 'grain', grain: 0.12, motion: 'calm', radius: '2px' },
   specprod: { bg: '#0f1214', surface: '#171b1e', fg: '#e8eef2', muted: '#8d99a3', accent: '#ff5a1f', accent2: '#cfe6f2', line: '#283037', texture: 'frost', grain: 0.1, motion: 'lively', radius: '0px' },
   dev: { bg: '#0a101c', surface: '#101a2b', fg: '#e6f2ff', muted: '#8aa0bd', accent: '#3ce0ff', accent2: '#ff5a1f', line: '#1d2b45', texture: 'grid', motion: 'lively', radius: '6px' },
+  sstv: { bg: '#0a0a0a', surface: '#121212', fg: '#f4f4f0', muted: '#a3a3a0', accent: '#e4ff1a', accent2: '#ff5a1f', line: '#262626', texture: 'none', motion: 'lively', radius: '0px' },
   so: { bg: '#fff4e4', surface: '#ffffff', fg: '#1a1020', muted: '#6b5a70', accent: '#ff3d7f', accent2: '#c6ff3d', line: '#1a1020', texture: 'none', motion: 'lively', radius: '18px' },
 };
 
