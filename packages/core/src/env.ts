@@ -9,6 +9,8 @@ export const env = {
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://northem.group',
   // Productions casting runs as its own app (the CastingCall repo).
   castingUrl: (process.env.NEXT_PUBLIC_CASTING_URL ?? 'https://casting.prod.northem.group').replace(/\/$/, ''),
+  // Spoke Society TV, the Productions action-sports channel (apps/web/app/sstv).
+  sstvUrl: (process.env.NEXT_PUBLIC_SSTV_URL ?? 'https://sstv.northem.group').replace(/\/$/, ''),
 };
 
 /** True when Supabase is configured. Without it the public sites show demo content. */

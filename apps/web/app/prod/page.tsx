@@ -1,6 +1,6 @@
 import { getDivisions, listOpenings, listPeople, listProjects } from '@northem/core/queries';
 import { getCasting } from '@northem/core/casting';
-import { siteUrl } from '@northem/core/env';
+import { env, siteUrl } from '@northem/core/env';
 import { KIND_LABEL } from '@northem/core/format';
 import { OpeningList, projectHref } from '@northem/ui/public';
 import { Poster } from '@northem/ui/poster';
@@ -120,9 +120,22 @@ export default async function ProdHome() {
         </section>
       ) : null}
 
+      <a className="p-sstv" href={env.sstvUrl} aria-label="Spoke Society TV, our action-sports channel">
+        <span className="nm-wrap p-sstv-in">
+          <span className="p-sstv-badge">SSTV</span>
+          <span className="p-sstv-text">
+            <small>Our channel on YouTube</small>
+            <strong>Spoke Society TV</strong>
+            <span>Mountain bikes, skis and snowboards at full speed. Same crew as our films, a lot less sitting still.</span>
+          </span>
+          <span className="p-sstv-go">Watch →</span>
+        </span>
+      </a>
+
       <section className="nm-wrap x-sec" aria-labelledby="family">
-        <h2 id="family" className="p-kicker">Same crew, other houses</h2>
+        <h2 id="family" className="p-kicker">Same crew, other houses and channels</h2>
         <ul className="p-family" data-stagger>
+          <li><a href={env.sstvUrl}><b>Spoke Society TV</b><span>Our channel for mountain bikes, skis and snowboards. Full speed, real crashes.</span></a></li>
           <li><a href={siteUrl('specprod', '/')}><b>Specprod</b><span>When the shot needs ropes, boats or minus thirty.</span></a></li>
           <li><a href={siteUrl('so', '/')}><b>SoNorthem</b><span>Our crews, cut for the phone.</span></a></li>
           <li><a href="https://screenplaystudio.fun"><b>Screenplay Studio</b><span>Where our scripts and call sheets live. Ours, free to use.</span></a></li>
