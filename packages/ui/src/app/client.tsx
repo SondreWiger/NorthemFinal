@@ -55,9 +55,10 @@ export function Submit({ children, className = 'btn btn-primary', pendingText = 
 }
 
 /** A destructive submit that asks for a second click instead of a browser dialog. */
-export function ConfirmSubmit({ children, confirm = 'Click again to confirm', className = 'btn btn-danger btn-sm' }: { children: ReactNode; confirm?: string; className?: string }) {
+// label: accessible name for icon-only buttons such as ✕.
+export function ConfirmSubmit({ children, confirm = 'Click again to confirm', className = 'btn btn-danger btn-sm', label }: { children: ReactNode; confirm?: string; className?: string; label?: string }) {
   const [armed, setArmed] = useState(false);
   const { pending } = useFormStatus();
-  if (!armed) return <button type="button" className={className} onClick={() => { setArmed(true); setTimeout(() => setArmed(false), 4000); }}>{children}</button>;
+  if (!armed) return <button type="button" className={className} aria-label={label} onClick={() => { setArmed(true); setTimeout(() => setArmed(false), 4000); }}>{children}</button>;
   return <button type="submit" className={className} disabled={pending} style={{ borderColor: 'var(--bad)' }}>{pending ? '…' : confirm}</button>;
 }
