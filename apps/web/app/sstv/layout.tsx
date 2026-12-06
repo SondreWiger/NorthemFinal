@@ -62,6 +62,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {SSTV.youtubeUrl ? <a href={SSTV.youtubeUrl}>YouTube</a> : null}
             {SSTV.oldYoutubeUrl ? <a href={SSTV.oldYoutubeUrl}>Our old channel</a> : null}
             {NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
+            <a href="/brand">Brand and logos</a>
           </nav>
           <nav aria-label="Northem">
             <span className="v-mono">Northem</span>
