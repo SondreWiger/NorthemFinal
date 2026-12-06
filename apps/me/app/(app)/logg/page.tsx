@@ -50,7 +50,7 @@ async function Food({ day }: { day: string }) {
         <div className="card big-num">
           <span className="mono dim">Vann i dag</span>
           <div className="row between"><b>{water}<span className="dim"> glass</span></b>
-            <div className="row"><form action={bumpWater.bind(null, day, -1)}><button className="btn btn-sm">−</button></form><form action={bumpWater.bind(null, day, 1)}><button className="btn btn-goal">+ glass</button></form></div></div>
+            <div className="row"><form action={bumpWater.bind(null, day, -1)}><button className="btn btn-sm" aria-label="Ett glass mindre">−</button></form><form action={bumpWater.bind(null, day, 1)}><button className="btn btn-goal">+ glass</button></form></div></div>
           <div className={`bar ${water >= 8 ? 'ok' : ''}`}><i style={{ width: `${Math.min(100, (water / 8) * 100)}%` }} /></div>
         </div>
       </section>
@@ -120,7 +120,7 @@ async function Addictions() {
               const urges7 = ev.filter((e) => e.kind === 'urge' && Date.parse(e.at) > Date.now() - 7 * 864e5).length;
               return (
                 <article key={a.id} className="addict" style={{ ['--c' as string]: a.color }}>
-                  <header className="row between"><b className="nm">{a.name}</b><form action={archiveAddiction}><input type="hidden" name="id" value={a.id} /><button className="btn-x" title="Arkiver">×</button></form></header>
+                  <header className="row between"><b className="nm">{a.name}</b><form action={archiveAddiction}><input type="hidden" name="id" value={a.id} /><button className="btn-x" title="Arkiver" aria-label="Arkiver">×</button></form></header>
                   <div className="huge days">{d}</div>
                   <span className="mono">{d === 1 ? 'dag ren' : 'dager rene'} · rekord {Math.max(a.best_days, d)}</span>
                   <div className="row" style={{ marginTop: 6 }}><span className="pill">{urges7} trang motstått siste 7 d</span></div>
