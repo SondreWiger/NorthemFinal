@@ -1,0 +1,180 @@
+{
+ "colours": [
+  {
+   "id": "ink",
+   "name": "Ink",
+   "hex": "#0a0a0a",
+   "role": "Every background. The channel lives on black.",
+   "rgb": [
+    10,
+    10,
+    10
+   ],
+   "cmyk": [
+    0,
+    0,
+    0,
+    96
+   ]
+  },
+  {
+   "id": "hivis",
+   "name": "Hi-vis",
+   "hex": "#e4ff1a",
+   "role": "The one accent: the badge, TV and buttons. One yellow thing per frame.",
+   "rgb": [
+    228,
+    255,
+    26
+   ],
+   "cmyk": [
+    11,
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "paper",
+   "name": "Paper",
+   "hex": "#f4f4f0",
+   "role": "Type on ink. Never pure white on screen.",
+   "rgb": [
+    244,
+    244,
+    240
+   ],
+   "cmyk": [
+    0,
+    0,
+    2,
+    4
+   ]
+  },
+  {
+   "id": "surface",
+   "name": "Surface",
+   "hex": "#121212",
+   "role": "Cards and panels on ink.",
+   "rgb": [
+    18,
+    18,
+    18
+   ],
+   "cmyk": [
+    0,
+    0,
+    0,
+    93
+   ]
+  },
+  {
+   "id": "line",
+   "name": "Line",
+   "hex": "#262626",
+   "role": "1 px rules and borders.",
+   "rgb": [
+    38,
+    38,
+    38
+   ],
+   "cmyk": [
+    0,
+    0,
+    0,
+    85
+   ]
+  },
+  {
+   "id": "muted",
+   "name": "Muted",
+   "hex": "#a3a3a0",
+   "role": "Secondary text, meta.",
+   "rgb": [
+    163,
+    163,
+    160
+   ],
+   "cmyk": [
+    0,
+    0,
+    2,
+    36
+   ]
+  },
+  {
+   "id": "mtb",
+   "name": "MTB",
+   "hex": "#ff5a1f",
+   "role": "Tags mountain bike content. Only to label the sport.",
+   "rgb": [
+    255,
+    90,
+    31
+   ],
+   "cmyk": [
+    0,
+    65,
+    88,
+    0
+   ]
+  },
+  {
+   "id": "ski",
+   "name": "Ski",
+   "hex": "#7fd6ff",
+   "role": "Tags ski content. Only to label the sport.",
+   "rgb": [
+    127,
+    214,
+    255
+   ],
+   "cmyk": [
+    50,
+    16,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "board",
+   "name": "Snowboard",
+   "hex": "#e4ff1a",
+   "role": "Snowboard uses Hi-vis. Label it with the word, not a new colour.",
+   "rgb": [
+    228,
+    255,
+    26
+   ],
+   "cmyk": [
+    11,
+    0,
+    90,
+    0
+   ]
+  }
+ ],
+ "type": {
+  "display": {
+   "family": "Archivo",
+   "weight": 900,
+   "width": "125% (Expanded)",
+   "case": "UPPERCASE",
+   "tracking": "-0.035em",
+   "leading": "0.84",
+   "lean": "skewX(-9deg)"
+  },
+  "body": {
+   "family": "Instrument Sans",
+   "weight": "400 / 600",
+   "case": "Sentence case",
+   "leading": "1.5"
+  },
+  "mono": {
+   "family": "JetBrains Mono",
+   "weight": "500 / 700",
+   "case": "UPPERCASE",
+   "tracking": "0.14em"
+  }
+ }
+}

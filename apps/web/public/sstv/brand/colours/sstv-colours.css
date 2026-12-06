@@ -1,0 +1,16 @@
+/* Spoke Society TV colours. Same as NorthemFinal apps/web/app/sstv/site.css */
+:root {
+  --sstv-ink: #0a0a0a;  /* Ink: Every background. The channel lives on black. */
+  --sstv-hivis: #e4ff1a;  /* Hi-vis: The one accent: the badge, TV and buttons. One yellow thing per frame. */
+  --sstv-paper: #f4f4f0;  /* Paper: Type on ink. Never pure white on screen. */
+  --sstv-surface: #121212;  /* Surface: Cards and panels on ink. */
+  --sstv-line: #262626;  /* Line: 1 px rules and borders. */
+  --sstv-muted: #a3a3a0;  /* Muted: Secondary text, meta. */
+  --sstv-mtb: #ff5a1f;  /* MTB: Tags mountain bike content. Only to label the sport. */
+  --sstv-ski: #7fd6ff;  /* Ski: Tags ski content. Only to label the sport. */
+  --sstv-board: #e4ff1a;  /* Snowboard: Snowboard uses Hi-vis. Label it with the word, not a new colour. */
+  --sstv-lean: skewX(-9deg);
+  --sstv-display: 'Archivo', 'Arial Black', sans-serif;  /* 900, font-stretch 125%, uppercase */
+  --sstv-body: 'Instrument Sans', system-ui, sans-serif;
+  --sstv-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
