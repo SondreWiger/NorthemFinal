@@ -60,9 +60,9 @@ export function PickAll({ ids, label = 'Pick all' }: { ids: string[]; label?: st
   const t = useTray();
   const all = ids.length > 0 && ids.every((i) => t.has(i));
   return (
-    <button type="button" className="btn btn-sm" disabled={!ids.length}
+    <button type="button" className="btn btn-sm btn-ghost" disabled={!ids.length}
       onClick={() => (all ? ids.forEach((i) => t.remove(i)) : t.add(ids))}>
-      {all ? 'Unpick these' : `${label} (${ids.length})`}
+      {all ? 'Deselect' : label}
     </button>
   );
 }
@@ -71,7 +71,7 @@ export function PickAll({ ids, label = 'Pick all' }: { ids: string[]; label?: st
 export function PickButton({ id }: { id: string }) {
   const t = useTray();
   const on = t.has(id);
-  return <button type="button" className={`btn ${on ? 'btn-accent' : ''}`} onClick={() => t.toggle(id)}>{on ? '✓ In the tray' : '+ Tray'}</button>;
+  return <button type="button" className="btn btn-sm" onClick={() => t.toggle(id)}>{on ? '✓ Selected' : 'Select'}</button>;
 }
 
 type Thumb = Awaited<ReturnType<typeof trayShots>>[number];
@@ -107,7 +107,7 @@ export function TrayBar({ collections, cinderra }: { collections: Col[]; cinderr
   return (
     <aside className="tray" aria-label="Tray">
       <div className="tray-row">
-        <div className="tray-count"><b>{String(t.ids.length).padStart(2, '0')}</b><span className="mono">in the tray</span></div>
+        <div className="tray-count">{t.ids.length} <span>selected</span></div>
         <div className="tray-thumbs">
           {thumbs.slice(0, 14).map((s) => (
             <button key={s.id} type="button" title={`Remove ${s.title}`} onClick={() => t.remove(s.id)}>
@@ -115,12 +115,12 @@ export function TrayBar({ collections, cinderra }: { collections: Col[]; cinderr
               <img src={s.src} alt="" />
             </button>
           ))}
-          {thumbs.length > 14 ? <span className="mono dim">+{thumbs.length - 14}</span> : null}
+          {thumbs.length > 14 ? <span className="dim" style={{ fontSize: 12 }}>+{thumbs.length - 14}</span> : null}
         </div>
         <div className="tray-actions">
-          <button type="button" className="btn btn-sm" onClick={() => { setOpen(open === 'collection' ? null : 'collection'); setResult(null); }}>Collection</button>
-          <button type="button" className="btn btn-sm btn-accent" onClick={() => { setOpen(open === 'cinderra' ? null : 'cinderra'); setResult(null); }}>Send to Cinderra →</button>
-          <button type="button" className="btn-x" title="Empty the tray" onClick={() => { t.clear(); setOpen(null); setResult(null); }}>×</button>
+          <button type="button" className="btn btn-sm" aria-expanded={open === 'collection'} onClick={() => { setOpen(open === 'collection' ? null : 'collection'); setResult(null); }}>Add to collection</button>
+          <button type="button" className="btn btn-sm btn-primary" aria-expanded={open === 'cinderra'} onClick={() => { setOpen(open === 'cinderra' ? null : 'cinderra'); setResult(null); }}>Send to Cinderra</button>
+          <button type="button" className="btn-x" title="Clear selection" onClick={() => { t.clear(); setOpen(null); setResult(null); }}>×</button>
         </div>
       </div>
       {open === 'collection' ? (
@@ -134,22 +134,22 @@ export function TrayBar({ collections, cinderra }: { collections: Col[]; cinderr
             </label>
           ) : null}
           {col === 'new' || !collections.length ? <label>New collection<input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Night exteriors" autoFocus /></label> : null}
-          <button type="button" className="btn btn-white" disabled={pending} onClick={toCollection}>{pending ? 'Saving…' : `Add ${t.ids.length}`}</button>
+          <button type="button" className="btn" disabled={pending} onClick={toCollection}>{pending ? 'Saving…' : `Add ${t.ids.length}`}</button>
         </div>
       ) : null}
       {open === 'cinderra' ? (
         <div className="tray-panel">
           <label className="grow">Board title<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={defaultTitle(thumbs)} /></label>
-          <button type="button" className="btn btn-accent" disabled={pending || !cinderra} onClick={toCinderra}>{pending ? 'Building the board…' : `Make a board with ${t.ids.length}`}</button>
-          {!cinderra ? <span className="mono dim">Cinderra isn’t connected on this deployment yet.</span> : null}
+          <button type="button" className="btn btn-primary" disabled={pending || !cinderra} onClick={toCinderra}>{pending ? 'Creating board…' : 'Create board'}</button>
+          {!cinderra ? <span className="dim" style={{ fontSize: 12 }}>Cinderra isn’t connected on this deployment yet.</span> : null}
         </div>
       ) : null}
       {result?.message ? (
         <div className={`tray-msg ${result.ok ? 'ok' : 'bad'}`} role="status">
           <span>{result.message}</span>
           {result.href ? (result.href.startsWith('http')
-            ? <a className="btn btn-sm btn-white" href={result.href} target="_blank" rel="noreferrer">Open in Cinderra ↗</a>
-            : <Link className="btn btn-sm btn-white" href={result.href}>Open →</Link>) : null}
+            ? <a className="btn btn-sm" href={result.href} target="_blank" rel="noreferrer">Open in Cinderra ↗</a>
+            : <Link className="btn btn-sm" href={result.href}>Open</Link>) : null}
         </div>
       ) : null}
     </aside>

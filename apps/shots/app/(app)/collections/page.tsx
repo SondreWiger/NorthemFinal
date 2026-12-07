@@ -11,33 +11,33 @@ export const metadata: Metadata = { title: 'Collections' };
 export default async function Collections() {
   const [mine, shared, sent] = await Promise.all([myCollections(), sharedCollections(), recentExports()]);
   return (
-    <main>
-      <section className="lib-hero">
+    <main className="page">
+      <header className="pagehead">
         <div>
-          <span className="mono dim">03 · Collections</span>
-          <h1 className="huge">Collections<i>.</i></h1>
+          <h1>Collections</h1>
+          <p className="dim">Select stills anywhere in the library, then add them to a collection or send them to Cinderra as a board.</p>
         </div>
-        <div className="bignum"><b>{String(mine.length).padStart(2, '0')}</b><span className="mono">yours</span></div>
-      </section>
-      <NewCollection />
-      <p className="muted hint">Pick shots anywhere with the square in the corner. They wait in the tray at the bottom until you put them in a collection or send them to Cinderra.</p>
-      <div className="cols">{mine.map((c, i) => <Card key={c.id} c={c} n={i + 1} />)}</div>
+        <NewCollection />
+      </header>
+      {mine.length ? <div className="cols">{mine.map((c) => <Card key={c.id} c={c} />)}</div> : (
+        <div className="empty"><b>No collections yet.</b><span>Name one above to start.</span></div>
+      )}
 
       {shared.length ? (
         <section className="sect">
-          <h2>Shared with you <span className="mono">{shared.length}</span></h2>
-          <div className="cols">{shared.map((c, i) => <Card key={c.id} c={c} n={i + 1} />)}</div>
+          <h2>Shared with you <span>{shared.length}</span></h2>
+          <div className="cols">{shared.map((c) => <Card key={c.id} c={c} />)}</div>
         </section>
       ) : null}
 
       {sent.length ? (
         <section className="sect">
-          <h2>Sent to Cinderra <span className="mono">{sent.length}</span></h2>
+          <h2>Sent to Cinderra <span>{sent.length}</span></h2>
           <div className="list">
             {sent.map((s) => (
               <a key={s.id} className="list-row" href={cinderraBoardHref(s.board_id)} target="_blank" rel="noreferrer">
-                <span className="grow"><b>{s.title}</b><span className="mono dim">{s.shots} shots · {new Date(s.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></span>
-                <span className="mono">Open ↗</span>
+                <span className="grow"><b>{s.title}</b><span>{s.shots} stills · {new Date(s.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></span>
+                <span className="dim">Open ↗</span>
               </a>
             ))}
           </div>
@@ -47,7 +47,7 @@ export default async function Collections() {
   );
 }
 
-function Card({ c, n }: { c: Collection; n: number }) {
+function Card({ c }: { c: Collection }) {
   return (
     <Link href={`/collections/${c.id}`} className="col">
       <div className="col-cover">
@@ -55,9 +55,8 @@ function Card({ c, n }: { c: Collection; n: number }) {
         {[0, 1, 2].map((i) => (c.cover[i] ? <img key={i} src={stillUrl(c.cover[i]!)} alt="" loading="lazy" /> : <span key={i} />))}
       </div>
       <div className="col-meta">
-        <span className="mono dim">{String(n).padStart(2, '0')} · {label(VISIBILITY, c.visibility)}</span>
         <b>{c.name}</b>
-        <span className="col-count">{c.count}<span className="mono"> shots</span></span>
+        <span>{c.count} stills · {label(VISIBILITY, c.visibility)}</span>
       </div>
     </Link>
   );

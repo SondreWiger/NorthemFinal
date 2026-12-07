@@ -13,11 +13,11 @@ export default async function EditShot(props: PageProps<'/shot/[id]/edit'>) {
   if (!r || !r.canEdit) notFound();
   const s = r.shot;
   return (
-    <main className="narrow">
-      <div className="page-head">
-        <Link href={`/shot/${s.id}`} className="mono dim">← {s.film.title}</Link>
-        <h1 className="huge">Edit<i>.</i></h1>
-      </div>
+    <main className="page narrow">
+      <header className="pagehead"><div>
+        <Link href={`/shot/${s.id}`} className="crumb">← {s.film.title}</Link>
+        <h1>Edit still</h1>
+      </div></header>
       <div className="edit-grid">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="edit-still" src={stillUrl(s.storage_path)} alt="" />

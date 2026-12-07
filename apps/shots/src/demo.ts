@@ -76,7 +76,11 @@ function svg(scene: Scene, pal: string[], w: number, h: number, seed: number): s
       break;
   }
   const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
-    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .09 0"/></filter></defs>${body}<rect width="${w}" height="${h}" filter="url(#n)"/></svg>`;
+    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${seed}"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .13 0"/></filter>
+    <filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${(w * 0.0028).toFixed(1)}"/></filter>
+    <radialGradient id="v" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".72"/></radialGradient>
+    <radialGradient id="bl" cx="${(0.3 + (seed % 5) * 0.1).toFixed(2)}" cy=".35" r=".6"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
+    <g filter="url(#soft)">${body}</g><rect width="${w}" height="${h}" fill="url(#bl)"/><rect width="${w}" height="${h}" fill="url(#v)"/><rect width="${w}" height="${h}" filter="url(#n)"/></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(s.replace(/\s+/g, ' '))}`;
 }
 

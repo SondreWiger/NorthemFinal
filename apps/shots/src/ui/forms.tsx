@@ -13,7 +13,7 @@ export function ActionForm({ action, children, submit, className = 'stack', id }
       {id ? <input type="hidden" name="id" value={id} /> : null}
       {children}
       {state?.message ? <div className={`notice ${state.ok ? 'notice-ok' : 'notice-bad'}`} role="status">{state.message}</div> : null}
-      <div className="row"><button className="btn btn-accent" disabled={pending}>{pending ? 'Saving…' : submit}</button></div>
+      <div className="form-actions"><button className="btn btn-primary" disabled={pending}>{pending ? 'Saving…' : submit}</button></div>
     </form>
   );
 }

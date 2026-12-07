@@ -12,11 +12,11 @@ export default async function EditFilm(props: PageProps<'/films/[id]/edit'>) {
   const [r, orgs] = await Promise.all([getFilm((await props.params).id), myOrgs()]);
   if (!r || !r.canEdit) notFound();
   return (
-    <main className="narrow">
-      <div className="page-head">
-        <Link href={`/films/${r.film.id}`} className="mono dim">← {r.film.title}</Link>
-        <h1 className="huge">Edit film<i>.</i></h1>
-      </div>
+    <main className="page narrow">
+      <header className="pagehead"><div>
+        <Link href={`/films/${r.film.id}`} className="crumb">← {r.film.title}</Link>
+        <h1>Edit film</h1>
+      </div></header>
       <ActionForm action={saveFilm} id={r.film.id} submit="Save film">
         <FilmFields film={r.film} orgs={orgs} />
       </ActionForm>

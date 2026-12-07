@@ -1,28 +1,30 @@
 import Link from 'next/link';
 import { stillUrl } from '@/data';
-import { FRAME_SIZE, LIGHT_KEY, label } from '@/vocab';
 import type { Shot } from '@/types';
 import { Pick } from './tray';
 
-/** One still in a grid: picture, pick box, and the numbers on hover. */
-export function Still({ shot, index }: { shot: Shot; index?: number }) {
-  const ar = shot.width && shot.height ? `${shot.width} / ${shot.height}` : '16 / 9';
+const ratio = (s: Shot) => (s.width && s.height ? s.width / s.height : 16 / 9);
+
+/** One still in a justified row: the picture, a pick box, and the basics on hover. */
+export function Still({ shot, index, extra }: { shot: Shot; index?: number; extra?: React.ReactNode }) {
+  const a = ratio(shot);
+  const tech = [shot.focal_mm ? `${Number(shot.focal_mm)}mm` : null, shot.aperture].filter(Boolean).join(' ');
   return (
-    <Link href={`/shot/${shot.id}`} className="still" style={{ ['--ar' as string]: ar }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={stillUrl(shot.storage_path)} alt={`${shot.film.title}${shot.scene ? `: ${shot.scene}` : ''}`} loading={index != null && index < 8 ? 'eager' : 'lazy'} />
-      <Pick id={shot.id} />
-      <div className="still-meta">
-        <b>{shot.film.title}{shot.film.year ? <span> {shot.film.year}</span> : null}</b>
-        <span className="mono">
-          {[shot.focal_mm ? `${Number(shot.focal_mm)}mm` : null, shot.aperture, label(FRAME_SIZE, shot.frame_size), label(LIGHT_KEY, shot.light_key)].filter(Boolean).join(' · ') || shot.film.cinematographer || ' '}
+    <div className="cell" style={{ ['--a' as string]: a.toFixed(3) }}>
+      <Link href={`/shot/${shot.id}`} className="still" style={{ ['--ar' as string]: a.toFixed(3) }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={stillUrl(shot.storage_path)} alt={`${shot.film.title}${shot.scene ? `: ${shot.scene}` : ''}`} loading={index != null && index < 12 ? 'eager' : 'lazy'} />
+        <span className="cap">
+          <b>{shot.film.title}{shot.film.year ? ` (${shot.film.year})` : ''}</b>
+          {tech ? <span className="tech">{tech}</span> : null}
         </span>
-      </div>
-      {shot.palette.length ? <div className="still-pal">{shot.palette.slice(0, 5).map((c) => <i key={c} style={{ background: c }} />)}</div> : null}
-    </Link>
+      </Link>
+      <Pick id={shot.id} />
+      {extra}
+    </div>
   );
 }
 
-export function StillGrid({ shots, big }: { shots: Shot[]; big?: boolean }) {
-  return <div className={`stills ${big ? 'big' : ''}`}>{shots.map((s, i) => <Still key={s.id} shot={s} index={i} />)}</div>;
+export function StillGrid({ shots, large }: { shots: Shot[]; large?: boolean }) {
+  return <div className={`grid ${large ? 'lg' : ''}`}>{shots.map((s, i) => <Still key={s.id} shot={s} index={i} />)}</div>;
 }

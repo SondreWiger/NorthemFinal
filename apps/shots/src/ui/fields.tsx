@@ -32,7 +32,7 @@ export function ShotFields({ v = {}, facets, batch }: { v?: Partial<Shot> | Vals
       <datalist id="dl-aspect">{ASPECTS.map((a) => <option key={a} value={a} />)}</datalist>
       {batch ? null : (
         <fieldset className="fs">
-          <legend><span className="mono">00</span>The shot</legend>
+          <legend>The shot</legend>
           <div className="fields">
             <Txt name="scene" label="Scene / moment" v={x.scene} ph="Pia at the kitchen window" />
             <Txt name="timecode" label="Timecode" v={x.timecode} ph="01:12:44" />
@@ -41,7 +41,7 @@ export function ShotFields({ v = {}, facets, batch }: { v?: Partial<Shot> | Vals
         </fieldset>
       )}
       <fieldset className="fs">
-        <legend><span className="mono">01</span>Camera</legend>
+        <legend>Camera</legend>
         <div className="fields">
           <Txt name="camera" label="Camera" v={x.camera} ph="ARRI Alexa 35" list="dl-camera" />
           <Txt name="lens" label="Lens" v={x.lens} ph="Cooke S4/i 40mm" list="dl-lens" />
@@ -57,7 +57,7 @@ export function ShotFields({ v = {}, facets, batch }: { v?: Partial<Shot> | Vals
         </div>
       </fieldset>
       <fieldset className="fs">
-        <legend><span className="mono">02</span>Framing</legend>
+        <legend>Framing</legend>
         <div className="fields">
           <Sel name="frame_size" label="Size" opts={FRAME_SIZE} v={x.frame_size} />
           <Sel name="shot_type" label="Type" opts={SHOT_TYPE} v={x.shot_type} />
@@ -68,7 +68,7 @@ export function ShotFields({ v = {}, facets, batch }: { v?: Partial<Shot> | Vals
         </div>
       </fieldset>
       <fieldset className="fs">
-        <legend><span className="mono">03</span>Light and colour</legend>
+        <legend>Light and colour</legend>
         <div className="fields">
           <Sel name="light_key" label="Lighting" opts={LIGHT_KEY} v={x.light_key} />
           <Sel name="light_quality" label="Quality" opts={LIGHT_QUALITY} v={x.light_quality} />
@@ -79,7 +79,7 @@ export function ShotFields({ v = {}, facets, batch }: { v?: Partial<Shot> | Vals
         <label>Lighting notes<textarea name="lighting_notes" rows={2} defaultValue={String(x.lighting_notes ?? '')} placeholder="Key, fill, units, gels" /></label>
       </fieldset>
       <fieldset className="fs">
-        <legend><span className="mono">04</span>Place and time</legend>
+        <legend>Place and time</legend>
         <div className="fields">
           <Sel name="int_ext" label="Int / ext" opts={INT_EXT} v={x.int_ext} />
           <Sel name="time_of_day" label="Time of day" opts={TIME_OF_DAY} v={x.time_of_day} />
@@ -88,7 +88,7 @@ export function ShotFields({ v = {}, facets, batch }: { v?: Partial<Shot> | Vals
         </div>
       </fieldset>
       <fieldset className="fs">
-        <legend><span className="mono">05</span>How it was shot</legend>
+        <legend>How it was shot</legend>
         <label>How<textarea name="how" rows={3} defaultValue={String(x.how ?? '')} placeholder="Rigs, setups, tricks: what you’d tell another DP" /></label>
         <Txt name="tags" label="Tags (comma separated)" v={Array.isArray(x.tags) ? x.tags.join(', ') : ''} ph="window light, rain, loneliness" />
       </fieldset>
@@ -101,7 +101,7 @@ export function FilmFields({ film, orgs }: { film?: Partial<Film>; orgs: MyOrg[]
   return (
     <>
       <fieldset className="fs">
-        <legend><span className="mono">01</span>The film</legend>
+        <legend>The film</legend>
         <div className="fields">
           <label className="span2">Title<input name="title" required defaultValue={String(f.title ?? '')} placeholder="Title" /></label>
           <Txt name="year" label="Year" v={f.year} type="number" ph="2026" />
@@ -113,7 +113,7 @@ export function FilmFields({ film, orgs }: { film?: Partial<Film>; orgs: MyOrg[]
         <label className="check"><input type="checkbox" name="is_own" defaultChecked={Boolean(f.is_own)} /> Our own production</label>
       </fieldset>
       <fieldset className="fs">
-        <legend><span className="mono">02</span>Who made it</legend>
+        <legend>Who made it</legend>
         <div className="fields">
           <Txt name="director" label="Director" v={f.director} />
           <Txt name="cinematographer" label="Cinematographer" v={f.cinematographer} />
@@ -126,7 +126,7 @@ export function FilmFields({ film, orgs }: { film?: Partial<Film>; orgs: MyOrg[]
         </div>
       </fieldset>
       <fieldset className="fs">
-        <legend><span className="mono">03</span>The kit</legend>
+        <legend>The kit</legend>
         <div className="fields">
           <Txt name="camera" label="Main camera" v={f.camera} ph="ARRI Alexa Mini LF" />
           <Txt name="lenses" label="Lenses" v={f.lenses} ph="Cooke S4/i" />
@@ -137,7 +137,7 @@ export function FilmFields({ film, orgs }: { film?: Partial<Film>; orgs: MyOrg[]
         <label>About<textarea name="synopsis" rows={3} defaultValue={String(f.synopsis ?? '')} /></label>
       </fieldset>
       <fieldset className="fs">
-        <legend><span className="mono">04</span>Who sees it</legend>
+        <legend>Who sees it</legend>
         <div className="fields">
           <Sel name="visibility" label="Visible to" opts={VISIBILITY} v={f.visibility ?? 'everyone'} />
           <label>Company
@@ -147,7 +147,7 @@ export function FilmFields({ film, orgs }: { film?: Partial<Film>; orgs: MyOrg[]
             </select>
           </label>
         </div>
-        <p className="mono dim">Everyone means anyone with a Northem account. Their stills follow the film.</p>
+        <p className="dim small">Everyone means anyone with a Northem account. Their stills follow the film.</p>
       </fieldset>
     </>
   );

@@ -10,8 +10,8 @@ export function NewCollection() {
   const router = useRouter();
   return (
     <form className="newcol" onSubmit={(e) => { e.preventDefault(); start(async () => { const res = await createCollection(name); setR(res); if (res.ok && res.href) router.push(res.href); }); }}>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="New collection: Night exteriors, Window light…" aria-label="Collection name" />
-      <button className="btn btn-accent" disabled={pending || !name.trim()}>{pending ? 'Making…' : '+ Make'}</button>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="New collection name" aria-label="Collection name" />
+      <button className="btn btn-primary" disabled={pending || !name.trim()}>{pending ? 'Creating…' : 'Create'}</button>
       {r && !r.ok ? <span className="notice notice-bad">{r.message}</span> : null}
     </form>
   );
@@ -24,16 +24,13 @@ export function SendCollection({ id, name, shotIds, boardHref, ready }: { id: st
   const go = (append: boolean) => start(async () => { setR(null); setR(await sendToCinderra({ shotIds, title: name, collectionId: id, append })); });
   return (
     <div className="send">
-      <div className="send-h"><span className="mono">→ Cinderra</span><b>{shotIds.length} shots as a mood board</b></div>
-      <div className="row">
-        <button className="btn btn-accent" disabled={pending || !ready || !shotIds.length} onClick={() => go(false)}>{pending ? 'Building…' : 'New board'}</button>
+      <button className="btn btn-primary" disabled={pending || !ready || !shotIds.length} onClick={() => go(false)}>{pending ? 'Sending…' : 'Send to Cinderra'}</button>
         {boardHref ? <button className="btn" disabled={pending || !ready} onClick={() => go(true)}>Add to last board</button> : null}
-        {boardHref ? <a className="btn btn-sm" href={boardHref} target="_blank" rel="noreferrer">Open last board ↗</a> : null}
-      </div>
-      {!ready ? <span className="mono dim">Cinderra isn’t connected on this deployment yet.</span> : null}
+        {boardHref ? <a className="btn btn-ghost" href={boardHref} target="_blank" rel="noreferrer">Open board ↗</a> : null}
+      {!ready ? <span className="dim">Cinderra is not connected on this deployment.</span> : null}
       {r?.message ? (
         <div className={`notice ${r.ok ? 'notice-ok' : 'notice-bad'}`} role="status">
-          {r.message} {r.href ? <a href={r.href} target="_blank" rel="noreferrer"><b>Open in Cinderra ↗</b></a> : null}
+          {r.message} {r.href ? <a href={r.href} target="_blank" rel="noreferrer">Open in Cinderra ↗</a> : null}
         </div>
       ) : null}
     </div>

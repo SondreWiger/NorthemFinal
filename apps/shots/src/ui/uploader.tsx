@@ -89,22 +89,22 @@ export function Uploader({ filmId, userId, demo, children }: { filmId: string; u
         role="button" tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click(); }}
       >
-        <b className="huge">{items.length ? String(items.length).padStart(2, '0') : 'Drop'}<i>.</i></b>
-        <span className="mono">{items.length ? `${items.length} stills · drop more or click` : 'Drop stills here, or click to pick · up to 100 at once'}</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+        <b>{items.length ? `${items.length} ${items.length === 1 ? 'still' : 'stills'} queued` : 'Drop stills here'}</b>
+        <span>{items.length ? 'Drop more, or click to choose files' : 'or click to choose files · JPG, PNG, WebP · up to 100 at once'}</span>
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
       </div>
 
       {items.length ? (
         <div className="queue">
-          {items.map((it, n) => (
+          {items.map((it) => (
             <div key={it.key} className="q" data-s={it.state}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={it.preview} alt="" />
-              <span className="q-n mono">{String(n + 1).padStart(2, '0')}</span>
-              {it.prepared ? <div className="still-pal">{it.prepared.palette.map((c) => <i key={c} style={{ background: c }} />)}</div> : null}
+              {it.prepared ? <div className="qpal">{it.prepared.palette.map((c) => <i key={c} style={{ background: c }} />)}</div> : null}
               <input value={it.scene} onChange={(e) => patch(it.key, { scene: e.target.value })} placeholder="Scene (optional)" aria-label="Scene" />
               <div className="row between">
-                <span className="mono dim">{it.state === 'failed' ? it.error : it.state === 'reading' ? 'Reading…' : it.state === 'uploading' ? 'Uploading…' : it.state === 'done' ? 'Uploaded' : it.prepared?.hue}</span>
+                <span className="qs">{it.state === 'failed' ? it.error : it.state === 'reading' ? 'Reading…' : it.state === 'uploading' ? 'Uploading…' : it.state === 'done' ? 'Uploaded' : it.prepared?.hue}</span>
                 {it.state === 'ready' || it.state === 'failed' ? <button type="button" className="btn-x" onClick={() => setItems((l) => l.filter((x) => x.key !== it.key))}>×</button> : null}
               </div>
             </div>
@@ -112,15 +112,12 @@ export function Uploader({ filmId, userId, demo, children }: { filmId: string; u
         </div>
       ) : null}
 
-      <div className="shared-note">
-        <span className="mono">Shared details</span>
-        <p className="muted">Whatever you fill in below goes on every still in this batch. Fine-tune single shots afterwards.</p>
-      </div>
+      <p className="dim small">The details below apply to every still in this batch. You can edit single stills afterwards.</p>
       {children}
 
       {msg ? <div className={`notice ${msg.ok ? 'notice-ok' : 'notice-bad'}`} role="status">{msg.text}</div> : null}
-      <div className="row sticky-submit">
-        <button className="btn btn-accent" disabled={busy || !ready}>{busy ? 'Uploading…' : `Upload ${ready || ''} ${ready === 1 ? 'still' : 'stills'}`}</button>
+      <div className="form-actions">
+        <button className="btn btn-primary" disabled={busy || !ready}>{busy ? 'Uploading…' : `Upload ${ready || ''} ${ready === 1 ? 'still' : 'stills'}`}</button>
       </div>
     </form>
   );
