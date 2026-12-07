@@ -1,4 +1,4 @@
-/* Shot Data: a loud black-and-white light table with one orange accent.
+/* Stillroom: a loud black-and-white light table with one orange accent.
    The stills carry the colour; the interface stays out of their way. */
 :root {
   --bg: #0a0a0a; --bg2: #121212; --bg3: #1a1a1a; --line: #262626; --line2: #333;
@@ -36,7 +36,7 @@ a.dim:hover, a.mono:hover { color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { .strip .track { animation: none; } }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0 10px; }
 .brand { display: flex; align-items: baseline; gap: 12px; text-decoration: none; }
-.brand b { font-weight: 900; font-size: 30px; letter-spacing: -.05em; line-height: 1; }
+.brand b { font-weight: 900; font-size: 30px; letter-spacing: -.05em; line-height: 1; text-transform: uppercase; }
 .brand b i { font-style: normal; color: var(--accent); }
 .nav { display: flex; gap: 4px; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
 .nav a { text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 800; font-size: 14px; color: var(--fg2); }

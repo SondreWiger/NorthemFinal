@@ -14,8 +14,8 @@ export default async function Login(props: PageProps<'/login'>) {
   return (
     <main className="auth">
       <div className="auth-card">
-        <span className="mono dim">Northem · Shot Data</span>
-        <div className="huge">SD<i>/</i></div>
+        <span className="mono dim">Northem · Stillroom</span>
+        <div className="huge">Still<br />room<i>.</i></div>
         <p className="muted">The shot library. Same Northem account as the portal: if you’re signed in there, you’re signed in here.</p>
         {typeof sp.error === 'string' ? <div className="notice notice-bad">That link didn’t work. It may have expired, try again.</div> : null}
         <LoginForm next={next} />

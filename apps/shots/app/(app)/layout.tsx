@@ -18,8 +18,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <div className="shell">
         <header className="top">
-          <Link href="/" className="brand" aria-label="Shot Data home">
-            <b>SD<i>/</i></b><span className="mono dim">Shot Data · Northem</span>
+          <Link href="/" className="brand" aria-label="Stillroom home">
+            <b>Stillroom<i>.</i></b><span className="mono dim">Northem · sd</span>
           </Link>
           <Nav />
           <div className="who">

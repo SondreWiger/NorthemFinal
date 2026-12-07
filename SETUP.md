@@ -10,7 +10,7 @@ Five Vercel projects from this one repo, one Supabase project, Resend for mail.
 | northem-portal | `apps/portal` | portal.northem.group |
 | northem-admin | `apps/admin` | admin.northem.group |
 | northem-me | `apps/me` | meg.northem.group (private: only `ME_OWNER_EMAIL`, default sondre@northem.no) |
-| northem-shots | `apps/shots` | sd.northem.group (Shot Data, the shot reference library; see SHOTS.md) |
+| northem-shots | `apps/shots` | sd.northem.group (Stillroom, the shot reference library; see SHOTS.md) |
 
 `apps/web` serves the landing site and all four division sites; it picks the site from the hostname. That keeps one build, one cache and shared project pages, and each site still has its own look.
 
@@ -58,7 +58,7 @@ Add these to all three projects (Vercel team → Settings → Environment Variab
 | `GRAPHITE_BASE_URL` | `https://graphite.cinderra.fun` |
 | `CINDERRA_BASE_URL` | `https://cinderra.fun` |
 | `PHILIA_BASE_URL` | `https://philia.app` |
-| `SUITE_SECRET_SPS`, `SUITE_SECRET_GRAPHITE`, `SUITE_SECRET_CINDERRA`, `SUITE_SECRET_PHILIA` | portal: one secret per app, the same value as that app's Northem secret. See SUITE.md. Shot Data also needs `SUITE_SECRET_CINDERRA` and `CINDERRA_BASE_URL` to send boards to Cinderra |
+| `SUITE_SECRET_SPS`, `SUITE_SECRET_GRAPHITE`, `SUITE_SECRET_CINDERRA`, `SUITE_SECRET_PHILIA` | portal: one secret per app, the same value as that app's Northem secret. See SUITE.md. Stillroom also needs `SUITE_SECRET_CINDERRA` and `CINDERRA_BASE_URL` to send boards to Cinderra |
 
 Without the Supabase variables the public sites still build and show demo content.
 

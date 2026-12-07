@@ -1,4 +1,4 @@
--- Shot Data (sd.northem.group): a reference library of film stills with the
+-- Stillroom (sd.northem.group): a reference library of film stills with the
 -- facts of how each shot was made (camera, lens, focal length, light, framing,
 -- colour, location), collections to sort them into, and a hand-off that sends a
 -- batch of shots to a Cinderra mood board.

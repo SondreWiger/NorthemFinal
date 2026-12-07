@@ -3,10 +3,10 @@ import './globals.css';
 import { fontVars } from './fonts';
 
 export const metadata: Metadata = {
-  title: { default: 'Shot Data', template: '%s · Shot Data' },
+  title: { default: 'Stillroom', template: '%s · Stillroom' },
   description: 'Northem’s shot reference library: film stills with the camera, lens, light and framing behind them.',
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: 'Shot Data', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Stillroom', statusBarStyle: 'black-translucent' },
 };
 export const viewport: Viewport = { themeColor: '#0a0a0a', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 

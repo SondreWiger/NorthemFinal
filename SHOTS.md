@@ -1,8 +1,8 @@
-# Shot Data (sd.northem.group)
+# Stillroom (sd.northem.group)
 
 A shot reference library for Northem and every company on the portal: film stills with the facts of how each was made, searchable, sortable into collections, and sent in batches to Cinderra as mood boards.
 
-Working name **Shot Data** (`SD/`). Not "ShotDeck": that is someone else's product.
+Named **Stillroom** by Sondre (2026-12-07); it lives on sd.northem.group. Not "ShotDeck": that is someone else's product.
 
 ## What it does
 
@@ -35,4 +35,4 @@ Without Supabase the app runs open on a demo library: made-up films with stills 
 
 ## About the pictures
 
-Film stills are copyrighted by their makers. Shot Data is a private, signed-in reference tool (no public pages, `noindex`), like a mood board. Don't make collections of other people's stills public on the web.
+Film stills are copyrighted by their makers. Stillroom is a private, signed-in reference tool (no public pages, `noindex`), like a mood board. Don't make collections of other people's stills public on the web.

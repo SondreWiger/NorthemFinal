@@ -248,7 +248,7 @@ export async function sendToCinderra(input: { shotIds: string[]; title: string; 
   if (!cinderraReady()) return { message: 'Cinderra is not connected on this deployment yet (SUITE_SECRET_CINDERRA).' };
   const shots = await shotsByIds(input.shotIds ?? []);
   if (!shots.length) return { message: 'Pick some shots first.' };
-  const title = (input.title ?? '').trim().slice(0, 200) || 'Shot Data mood board';
+  const title = (input.title ?? '').trim().slice(0, 200) || 'Stillroom mood board';
   let boardId: string | null = null;
   let collectionId: string | null = null;
   if (isId(input.collectionId)) {
@@ -262,7 +262,7 @@ export async function sendToCinderra(input: { shotIds: string[]; title: string; 
   try {
     const out = await importToCinderra({
       me, title, boardId, shots,
-      intro: `${title}\n${shots.length} ${shots.length === 1 ? 'shot' : 'shots'} from Shot Data · ${base.replace(/^https?:\/\//, '')}`,
+      intro: `${title}\n${shots.length} ${shots.length === 1 ? 'shot' : 'shots'} from Stillroom · ${base.replace(/^https?:\/\//, '')}`,
       url: (s) => stillUrl(s.storage_path),
       link: (s) => `${base}/shot/${s.id}`,
     });
