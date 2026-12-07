@@ -5,10 +5,15 @@ import { SITE_CONFIG } from '@/sites';
 // Same hostname rule as proxy.ts, for files the proxy leaves alone (robots.txt, sitemap.xml).
 const ALIASES: Record<string, SiteKey> = { prod: 'prod', productions: 'prod', dev: 'dev', development: 'dev', specprod: 'specprod', so: 'so', sonorthem: 'so', sstv: 'sstv', spokesociety: 'sstv' };
 
-/** Stillroom (sd.) is private, behind a Northem login: nothing there to index. */
-export function isPrivateHost(host: string | null): boolean {
+/** Stillroom (sd.): only the landing and legal pages are public; the library sits behind a login. */
+export function isStillroomHost(host: string | null): boolean {
   const sub = (host ?? '').split(':')[0]!.toLowerCase().split('.')[0]!;
   return sub === 'sd' || sub === 'stillroom';
+}
+export const STILLROOM_INDEXED = ['/', '/terms', '/privacy', '/cookies'];
+export function stillroomUrls(host: string): string[] {
+  const base = `https://${host.split(':')[0]}`;
+  return STILLROOM_INDEXED.map((p) => base + p);
 }
 
 export function siteForHost(host: string | null): SiteKey {
