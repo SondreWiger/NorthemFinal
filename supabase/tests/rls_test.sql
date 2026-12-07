@@ -341,4 +341,48 @@ do $$ begin
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  meg v2: non-owner cannot write'; end;
 end $$;
 reset role;
+
+-- Shot Data: films and stills by visibility, collections, guards.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca'; -- gaffer (northem crew)
+insert into sd_films (title, year, visibility) values ('Open Film', 2020, 'everyone');
+insert into sd_films (title, visibility, org_id) select 'Crew Film', 'org', id from orgs where slug = 'northem';
+insert into sd_films (title, visibility) values ('Secret Film', 'private');
+insert into sd_shots (film_id, storage_path, camera, focal_mm, frame_size)
+select id, '00000000-0000-0000-0000-0000000000ca/' || id || '.jpg', 'ARRI Alexa 35', 35, 'cu' from sd_films;
+select pg_temp.expect('sd: adder sees all three films', (select count(*) from sd_shots), 3);
+do $$ begin
+  begin insert into sd_shots (film_id, storage_path) select id, '00000000-0000-0000-0000-0000000000ff/x.jpg' from sd_films limit 1;
+        raise exception 'FAIL shot pointed at another person''s file';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: still must be your own upload'; end;
+end $$;
+do $$ begin
+  begin insert into sd_films (title, visibility, org_id) values ('x', 'org', gen_random_uuid());
+        raise exception 'FAIL film filed under a foreign org';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: org must be yours'; end;
+end $$;
+insert into sd_collections (name) values ('Night exteriors');
+insert into sd_collection_shots (collection_id, shot_id) select c.id, s.id from sd_collections c, sd_shots s;
+select set_config('sd.col', id::text, false) from sd_collections;
+select pg_temp.expect('sd: collection holds three', (select count(*) from sd_collection_shots), 3);
+select pg_temp.expect('sd: facets count', (select (sd_facets()->>'total')::int), 3);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac'; -- actor (same org)
+select pg_temp.expect('sd: org member sees open + org', (select count(*) from sd_shots), 2);
+select pg_temp.expect('sd: private collection hidden', (select count(*) from sd_collections), 0);
+insert into sd_shots (film_id, storage_path) select id, '00000000-0000-0000-0000-0000000000ac/a.jpg' from sd_films where title = 'Open Film';
+select pg_temp.expect('sd: anyone adds stills to a visible film', (select count(*) from sd_shots where created_by = auth.uid()), 1);
+update sd_films set title = 'Hijacked' where title = 'Open Film';
+select pg_temp.expect('sd: cannot edit someone else''s film', (select count(*) from sd_films where title = 'Hijacked'), 0);
+do $$ begin
+  begin insert into sd_collection_shots (collection_id, shot_id) select current_setting('sd.col')::uuid, s.id from sd_shots s limit 1;
+        raise exception 'FAIL filled another person''s collection';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: cannot fill another person''s collection'; end;
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff'; -- outsider
+select pg_temp.expect('sd: outsider sees only open film', (select count(*) from sd_films), 1);
+select pg_temp.expect('sd: outsider sees its stills', (select count(*) from sd_shots), 2);
+reset role;
+set role anon;
+select pg_temp.expect('sd: anonymous sees nothing', (select count(*) from sd_shots), 0);
+reset role;
 select 'ALL RLS TESTS PASSED' as result;
