@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   transpilePackages: ['@northem/core', '@northem/ui'],
+  // Resolves YouTube streams with its own JS runtime; keep it out of the bundle.
+  serverExternalPackages: ['youtubei.js'],
   poweredByHeader: false,
   images: { remotePatterns: [{ protocol: 'https', hostname: '*.supabase.co' }] },
   async headers() {

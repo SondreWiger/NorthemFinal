@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@northem/core/supabase/browser';
 import { addShots, startPack, type NewShot } from '@/shots/actions';
 import { prepare } from '@/shots/palette';
+import { FrameGrabber } from '@/shots/ui/frames';
 
 type Item = {
   key: string; file: File; preview: string; scene: string; timecode: string;
@@ -21,6 +22,8 @@ export function Uploader({ filmId, userId, demo, reviewed, children }: { filmId:
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [drag, setDrag] = useState(false);
+  const [mode, setMode] = useState<'stills' | 'video'>('stills');
+  const [note, setNote] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -83,6 +86,12 @@ export function Uploader({ filmId, userId, demo, reviewed, children }: { filmId:
 
   return (
     <form onSubmit={submit} className="stack">
+      <div className="seg" role="tablist">
+        <button type="button" role="tab" aria-selected={mode === 'stills'} onClick={() => setMode('stills')}>Stills{items.length ? ` (${items.length})` : ''}</button>
+        <button type="button" role="tab" aria-selected={mode === 'video'} onClick={() => setMode('video')}>Grab from a video</button>
+      </div>
+      {mode === 'video' ? <FrameGrabber room={100 - items.length} onAdd={(files, n) => { addFiles(files); if (!note) setNote(n); setMode('stills'); }} /> : null}
+      <div className="stack" style={mode === 'video' ? { display: 'none' } : undefined}>
       <div
         className={`drop ${drag ? 'on' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
@@ -114,13 +123,14 @@ export function Uploader({ filmId, userId, demo, reviewed, children }: { filmId:
           ))}
         </div>
       ) : null}
+      </div>
 
       <p className="dim small">The details below apply to every still in this batch. You can edit single stills afterwards.</p>
       {children}
 
       <fieldset className="fs">
         <legend>About this pack<small>{reviewed ? 'Read by the reviewer. Public packs are checked before anyone else sees them.' : 'For your own records.'}</small></legend>
-        <label>Where the stills come from<textarea name="pack_note" rows={2} maxLength={2000} placeholder="E.g. frame grabs from the 4K Blu-ray, our own production stills, the DP’s published set" /></label>
+        <label>Where the stills come from<textarea name="pack_note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={2000} placeholder="E.g. frame grabs from the 4K Blu-ray, our own production stills, the DP’s published set" /></label>
       </fieldset>
 
       {msg ? <div className={`notice ${msg.ok ? 'notice-ok' : 'notice-bad'}`} role="status">{msg.text}</div> : null}

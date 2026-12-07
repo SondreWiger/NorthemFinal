@@ -44,3 +44,11 @@ Without Supabase the app runs open on a demo library: made-up films with stills 
 ## About the pictures
 
 Film stills are copyrighted by their makers. Stillroom is a private, signed-in reference tool (no public pages, `noindex`), like a mood board. Don't make collections of other people's stills public on the web.
+
+## Frame generator
+
+On a film's Add stills page, "Grab from a video" opens a video file (almost any format) or a YouTube link.
+
+- Files never leave the browser. Formats the browser can play use a `<video>` element; everything else falls back to ffmpeg.wasm (`src/shots/video.ts`). Its loader files are copied into `apps/web/public/stillroom/ffmpeg/` (bundlers break its worker); the ~30 MB core loads from jsDelivr, then unpkg.
+- YouTube: `app/api/stillroom/yt/info` lists video-only streams via youtubei.js; `app/api/stillroom/yt/stream` pipes one stream same-origin in 4 MB ranges so frames can be drawn into a canvas. The browser picks the highest quality it can decode. YouTube can block server requests; then the person downloads the video and drops the file.
+- The contact sheet marks shot changes; picked frames are grabbed at full resolution and land in the normal pack uploader with timecodes.
