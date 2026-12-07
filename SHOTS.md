@@ -4,6 +4,8 @@ A shot reference library for Northem and every company on the portal: film still
 
 Named **Stillroom** by Sondre (2026-12-07); it lives on sd.northem.group. Not "ShotDeck": that is someone else's product.
 
+It runs inside the main web app (`apps/web`, Vercel project northem-web): `proxy.ts` rewrites the sd. host into `app/sd`, keeps the Northem session fresh and sends signed-out visitors to `/login`. Code: pages in `apps/web/app/sd`, logic and components in `apps/web/src/shots`. Locally: `http://sd.localhost:3000`, or `?site=sd` on a preview URL.
+
 ## What it does
 
 - **Library** (`/`): every still you may see. Free-text search over film, director, DP, scene, description, "how it was shot", camera, lens, stock, location and tags. Filters for focal length band, framing, shot type, angle, composition, movement, lens type, lighting, light quality / direction / source, colour tone, int/ext, time of day, aspect ratio, camera, lens, film stock, tags, and a colour-family swatch row worked out from each still's palette.
@@ -26,8 +28,8 @@ The app calls Cinderra's partner API, `POST /api/partner/v1/import` (added in mi
 ## Setup
 
 1. Run `supabase/migrations/0020_shots.sql` in the Supabase SQL editor (or `supabase db push`).
-2. Vercel: new project `northem-shots`, root directory `apps/shots`, domain `sd.northem.group`.
-3. Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `COOKIE_DOMAIN=.northem.group`, `NEXT_PUBLIC_PORTAL_URL`, plus `SUITE_SECRET_CINDERRA` (same value as the portal's) and `CINDERRA_BASE_URL=https://cinderra.fun`.
+2. Vercel: add the domain `sd.northem.group` to the existing **northem-web** project (no new project).
+3. Env on northem-web (most are already there): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `COOKIE_DOMAIN=.northem.group`, `NEXT_PUBLIC_PORTAL_URL`, plus `SUITE_SECRET_CINDERRA` (same value as the portal's) and `CINDERRA_BASE_URL=https://cinderra.fun`.
 4. Supabase Auth → Redirect URLs: add `https://sd.northem.group/**`.
 5. Deploy the Cinderra change (milanote2 PR) so `/api/partner/v1/import` exists.
 
