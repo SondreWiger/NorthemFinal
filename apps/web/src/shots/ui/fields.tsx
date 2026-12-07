@@ -147,7 +147,7 @@ export function FilmFields({ film, orgs }: { film?: Partial<Film>; orgs: MyOrg[]
             </select>
           </label>
         </div>
-        <p className="dim small">Everyone means anyone with a Northem account. Their stills follow the film.</p>
+        <p className="dim small">Everyone puts the film in the public library, after a Northem reviewer has checked it and each pack of stills. My company and Only me skip review.</p>
       </fieldset>
     </>
   );

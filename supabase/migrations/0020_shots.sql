@@ -206,9 +206,13 @@ begin
   if new.visibility = 'org' and new.org_id is null then
     raise exception 'pick an org for org-only visibility';
   end if;
+  -- (plpgsql resolves every field in an expression, so test the table first)
   if tg_op = 'UPDATE' then
-    if tg_table_name = 'sd_films' and new.created_by <> old.created_by then raise exception 'owner is fixed'; end if;
-    if tg_table_name = 'sd_collections' and new.owner_id <> old.owner_id then raise exception 'owner is fixed'; end if;
+    if tg_table_name = 'sd_films' then
+      if new.created_by <> old.created_by then raise exception 'owner is fixed'; end if;
+    else
+      if new.owner_id <> old.owner_id then raise exception 'owner is fixed'; end if;
+    end if;
   end if;
   return new;
 end $$;

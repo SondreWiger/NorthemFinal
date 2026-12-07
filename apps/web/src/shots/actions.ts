@@ -109,7 +109,17 @@ export interface NewShot {
 }
 
 /** After the browser has uploaded the stills: one row each, with the shared details from the form. */
-export async function addShots(filmId: string, uploads: NewShot[], fd: FormData): Promise<Result> {
+/** One upload = one pack. For a public film it waits for review; otherwise it goes straight in. */
+export async function startPack(filmId: string, note: string): Promise<Result> {
+  const { db } = await session();
+  if (!db) return DEMO;
+  if (!isId(filmId)) return { message: 'Pick a film.' };
+  const { data, error } = await db.from('sd_packs').insert({ film_id: filmId, note: note.trim().slice(0, 2000) || null }).select('id, status').single();
+  if (error || !data) return { message: error?.message ?? 'Could not start the upload.' };
+  return { ok: true, id: data.id as string, message: data.status as string };
+}
+
+export async function addShots(filmId: string, uploads: NewShot[], fd: FormData, packId?: string): Promise<Result> {
   const { db, me } = await session();
   if (!db) return DEMO;
   if (!isId(filmId) || !Array.isArray(uploads) || uploads.length === 0) return { message: 'Nothing to add.' };
@@ -120,6 +130,7 @@ export async function addShots(filmId: string, uploads: NewShot[], fd: FormData)
     .map((u, i) => ({
       ...shared,
       film_id: filmId,
+      pack_id: packId && isId(packId) ? packId : null,
       storage_path: u.storage_path,
       width: Number.isFinite(u.width) ? Math.round(u.width) : null,
       height: Number.isFinite(u.height) ? Math.round(u.height) : null,
@@ -276,4 +287,49 @@ export async function sendToCinderra(input: { shotIds: string[]; title: string; 
   } catch (err) {
     return { message: err instanceof Error ? err.message : 'Cinderra did not answer.' };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Review (Northem admins) and withdrawing your own pack
+// ---------------------------------------------------------------------------
+
+export async function reviewPack(_prev: Result | null, fd: FormData): Promise<Result> {
+  const { db } = await session();
+  if (!db) return DEMO;
+  const id = fd.get('id');
+  const approve = fd.get('decision') === 'approve';
+  const note = text(fd, 'review_note', 2000) ?? '';
+  if (!isId(id)) return { message: 'No such pack.' };
+  if (!approve && !note) return { message: 'Say why, so the person who sent it can fix it.' };
+  const { error } = await db.rpc('sd_review_pack', { p_pack: id, p_approve: approve, p_note: note || null });
+  if (error) return { message: error.message };
+  revalidatePath('/review');
+  revalidatePath('/');
+  return { ok: true, message: approve ? 'Approved. It’s in the public library now.' : 'Rejected. The sender sees your reason.' };
+}
+
+export async function reviewFilm(_prev: Result | null, fd: FormData): Promise<Result> {
+  const { db } = await session();
+  if (!db) return DEMO;
+  const id = fd.get('id');
+  const approve = fd.get('decision') === 'approve';
+  const note = text(fd, 'review_note', 2000) ?? '';
+  if (!isId(id)) return { message: 'No such film.' };
+  if (!approve && !note) return { message: 'Say why, so the person who sent it can fix it.' };
+  const { error } = await db.rpc('sd_review_film', { p_film: id, p_approve: approve, p_note: note || null });
+  if (error) return { message: error.message };
+  revalidatePath('/review');
+  revalidatePath('/films');
+  return { ok: true, message: approve ? 'Film approved.' : 'Film rejected.' };
+}
+
+export async function withdrawPack(fd: FormData) {
+  const { db } = await session();
+  const id = fd.get('id');
+  if (!db || !isId(id)) return;
+  const { data: shots } = await db.from('sd_shots').select('storage_path').eq('pack_id', id);
+  await db.from('sd_shots').delete().eq('pack_id', id);
+  const { error } = await db.from('sd_packs').delete().eq('id', id);
+  if (!error && shots?.length) await db.storage.from('shots').remove(shots.map((s) => s.storage_path as string));
+  revalidatePath('/submissions');
 }

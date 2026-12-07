@@ -342,17 +342,28 @@ do $$ begin
 end $$;
 reset role;
 
--- Shot Data: films and stills by visibility, collections, guards.
+-- Stillroom: films and stills by visibility, packs and review, collections, guards.
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca'; -- gaffer (northem crew)
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca'; -- gaffer (northem crew, not a moderator)
 insert into sd_films (title, year, visibility) values ('Open Film', 2020, 'everyone');
 insert into sd_films (title, visibility, org_id) select 'Crew Film', 'org', id from orgs where slug = 'northem';
 insert into sd_films (title, visibility) values ('Secret Film', 'private');
-insert into sd_shots (film_id, storage_path, camera, focal_mm, frame_size)
-select id, '00000000-0000-0000-0000-0000000000ca/' || id || '.jpg', 'ARRI Alexa 35', 35, 'cu' from sd_films;
-select pg_temp.expect('sd: adder sees all three films', (select count(*) from sd_shots), 3);
+select pg_temp.expect('sd: public film waits for review', (select count(*) from sd_films where review_status = 'pending'), 1);
+update sd_films set review_status = 'approved' where title = 'Open Film';
+select pg_temp.expect('sd: submitter cannot approve own film', (select count(*) from sd_films where review_status = 'pending'), 1);
+insert into sd_packs (film_id, note) select id, 'Grabs from the Blu-ray' from sd_films;
+select pg_temp.expect('sd: only the public pack waits', (select count(*) from sd_packs where status = 'pending'), 1);
+insert into sd_shots (film_id, pack_id, storage_path, camera, focal_mm, frame_size)
+select f.id, p.id, '00000000-0000-0000-0000-0000000000ca/' || f.id || '.jpg', 'ARRI Alexa 35', 35, 'cu' from sd_films f join sd_packs p on p.film_id = f.id;
+select pg_temp.expect('sd: adder sees all three stills', (select count(*) from sd_shots), 3);
+select pg_temp.expect('sd: public still is pending', (select count(*) from sd_shots where review_status = 'pending'), 1);
 do $$ begin
-  begin insert into sd_shots (film_id, storage_path) select id, '00000000-0000-0000-0000-0000000000ff/x.jpg' from sd_films limit 1;
+  begin insert into sd_shots (film_id, storage_path) select id, '00000000-0000-0000-0000-0000000000ca/np.jpg' from sd_films where title = 'Open Film';
+        raise exception 'FAIL public still without a pack';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: public stills need a pack'; end;
+end $$;
+do $$ begin
+  begin insert into sd_shots (film_id, storage_path) select id, '00000000-0000-0000-0000-0000000000ff/x.jpg' from sd_films where title = 'Secret Film';
         raise exception 'FAIL shot pointed at another person''s file';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: still must be your own upload'; end;
 end $$;
@@ -361,16 +372,29 @@ do $$ begin
         raise exception 'FAIL film filed under a foreign org';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: org must be yours'; end;
 end $$;
+do $$ begin
+  begin perform sd_review_pack((select id from sd_packs where status = 'pending' limit 1), true);
+        raise exception 'FAIL non-moderator reviewed a pack';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: only moderators review'; end;
+end $$;
 insert into sd_collections (name) values ('Night exteriors');
 insert into sd_collection_shots (collection_id, shot_id) select c.id, s.id from sd_collections c, sd_shots s;
 select set_config('sd.col', id::text, false) from sd_collections;
 select pg_temp.expect('sd: collection holds three', (select count(*) from sd_collection_shots), 3);
-select pg_temp.expect('sd: facets count', (select (sd_facets()->>'total')::int), 3);
+select pg_temp.expect('sd: facets count own stills', (select (sd_facets()->>'total')::int), 3);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff'; -- outsider
+select pg_temp.expect('sd: outsider does not see the film in review', (select count(*) from sd_films), 0);
+select pg_temp.expect('sd: outsider sees no packs', (select count(*) from sd_packs), 0);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a'; -- Northem owner = moderator
+select pg_temp.expect('sd: moderator sees the queue', (select count(*) from sd_packs where status = 'pending'), 1);
+select sd_review_pack(id, true) from sd_packs where status = 'pending';
+select pg_temp.expect('sd: approving the pack approves the film', (select count(*) from sd_films where review_status = 'approved' and title = 'Open Film'), 1);
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac'; -- actor (same org)
 select pg_temp.expect('sd: org member sees open + org', (select count(*) from sd_shots), 2);
 select pg_temp.expect('sd: private collection hidden', (select count(*) from sd_collections), 0);
-insert into sd_shots (film_id, storage_path) select id, '00000000-0000-0000-0000-0000000000ac/a.jpg' from sd_films where title = 'Open Film';
-select pg_temp.expect('sd: anyone adds stills to a visible film', (select count(*) from sd_shots where created_by = auth.uid()), 1);
+insert into sd_packs (film_id) select id from sd_films where title = 'Open Film';
+insert into sd_shots (film_id, pack_id, storage_path) select p.film_id, p.id, '00000000-0000-0000-0000-0000000000ac/a.jpg' from sd_packs p;
+select pg_temp.expect('sd: anyone sends a pack to a public film', (select count(*) from sd_shots where created_by = auth.uid() and review_status = 'pending'), 1);
 update sd_films set title = 'Hijacked' where title = 'Open Film';
 select pg_temp.expect('sd: cannot edit someone else''s film', (select count(*) from sd_films where title = 'Hijacked'), 0);
 do $$ begin
@@ -379,8 +403,20 @@ do $$ begin
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: cannot fill another person''s collection'; end;
 end $$;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff'; -- outsider
-select pg_temp.expect('sd: outsider sees only open film', (select count(*) from sd_films), 1);
-select pg_temp.expect('sd: outsider sees its stills', (select count(*) from sd_shots), 2);
+select pg_temp.expect('sd: outsider sees only the approved open film', (select count(*) from sd_films), 1);
+select pg_temp.expect('sd: outsider sees only its approved still', (select count(*) from sd_shots), 1);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a'; -- moderator rejects the second pack
+do $$ begin
+  begin perform sd_review_pack((select id from sd_packs where status = 'pending' limit 1), false, '');
+        raise exception 'FAIL rejected without a reason';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: a rejection needs a reason'; end;
+end $$;
+select sd_review_pack(id, false, 'Watermarked') from sd_packs where status = 'pending';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac';
+select pg_temp.expect('sd: submitter sees the rejection', (select count(*) from sd_packs where status = 'rejected' and review_note = 'Watermarked'), 1);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca';
+update sd_films set visibility = 'everyone' where title = 'Secret Film';
+select pg_temp.expect('sd: going public sends old stills to review', (select count(*) from sd_shots s join sd_films f on f.id = s.film_id where f.title = 'Secret Film' and s.review_status = 'pending' and s.pack_id is not null), 1);
 reset role;
 set role anon;
 select pg_temp.expect('sd: anonymous sees nothing', (select count(*) from sd_shots), 0);

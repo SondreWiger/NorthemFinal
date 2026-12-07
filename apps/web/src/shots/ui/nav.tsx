@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
-const LINKS = [['/', 'Library'], ['/films', 'Films'], ['/collections', 'Collections']] as const;
+const LINKS = [['/', 'Library'], ['/films', 'Films'], ['/collections', 'Collections'], ['/submissions', 'Submissions']] as const;
 
-export function Nav() {
+export function Nav({ review }: { review: number | null }) {
   const path = usePathname();
   return (
     <nav className="tabs">
@@ -12,6 +12,7 @@ export function Nav() {
         const on = href === '/' ? path === '/' || path.startsWith('/shot') : path.startsWith(href);
         return <Link key={href} href={href} aria-current={on ? 'page' : undefined}>{label}</Link>;
       })}
+      {review != null ? <Link href="/review" aria-current={path.startsWith('/review') ? 'page' : undefined}>Review{review ? <span className="badge">{review}</span> : null}</Link> : null}
     </nav>
   );
 }

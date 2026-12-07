@@ -30,18 +30,24 @@ export async function proxy(request: NextRequest) {
   return res;
 }
 
-// Stillroom needs a Northem account: keep the shared session fresh and send
-// signed-out visitors to its /login. Without Supabase (local preview) it runs open on demo data.
-const STILLROOM_PUBLIC = ['/login', '/auth'];
+// Stillroom: anyone can read the landing and legal pages and make an account;
+// the library itself needs one (a Northem account works too). Signed-out
+// visitors to / see the landing page; to anything else, the sign-in page.
+// Without Supabase (local preview) the library runs open on demo data.
+const STILLROOM_PUBLIC = ['/welcome', '/login', '/signup', '/forgot', '/auth', '/terms', '/privacy', '/cookies'];
 
 async function stillroom(request: NextRequest, url: URL, setCookie: string | null) {
   const path = url.pathname;
   const { response: refreshed, user } = await refreshSession(request);
+  const open = STILLROOM_PUBLIC.some((p) => path === p || path.startsWith(p + '/'));
   let res: NextResponse;
-  if (hasSupabase && !user && !STILLROOM_PUBLIC.some((p) => path === p || path.startsWith(p + '/'))) {
+  if (hasSupabase && !user && path === '/') {
+    url.pathname = '/sd/welcome';
+    res = NextResponse.rewrite(url, { request });
+  } else if (hasSupabase && !user && !open) {
     const to = request.nextUrl.clone();
     to.pathname = '/login';
-    to.search = path === '/' ? '' : `?next=${encodeURIComponent(path + url.search)}`;
+    to.search = `?next=${encodeURIComponent(path + url.search)}`;
     res = NextResponse.redirect(to);
   } else {
     url.pathname = `/sd${path === '/' ? '' : path}`;
