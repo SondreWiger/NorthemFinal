@@ -18,7 +18,7 @@ export default async function AddStills(props: PageProps<'/sd/films/[id]/add'>) 
         <h1>Add stills</h1>
         <p className="dim">To {film.title}{film.year ? ` (${film.year})` : ''}. Images are resized to 2400 px and the palette is read in your browser before upload.</p>
       </div></header>
-      <Uploader filmId={film.id} userId={me.id} demo={demo}>
+      <Uploader filmId={film.id} userId={me.id} demo={demo} reviewed={film.visibility === 'everyone' && !me.moderator}>
         <ShotFields batch facets={f} v={{ camera: film.camera, film_stock: film.film_stock, aspect_ratio: film.aspect_ratio }} />
       </Uploader>
     </main>

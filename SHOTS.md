@@ -1,6 +1,6 @@
 # Stillroom (sd.northem.group)
 
-A shot reference library for Northem and every company on the portal: film stills with the facts of how each was made, searchable, sortable into collections, and sent in batches to Cinderra as mood boards.
+A free, public shot reference library, open to anyone with a Northem account: film stills with the facts of how each was made, searchable, sortable into collections, and sent in batches to Cinderra as mood boards.
 
 Named **Stillroom** by Sondre (2026-12-07); it lives on sd.northem.group. Not "ShotDeck": that is someone else's product.
 
@@ -15,9 +15,15 @@ It runs inside the main web app (`apps/web`, Vercel project northem-web): `proxy
 - **Tray**: the square on any still picks it. Picks stay in this browser across pages; the bar at the bottom puts them in a collection or sends them to Cinderra.
 - **Collections** (`/collections`): folders of shots, private, company-only or for everyone. A collection can be sent to Cinderra as a new board, or onto the board it went to last time.
 
+## Accounts, public pages and review
+
+- **Accounts:** Stillroom signs in with Northem accounts (same Supabase auth as the portal, cookie shared on .northem.group). `/signup`, `/login`, `/forgot` create and use Northem accounts; `/account` changes name and password and deletes your Stillroom content.
+- **Public pages:** signed-out visitors to `/` get the landing page (`app/sd/(site)/welcome`); `/terms`, `/privacy`, `/cookies` are public and indexable. The library stays `noindex`. Only essential cookies, so the cookie notice informs rather than asks.
+- **Review:** anyone can add films and stills. One upload = one **pack** (`sd_packs`) for one film, with a source note. Packs for public films (`visibility = everyone`) and new public films wait as `pending` and are only visible to the sender and moderators until approved. Moderators = admin or owner of the `northem` org (`sd_is_moderator()`); they work the queue at `/review` (`sd_review_pack`, `sd_review_film`; a rejection needs a reason). Senders follow their packs at `/submissions` and can withdraw a waiting one. Private and company-only films skip review; making one public sends its stills to review as one pack. All enforced in `0021_stillroom_review.sql`, tested in `supabase/tests/rls_test.sql`.
+
 ## Who sees what
 
-Any Northem account can sign in (same cookie as the portal). Each film is visible to **everyone on Northem**, **one company** (org members), or **only me**; its stills follow it. Anyone who can see a film can add stills to it. The person who added a film, or an admin of its company, can edit or delete it; the person who added a still can edit or delete that still. Collections have their own visibility and only the owner fills them. All of this is RLS in `supabase/migrations/0020_shots.sql`, covered by `supabase/tests/rls_test.sql`.
+Each film is visible to **everyone** (after review), **one company** (org members), or **only me**; its stills follow it. Anyone who can see a film can send stills to it. The person who added a film, an admin of its company or a moderator can edit or delete it; the person who added a still can edit or delete that still. Collections have their own visibility and only the owner fills them.
 
 Stills live in the public `shots` bucket under `<uploader id>/<random>.jpg`, because a Cinderra board (another site, another database) has to show them without signing. The paths are unguessable and the library itself is only listed to people signed in.
 
@@ -27,7 +33,7 @@ The app calls Cinderra's partner API, `POST /api/partner/v1/import` (added in mi
 
 ## Setup
 
-1. Run `supabase/migrations/0020_shots.sql` in the Supabase SQL editor (or `supabase db push`).
+1. Run `supabase/migrations/0020_shots.sql`, then `0021_stillroom_review.sql`, in the Supabase SQL editor (or `supabase db push`).
 2. Vercel: add the domain `sd.northem.group` to the existing **northem-web** project (no new project).
 3. Env on northem-web (most are already there): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `COOKIE_DOMAIN=.northem.group`, `NEXT_PUBLIC_PORTAL_URL`, plus `SUITE_SECRET_CINDERRA` (same value as the portal's) and `CINDERRA_BASE_URL=https://cinderra.fun`.
 4. Supabase Auth → Redirect URLs: add `https://sd.northem.group/**`.

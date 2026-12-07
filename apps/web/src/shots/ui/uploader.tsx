@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@northem/core/supabase/browser';
-import { addShots, type NewShot } from '@/shots/actions';
+import { addShots, startPack, type NewShot } from '@/shots/actions';
 import { prepare } from '@/shots/palette';
 
 type Item = {
@@ -16,7 +16,7 @@ type Item = {
  * like, set the details they share once, and they upload straight to storage
  * from the browser (no 4.5 MB request cap) before the rows are written.
  */
-export function Uploader({ filmId, userId, demo, children }: { filmId: string; userId: string; demo: boolean; children: React.ReactNode }) {
+export function Uploader({ filmId, userId, demo, reviewed, children }: { filmId: string; userId: string; demo: boolean; reviewed: boolean; children: React.ReactNode }) {
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -46,6 +46,8 @@ export function Uploader({ filmId, userId, demo, children }: { filmId: string; u
     if (!ready.length) { setMsg({ ok: false, text: 'Drop some stills in first.' }); return; }
     setBusy(true); setMsg(null);
     const fd = new FormData(e.currentTarget);
+    const pack = await startPack(filmId, String(fd.get('pack_note') ?? ''));
+    if (!pack.ok || !pack.id) { setBusy(false); setMsg({ ok: false, text: pack.message ?? 'Could not start the upload.' }); return; }
     const db = supabaseBrowser();
     const uploads: NewShot[] = [];
     // A few at a time: quick, and kind to phone connections.
@@ -63,13 +65,14 @@ export function Uploader({ filmId, userId, demo, children }: { filmId: string; u
     let added = 0;
     let lastError = '';
     for (let i = 0; i < uploads.length; i += 50) {
-      const r = await addShots(filmId, uploads.slice(i, i + 50), fd);
+      const r = await addShots(filmId, uploads.slice(i, i + 50), fd, pack.id);
       if (r.ok) added += Math.min(50, uploads.length - i); else lastError = r.message ?? 'Could not save.';
     }
     setBusy(false);
     if (added) {
-      setMsg({ ok: true, text: `${added} ${added === 1 ? 'still' : 'stills'} added.${lastError ? ` Some failed: ${lastError}` : ''}` });
-      router.push(`/films/${filmId}`);
+      const waiting = pack.message === 'pending';
+      setMsg({ ok: true, text: `${added} ${added === 1 ? 'still' : 'stills'} ${waiting ? 'sent for review' : 'added'}.${lastError ? ` Some failed: ${lastError}` : ''}` });
+      router.push(waiting ? '/submissions' : `/films/${filmId}`);
       router.refresh();
     } else {
       setMsg({ ok: false, text: lastError || 'Nothing uploaded.' });
@@ -115,9 +118,15 @@ export function Uploader({ filmId, userId, demo, children }: { filmId: string; u
       <p className="dim small">The details below apply to every still in this batch. You can edit single stills afterwards.</p>
       {children}
 
+      <fieldset className="fs">
+        <legend>About this pack<small>{reviewed ? 'Read by the reviewer. Public packs are checked before anyone else sees them.' : 'For your own records.'}</small></legend>
+        <label>Where the stills come from<textarea name="pack_note" rows={2} maxLength={2000} placeholder="E.g. frame grabs from the 4K Blu-ray, our own production stills, the DP’s published set" /></label>
+      </fieldset>
+
       {msg ? <div className={`notice ${msg.ok ? 'notice-ok' : 'notice-bad'}`} role="status">{msg.text}</div> : null}
       <div className="form-actions">
-        <button className="btn btn-primary" disabled={busy || !ready}>{busy ? 'Uploading…' : `Upload ${ready || ''} ${ready === 1 ? 'still' : 'stills'}`}</button>
+        {reviewed ? <span className="dim small" style={{ marginRight: 'auto' }}>This film is public: the pack goes to review first. You can follow it under Submissions.</span> : null}
+        <button className="btn btn-primary" disabled={busy || !ready}>{busy ? 'Uploading…' : `${reviewed ? 'Submit' : 'Upload'} ${ready || ''} ${ready === 1 ? 'still' : 'stills'}${reviewed ? ' for review' : ''}`}</button>
       </div>
     </form>
   );

@@ -1,6 +1,7 @@
 import type { FacetKey } from './vocab';
 
 export type Visibility = 'everyone' | 'org' | 'private';
+export type Review = 'pending' | 'approved' | 'rejected';
 
 export interface Film {
   id: string;
@@ -27,6 +28,8 @@ export interface Film {
   film_stock: string | null;
   synopsis: string | null;
   imdb_id: string | null;
+  review_status?: Review;
+  review_note?: string | null;
   created_at: string;
 }
 
@@ -36,6 +39,8 @@ export interface Shot {
   id: string;
   film_id: string;
   created_by: string;
+  pack_id?: string | null;
+  review_status?: Review;
   storage_path: string;
   width: number | null;
   height: number | null;
@@ -106,4 +111,19 @@ export interface Query {
   sort: 'new' | 'film' | 'focal';
   page: number;
   facets: Partial<Record<FacetKey, string[]>>;
+}
+
+/** One upload of stills for one film, reviewed as a unit when the film is public. */
+export interface Pack {
+  id: string;
+  film_id: string;
+  submitted_by: string;
+  status: Review;
+  note: string | null;
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  film: Pick<Film, 'id' | 'title' | 'year' | 'director' | 'cinematographer' | 'visibility' | 'review_status' | 'imdb_id' | 'kind'>;
+  shots: Shot[];
+  submitter?: string;
 }

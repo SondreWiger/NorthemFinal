@@ -5,7 +5,7 @@ import { supabaseServer } from '@northem/core/supabase/server';
 import { env, hasSupabase } from '@northem/core/env';
 import { DEMO_FILMS, DEMO_SHOTS, DEMO_USER } from './demo';
 import { FACETS, FOCAL_BANDS, HUES, type FacetKey } from './vocab';
-import type { Collection, Facets, Film, Query, Shot } from './types';
+import type { Pack, Collection, Facets, Film, Query, Shot } from './types';
 
 export const PAGE = 60;
 export const SHOT_COLS = '*, film:sd_films!inner(id, title, year, director, cinematographer, kind, is_own)';
@@ -16,17 +16,20 @@ export function stillUrl(path: string): string {
   return `${env.supabaseUrl}/storage/v1/object/public/shots/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-export type Me = { id: string; name: string; email: string | null; verified: boolean; avatar: string | null };
+export type Me = { id: string; name: string; email: string | null; verified: boolean; avatar: string | null; moderator: boolean };
 
-/** The signed-in person. Any Northem account may use the library; RLS decides what they see. */
+/** The signed-in person. Any account may use the library; RLS decides what they see. */
 export const session = cache(async () => {
-  if (!hasSupabase) return { db: null, me: { id: DEMO_USER, name: 'Demo', email: null, verified: false, avatar: null } as Me, demo: true as const };
+  if (!hasSupabase) return { db: null, me: { id: DEMO_USER, name: 'Demo', email: null, verified: false, avatar: null, moderator: true } as Me, demo: true as const };
   const db = await supabaseServer();
   const { data } = await db.auth.getUser();
   if (!data.user) redirect('/login');
-  const { data: p } = await db.from('profiles').select('full_name, avatar_url').eq('id', data.user.id).maybeSingle();
-  const name = (p?.full_name as string | null) || data.user.email?.split('@')[0] || 'You';
-  return { db, me: { id: data.user.id, name, email: data.user.email ?? null, verified: Boolean(data.user.email_confirmed_at), avatar: (p?.avatar_url as string | null) ?? null } as Me, demo: false as const };
+  const [{ data: p }, { data: moderator }] = await Promise.all([
+    db.from('profiles').select('display_name, avatar_url').eq('id', data.user.id).maybeSingle(),
+    db.rpc('sd_is_moderator'),
+  ]);
+  const name = (p?.display_name as string | null) || data.user.email?.split('@')[0] || 'You';
+  return { db, me: { id: data.user.id, name, email: data.user.email ?? null, verified: Boolean(data.user.email_confirmed_at), avatar: (p?.avatar_url as string | null) ?? null, moderator: moderator === true } as Me, demo: false as const };
 });
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -286,4 +289,65 @@ export const stats = cache(async () => {
     db.from('sd_films').select('id', { count: 'exact', head: true }),
   ]);
   return { shots: shots ?? 0, films: films ?? 0 };
+});
+
+// ---------------------------------------------------------------------------
+// Packs and review
+// ---------------------------------------------------------------------------
+
+const PACK_COLS = `*, film:sd_films!inner(id, title, year, director, cinematographer, visibility, review_status, imdb_id, kind), shots:sd_shots(${SHOT_COLS})`;
+
+function demoPacks(): Pack[] {
+  const by = (film: string) => DEMO_SHOTS.filter((s) => s.film_id === film);
+  const filmRef = (id: string) => { const f = DEMO_FILMS.find((x) => x.id === id)!; return { id: f.id, title: f.title, year: f.year, director: f.director, cinematographer: f.cinematographer, visibility: f.visibility, review_status: 'approved' as const, imdb_id: f.imdb_id, kind: f.kind }; };
+  const [a, b, c] = DEMO_FILMS;
+  const mk = (id: string, film: string, status: Pack['status'], note: string | null, review: string | null, day: number, n: number, who: string): Pack => ({
+    id, film_id: film, submitted_by: DEMO_USER, status, note, review_note: review, reviewed_at: status === 'pending' ? null : `2026-12-0${day + 1}T12:00:00Z`,
+    created_at: `2026-12-0${day}T09:30:00Z`, film: { ...filmRef(film), review_status: status === 'pending' && day > 5 ? 'pending' : 'approved' }, shots: by(film).slice(0, n).map((s) => ({ ...s, review_status: status })), submitter: who,
+  });
+  return [
+    mk('a0000001-0000-4000-8000-000000000000', a!.id, 'pending', 'Frame grabs from our own grade, 4K ProRes.', null, 6, 4, 'Ida Holm'),
+    mk('a0000002-0000-4000-8000-000000000000', b!.id, 'pending', 'Stills from the distributor’s press kit.', null, 5, 3, 'Martin Aas'),
+    mk('a0000003-0000-4000-8000-000000000000', c!.id, 'approved', 'Our own production stills.', null, 3, 3, 'Demo'),
+    mk('a0000004-0000-4000-8000-000000000000', a!.id, 'rejected', 'Screenshots from a stream.', 'Several frames have a player overlay and subtitles. Grab them clean and send again.', 2, 2, 'Demo'),
+  ];
+}
+
+/** What I have sent, newest first, with its stills. */
+export async function myPacks(): Promise<Pack[]> {
+  const { db, me } = await session();
+  if (!db) return demoPacks().filter((p) => p.submitter === 'Demo' || p.status === 'pending');
+  const { data } = await db.from('sd_packs').select(PACK_COLS).eq('submitted_by', me.id).order('created_at', { ascending: false }).limit(100);
+  return (data ?? []) as Pack[];
+}
+
+/** The moderators' queue: packs waiting, oldest first, and public films waiting with no pack. */
+export async function reviewQueue(): Promise<{ packs: Pack[]; films: (Film & { submitter: string })[]; recent: Pack[] }> {
+  const { db, me } = await session();
+  if (!me.moderator) return { packs: [], films: [], recent: [] };
+  if (!db) { const all = demoPacks(); return { packs: all.filter((p) => p.status === 'pending'), films: [], recent: all.filter((p) => p.status !== 'pending') }; }
+  const [{ data: packs }, { data: films }, { data: recent }] = await Promise.all([
+    db.from('sd_packs').select(PACK_COLS).eq('status', 'pending').order('created_at').limit(50),
+    db.from('sd_films').select('*').eq('review_status', 'pending').order('created_at').limit(50),
+    db.from('sd_packs').select(PACK_COLS).neq('status', 'pending').order('reviewed_at', { ascending: false }).limit(12),
+  ]);
+  const list = (packs ?? []) as Pack[];
+  const withPack = new Set(list.map((p) => p.film_id));
+  const lonely = ((films ?? []) as Film[]).filter((f) => !withPack.has(f.id));
+  const ids = [...new Set([...list.map((p) => p.submitted_by), ...lonely.map((f) => f.created_by), ...((recent ?? []) as Pack[]).map((p) => p.submitted_by)])];
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const { data: people } = await db.from('profiles').select('id, display_name').in('id', ids);
+    for (const p of people ?? []) names.set(p.id as string, (p.display_name as string) || 'Someone');
+  }
+  const named = (p: Pack) => ({ ...p, submitter: names.get(p.submitted_by) ?? 'Someone' });
+  return { packs: list.map(named), films: lonely.map((f) => ({ ...f, submitter: names.get(f.created_by) ?? 'Someone' })), recent: ((recent ?? []) as Pack[]).map(named) };
+}
+
+/** For the badge on the Review tab. */
+export const pendingReviews = cache(async (): Promise<number> => {
+  const { me } = await session();
+  if (!me.moderator) return 0;
+  const q = await reviewQueue();
+  return q.packs.length + q.films.length;
 });

@@ -17,7 +17,7 @@ export const COLOUR_TONE: readonly Opt[] = [['warm', 'Warm'], ['cool', 'Cool'], 
 export const INT_EXT: readonly Opt[] = [['int', 'Interior'], ['ext', 'Exterior'], ['int_ext', 'Int / ext']];
 export const TIME_OF_DAY: readonly Opt[] = [['dawn', 'Dawn'], ['day', 'Day'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['blue', 'Blue hour'], ['night', 'Night']];
 export const FILM_KIND: readonly Opt[] = [['feature', 'Feature'], ['short', 'Short'], ['series', 'Series'], ['commercial', 'Commercial'], ['music_video', 'Music video'], ['documentary', 'Documentary'], ['other', 'Other']];
-export const VISIBILITY: readonly Opt[] = [['everyone', 'Everyone on Northem'], ['org', 'My company only'], ['private', 'Only me']];
+export const VISIBILITY: readonly Opt[] = [['everyone', 'Everyone (public library)'], ['org', 'My company only'], ['private', 'Only me']];
 
 /** Colour families for the swatch filter, with the swatch shown for each. */
 export const HUES = [

@@ -45,13 +45,15 @@ export default async function FilmPage(props: PageProps<'/sd/films/[id]'>) {
           ) : null}
         </div>
         <div className="side-actions">
-          <Link href={`/films/${f.id}/add`} className="btn btn-primary">Add stills</Link>
+          <Link href={`/films/${f.id}/add`} className="btn btn-primary">{f.visibility === 'everyone' ? 'Submit stills' : 'Add stills'}</Link>
           <PickAll ids={shots.map((s) => s.id)} label="Select all stills" />
           <Link href={`/?film=${f.id}`} className="btn">Open in library</Link>
           {canEdit ? <Link href={`/films/${f.id}/edit`} className="btn">Edit film</Link> : null}
         </div>
       </header>
 
+      {f.review_status === 'pending' ? <div className="notice" style={{ marginBottom: 16 }}>This film is waiting for review. Until a Northem reviewer approves it, only you can see it. <Link href="/submissions">See your submissions</Link></div> : null}
+      {f.review_status === 'rejected' ? <div className="notice notice-bad" style={{ marginBottom: 16 }}>This film wasn’t approved for the public library{f.review_note ? `: ${f.review_note}` : '.'} Fix it and save it again to send it back to review.</div> : null}
       <section>
         <h2 className="sub">Stills <span className="dim">{shots.length}</span></h2>
         {shots.length ? <StillGrid shots={shots} /> : (

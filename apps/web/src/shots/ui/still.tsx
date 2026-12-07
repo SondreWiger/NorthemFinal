@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { stillUrl } from '@/shots/data';
 import type { Shot } from '@/shots/types';
 import { Pick } from './tray';
+import { StatusPill } from './pack';
 
 const ratio = (s: Shot) => (s.width && s.height ? s.width / s.height : 16 / 9);
 
@@ -19,6 +20,7 @@ export function Still({ shot, index, extra }: { shot: Shot; index?: number; extr
           {tech ? <span className="tech">{tech}</span> : null}
         </span>
       </Link>
+      {shot.review_status && shot.review_status !== 'approved' ? <StatusPill s={shot.review_status} /> : null}
       <Pick id={shot.id} />
       {extra}
     </div>
