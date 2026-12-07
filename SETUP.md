@@ -2,17 +2,16 @@
 
 Setting up the suite apps and onboarding companies: see [SUITE-SETUP.md](SUITE-SETUP.md).
 
-Five Vercel projects from this one repo, one Supabase project, Resend for mail.
+Four Vercel projects from this one repo, one Supabase project, Resend for mail.
 
 | Vercel project | Root directory | Domains |
 | --- | --- | --- |
-| northem-web | `apps/web` | northem.group, www.northem.group, prod.northem.group, dev.northem.group, specprod.northem.group, so.northem.group |
+| northem-web | `apps/web` | northem.group, www.northem.group, prod.northem.group, dev.northem.group, specprod.northem.group, so.northem.group, sstv.northem.group, sd.northem.group (Stillroom, see SHOTS.md) |
 | northem-portal | `apps/portal` | portal.northem.group |
 | northem-admin | `apps/admin` | admin.northem.group |
 | northem-me | `apps/me` | meg.northem.group (private: only `ME_OWNER_EMAIL`, default sondre@northem.no) |
-| northem-shots | `apps/shots` | sd.northem.group (Stillroom, the shot reference library; see SHOTS.md) |
 
-`apps/web` serves the landing site and all four division sites; it picks the site from the hostname. That keeps one build, one cache and shared project pages, and each site still has its own look.
+`apps/web` serves the landing site, all four division sites, Spoke Society TV and Stillroom; it picks the site from the hostname. That keeps one build, one cache and shared project pages, and each site still has its own look.
 
 ## 1. Database (Supabase)
 
@@ -75,7 +74,7 @@ The native app that makes the phone dumb at night lives in `ios/Meg`. See [ios/M
 ```bash
 pnpm install
 cp .env.example apps/web/.env.local     # and apps/portal, apps/admin; leave COOKIE_DOMAIN empty
-pnpm dev                                # web :3000, portal :3001, admin :3002, meg :3003, shots :3004
+pnpm dev                                # web :3000, portal :3001, admin :3002, meg :3003 (Stillroom: sd.localhost:3000)
 ```
 
 Division sites locally: `http://prod.localhost:3000`, `http://specprod.localhost:3000`, and so on.
