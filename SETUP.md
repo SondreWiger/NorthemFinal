@@ -2,7 +2,7 @@
 
 Setting up the suite apps and onboarding companies: see [SUITE-SETUP.md](SUITE-SETUP.md).
 
-Four Vercel projects from this one repo, one Supabase project, Resend for mail.
+Five Vercel projects from this one repo, one Supabase project, Resend for mail.
 
 | Vercel project | Root directory | Domains |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Four Vercel projects from this one repo, one Supabase project, Resend for mail.
 | northem-portal | `apps/portal` | portal.northem.group |
 | northem-admin | `apps/admin` | admin.northem.group |
 | northem-me | `apps/me` | meg.northem.group (private: only `ME_OWNER_EMAIL`, default sondre@northem.no) |
+| northem-shots | `apps/shots` | sd.northem.group (Stillroom, the shot reference library; see SHOTS.md) |
 
 `apps/web` serves the landing site, all four division sites and Spoke Society TV; it picks the site from the hostname. That keeps one build, one cache and shared project pages, and each site still has its own look.
 
@@ -18,7 +19,7 @@ Four Vercel projects from this one repo, one Supabase project, Resend for mail.
 1. Supabase dashboard → SQL editor → paste all of `supabase/apply_all.sql` → Run. It creates every table, the access rules, storage buckets and the Northem org with its four divisions.
 2. Authentication → URL configuration:
    - Site URL: `https://portal.northem.group`
-   - Redirect URLs: `https://portal.northem.group/**`, `https://admin.northem.group/**`, `https://meg.northem.group/**`, `http://localhost:3001/**`, `http://localhost:3002/**`
+   - Redirect URLs: `https://portal.northem.group/**`, `https://admin.northem.group/**`, `https://meg.northem.group/**`, `https://sd.northem.group/**`, `http://localhost:3001/**`, `http://localhost:3002/**`
 3. Authentication → Emails → SMTP settings → enable custom SMTP with Resend, so sign-in mails come from northem.group:
    host `smtp.resend.com`, port `465`, user `resend`, password = your Resend API key, sender `hello@northem.group`.
 4. Sign in once at portal.northem.group (magic link), then make yourself owner in the SQL editor:
@@ -47,12 +48,13 @@ Already ran `apply_all.sql` before? New migrations are safe to run on their own:
 | `0015_avatar_upload.sql`, `0016_upload_readback.sql` | Fix: uploads under RLS |
 | `0017_me.sql`, `0018_me_more.sql` | Meg (meg.northem.group) |
 | `0019_sstv.sql` | Spoke Society TV |
+| `0020_shots.sql` | Stillroom shot reference library (sd.northem.group) |
 
 From then on, everyone else is added from admin.northem.group → Team & invites (by email; new people get an invite mail), or from a project's Team tab in the portal. If mail isn't set up yet, the invite link is shown once on screen so you can send it yourself.
 
 ## 2. Environment variables (Vercel)
 
-Add these to all four projects (Vercel team → Settings → Environment Variables lets you share them):
+Add these to all five projects (Vercel team → Settings → Environment Variables lets you share them):
 
 | Name | Value |
 | --- | --- |
@@ -74,7 +76,7 @@ Add these to all four projects (Vercel team → Settings → Environment Variabl
 | `GRAPHITE_BASE_URL` | `https://graphite.cinderra.fun` |
 | `CINDERRA_BASE_URL` | `https://cinderra.fun` |
 | `PHILIA_BASE_URL` | `https://philia.app` |
-| `SUITE_SECRET_SPS`, `SUITE_SECRET_GRAPHITE`, `SUITE_SECRET_CINDERRA`, `SUITE_SECRET_PHILIA`, `SUITE_SECRET_CASTINGCALL` | portal only: one secret per app, the same value as that app's Northem secret (`NORTHEM_SUITE_SECRET` in CastingCall). See SUITE-SETUP.md |
+| `SUITE_SECRET_SPS`, `SUITE_SECRET_GRAPHITE`, `SUITE_SECRET_CINDERRA`, `SUITE_SECRET_PHILIA`, `SUITE_SECRET_CASTINGCALL` | portal only: one secret per app, the same value as that app's Northem secret (`NORTHEM_SUITE_SECRET` in CastingCall). See SUITE-SETUP.md. Stillroom also needs `SUITE_SECRET_CINDERRA` and `CINDERRA_BASE_URL` to send boards to Cinderra |
 | `SUITE_ORIGINS_<APP>` | portal only, optional: extra allowed origins for an app, comma-separated |
 | `CRON_SECRET` | portal only: any long random string. Vercel Cron sends it to the nightly suite sync and the battery-charging reminders |
 | `NEXT_PUBLIC_CASTING_URL` | web, optional: the casting app. Default `https://casting.prod.northem.group` |
@@ -98,7 +100,7 @@ The native app that makes the phone dumb at night lives in `ios/Meg`. See [ios/M
 ```bash
 pnpm install
 cp .env.example apps/web/.env.local     # and apps/portal, apps/admin; leave COOKIE_DOMAIN empty
-pnpm dev                                # web :3000, portal :3001, admin :3002, meg :3003
+pnpm dev                                # web :3000, portal :3001, admin :3002, meg :3003, shots :3004
 ```
 
 Division sites locally: `http://prod.localhost:3000`, `http://specprod.localhost:3000`, and so on.
