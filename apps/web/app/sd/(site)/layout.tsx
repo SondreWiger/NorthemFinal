@@ -11,6 +11,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <header className="sitehead">
         <Link href="/welcome" className="brand"><i aria-hidden />Stillroom</Link>
         <nav className="sitenav">
+          <Link href="/explore" className="btn btn-ghost btn-sm">Films</Link>
           <Link href="/login" className="btn btn-ghost btn-sm">Sign in</Link>
           <Link href="/signup" className="btn btn-primary btn-sm">Get started</Link>
         </nav>

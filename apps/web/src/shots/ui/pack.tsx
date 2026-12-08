@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { stillUrl } from '../data';
+import { thumbUrl } from '../data';
 import type { Pack, Review } from '../types';
 
 const LABEL: Record<Review, string> = { pending: 'In review', approved: 'Approved', rejected: 'Rejected' };
@@ -33,7 +33,7 @@ export function PackCard({ p, children, showSubmitter }: { p: Pack; children?: R
         {p.shots.slice(0, 12).map((s) => (
           <Link key={s.id} href={`/shot/${s.id}`} title={s.scene ?? ''}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={stillUrl(s.storage_path)} alt={s.scene ?? ''} loading="lazy" />
+            <img src={thumbUrl(s)} alt={s.scene ?? ''} loading="lazy" />
           </Link>
         ))}
         {p.shots.length > 12 ? <span className="pack-more">+{p.shots.length - 12}</span> : null}

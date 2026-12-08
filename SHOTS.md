@@ -33,11 +33,12 @@ The app calls Cinderra's partner API, `POST /api/partner/v1/import` (added in mi
 
 ## Setup
 
-1. Run `supabase/migrations/0020_shots.sql`, then `0021_stillroom_review.sql`, in the Supabase SQL editor (or `supabase db push`).
+1. Run `supabase/migrations/0020_shots.sql`, then `0021_stillroom_review.sql`, then `0022_stillroom_notes.sql`, in the Supabase SQL editor (or `supabase db push`).
 2. Vercel: add the domain `sd.northem.group` to the existing **northem-web** project (no new project).
 3. Env on northem-web (most are already there): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `COOKIE_DOMAIN=.northem.group`, `NEXT_PUBLIC_PORTAL_URL`, plus `SUITE_SECRET_CINDERRA` (same value as the portal's) and `CINDERRA_BASE_URL=https://cinderra.fun`.
 4. Supabase Auth → Redirect URLs: add `https://sd.northem.group/**`.
 5. Deploy the Cinderra change (milanote2 PR) so `/api/partner/v1/import` exists.
+6. Optional, for review emails and account deletion: `SUPABASE_SERVICE_ROLE_KEY` and `RESEND_API_KEY` on northem-web. Without them, review emails are skipped and the account page asks people to write in to delete their account.
 
 Without Supabase the app runs open on a demo library: made-up films with stills drawn as SVG, so nothing in the demo is someone else's picture.
 
@@ -52,3 +53,12 @@ On a film's Add stills page, "Grab from a video" opens a video file (almost any 
 - Files never leave the browser. Formats the browser can play use a `<video>` element; everything else falls back to ffmpeg.wasm (`src/shots/video.ts`). Its loader files are copied into `apps/web/public/stillroom/ffmpeg/` (bundlers break its worker); the ~30 MB core loads from jsDelivr, then unpkg.
 - YouTube: `app/api/stillroom/yt/info` lists video-only streams via youtubei.js; `app/api/stillroom/yt/stream` pipes one stream same-origin in 4 MB ranges so frames can be drawn into a canvas. The browser picks the highest quality it can decode. YouTube can block server requests; then the person downloads the video and drops the file.
 - The contact sheet marks shot changes; picked frames are grabbed at full resolution and land in the normal pack uploader with timecodes.
+
+## Round three (0022)
+
+- **Notes and marks** (`sd_notes`): a note on a still, optionally pinned to a spot or a box (x, y, w, h as fractions). Private by default; shared notes are seen by everyone who can see the still, and moderators can delete them. UI in `src/shots/ui/notes.tsx` (viewer keys: ← → P N M Esc).
+- **Uploads**: folders, paste, 300 per pack, 4 parallel uploads with 3 retries, a progress bar, and failed files kept for another try. Every still gets a 640 px thumbnail (`thumb_path`, used by grids, strips and covers) and a SHA-1 of the original file (`file_hash`) so repeats in a film are skipped (`sd_known_hashes`). Formats browsers can't read (TIFF, DPX, EXR, PSD, TGA…) are decoded with ffmpeg.wasm.
+- **Public pages** (no account, indexable): `/explore`, `/film/<id>` (approved public films, 12 stills, JSON-LD), plus `/guidelines` and `/copyright`. Data comes from security-definer RPCs callable by `anon`: `sd_public_films`, `sd_public_film`, `sd_public_stats`. `robots.txt` and `sitemap.xml` are route handlers at the app root that answer per host.
+- **Collections**: share links (`share_token`, `/s/<token>`, read through `sd_shared_collection`, never indexed), ZIP download with a CSV (built in the browser, `src/shots/zip.ts`), and a printable contact sheet at `/collections/<id>/sheet`.
+- **Account**: picture (avatars bucket), headline, email change, sign out other devices, review-email preference (`sd_review_mail` in the user's metadata), JSON download (`/api/stillroom/export`), and Northem account deletion (needs the service role key).
+- **Film lookup**: the new-film form searches Wikidata (`src/shots/lookup.ts`) and fills credits, year, country and IMDb id; it also lists matching films already in Stillroom.

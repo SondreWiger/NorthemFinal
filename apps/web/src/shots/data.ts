@@ -5,7 +5,7 @@ import { supabaseServer } from '@northem/core/supabase/server';
 import { env, hasSupabase } from '@northem/core/env';
 import { DEMO_FILMS, DEMO_SHOTS, DEMO_USER } from './demo';
 import { FACETS, FOCAL_BANDS, HUES, type FacetKey } from './vocab';
-import type { Pack, Collection, Facets, Film, Query, Shot } from './types';
+import type { Pack, Collection, Facets, Film, Note, PublicFilm, PublicFilmRef, Query, Shot } from './types';
 
 export const PAGE = 60;
 export const SHOT_COLS = '*, film:sd_films!inner(id, title, year, director, cinematographer, kind, is_own)';
@@ -14,6 +14,16 @@ export const SHOT_COLS = '*, film:sd_films!inner(id, title, year, director, cine
 export function stillUrl(path: string): string {
   if (path.startsWith('data:')) return path;
   return `${env.supabaseUrl}/storage/v1/object/public/shots/${path.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+/** The small copy for grids and strips; older stills only have the full one. */
+export function thumbUrl(s: { storage_path: string; thumb_path?: string | null }): string {
+  return stillUrl(s.thumb_path || s.storage_path);
+}
+
+/** Both files of a still, for deleting. */
+export function filesOf(rows: { storage_path: unknown; thumb_path?: unknown }[]): string[] {
+  return rows.flatMap((r) => [r.storage_path, r.thumb_path]).filter((p): p is string => typeof p === 'string' && p.length > 0 && !p.startsWith('data:'));
 }
 
 export type Me = { id: string; name: string; email: string | null; verified: boolean; avatar: string | null; moderator: boolean };
@@ -151,17 +161,17 @@ export async function getShot(id: string) {
   if (!db) {
     const shot = DEMO_SHOTS.find((s) => s.id === id);
     if (!shot) return null;
-    return { shot, film: DEMO_FILMS.find((f) => f.id === shot.film_id)!, siblings: DEMO_SHOTS.filter((s) => s.film_id === shot.film_id && s.id !== id), canEdit: true };
+    return { shot, film: DEMO_FILMS.find((f) => f.id === shot.film_id)!, siblings: DEMO_SHOTS.filter((s) => s.film_id === shot.film_id), canEdit: true };
   }
   const { data: shot } = await db.from('sd_shots').select(SHOT_COLS).eq('id', id).maybeSingle();
   if (!shot) return null;
   const [{ data: film }, { data: siblings }, { data: canEditFilm }] = await Promise.all([
     db.from('sd_films').select('*').eq('id', shot.film_id).single(),
-    db.from('sd_shots').select(SHOT_COLS).eq('film_id', shot.film_id).neq('id', id).order('sort').order('created_at').limit(24),
+    db.from('sd_shots').select('id, film_id, storage_path, thumb_path, width, height, scene').eq('film_id', shot.film_id).order('sort').order('created_at').limit(400),
     db.rpc('sd_can_edit_film', { p_film: shot.film_id }),
   ]);
   const { me } = await session();
-  return { shot: shot as Shot, film: film as Film, siblings: (siblings ?? []) as Shot[], canEdit: shot.created_by === me.id || canEditFilm === true };
+  return { shot: shot as Shot, film: film as Film, siblings: (siblings ?? []) as Pick<Shot, 'id' | 'film_id' | 'storage_path' | 'thumb_path' | 'width' | 'height' | 'scene'>[], canEdit: shot.created_by === me.id || canEditFilm === true };
 }
 
 export async function listFilms(): Promise<(Film & { shots: number; cover: string | null })[]> {
@@ -176,8 +186,8 @@ export async function listFilms(): Promise<(Film & { shots: number; cover: strin
   const films = (data ?? []) as (Film & { sd_shots: { count: number }[] })[];
   const covers = new Map<string, string>();
   if (films.length) {
-    const { data: firsts } = await db.from('sd_shots').select('film_id, storage_path').in('film_id', films.map((f) => f.id)).order('sort').order('created_at').limit(1000);
-    for (const s of firsts ?? []) if (!covers.has(s.film_id as string)) covers.set(s.film_id as string, s.storage_path as string);
+    const { data: firsts } = await db.from('sd_shots').select('film_id, storage_path, thumb_path').in('film_id', films.map((f) => f.id)).order('sort').order('created_at').limit(1000);
+    for (const s of firsts ?? []) if (!covers.has(s.film_id as string)) covers.set(s.film_id as string, (s.thumb_path || s.storage_path) as string);
   }
   return films.map(({ sd_shots, ...f }) => ({ ...f, shots: sd_shots?.[0]?.count ?? 0, cover: covers.get(f.id) ?? null }));
 }
@@ -221,10 +231,10 @@ export const myCollections = cache(async (): Promise<Collection[]> => {
   const cols = (data ?? []) as (Collection & { sd_collection_shots: { count: number }[] })[];
   const covers = new Map<string, string[]>();
   if (cols.length) {
-    const { data: links } = await db.from('sd_collection_shots').select('collection_id, sd_shots(storage_path)').in('collection_id', cols.map((c) => c.id)).order('added_at', { ascending: false }).limit(cols.length * 6);
-    for (const l of (links ?? []) as unknown as { collection_id: string; sd_shots: { storage_path: string } | null }[]) {
+    const { data: links } = await db.from('sd_collection_shots').select('collection_id, sd_shots(storage_path, thumb_path)').in('collection_id', cols.map((c) => c.id)).order('added_at', { ascending: false }).limit(cols.length * 6);
+    for (const l of (links ?? []) as unknown as { collection_id: string; sd_shots: { storage_path: string; thumb_path: string | null } | null }[]) {
       const arr = covers.get(l.collection_id) ?? [];
-      if (arr.length < 3 && l.sd_shots) arr.push(l.sd_shots.storage_path);
+      if (arr.length < 3 && l.sd_shots) arr.push(l.sd_shots.thumb_path || l.sd_shots.storage_path);
       covers.set(l.collection_id, arr);
     }
   }
@@ -350,4 +360,93 @@ export const pendingReviews = cache(async (): Promise<number> => {
   if (!me.moderator) return 0;
   const q = await reviewQueue();
   return q.packs.length + q.films.length;
+});
+
+// ---------------------------------------------------------------------------
+// Notes and marks
+// ---------------------------------------------------------------------------
+
+const DEMO_NOTES: Note[] = [
+  { id: 'n0000001-0000-4000-8000-000000000000', shot_id: '', author_id: DEMO_USER, body: 'Hard key from camera left through the window. Look at the shadow edge on the wall: no diffusion.', shared: true, x: 0.08, y: 0.12, w: 0.3, h: 0.45, colour: null, created_at: '2026-12-06T10:00:00Z', updated_at: '2026-12-06T10:00:00Z', author: 'Ida Holm' },
+  { id: 'n0000002-0000-4000-8000-000000000000', shot_id: '', author_id: DEMO_USER, body: 'Practical in frame, dimmed right down. Use this for the kitchen scene.', shared: false, x: 0.72, y: 0.3, w: null, h: null, colour: null, created_at: '2026-12-07T09:00:00Z', updated_at: '2026-12-07T09:00:00Z', author: 'Demo' },
+];
+
+/** Notes on a still I may see: mine (private or shared) and others' shared ones, oldest first. */
+export async function getNotes(shotId: string): Promise<Note[]> {
+  const { db, me } = await session();
+  if (!db) return shotId === DEMO_SHOTS[0]?.id ? DEMO_NOTES.map((n) => ({ ...n, shot_id: shotId, mine: n.author === 'Demo' })) : [];
+  const { data } = await db.from('sd_notes').select('*').eq('shot_id', shotId).order('created_at').limit(200);
+  const notes = (data ?? []) as Note[];
+  const ids = [...new Set(notes.map((n) => n.author_id))];
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const { data: people } = await db.from('profiles').select('id, display_name').in('id', ids);
+    for (const p of people ?? []) names.set(p.id as string, (p.display_name as string) || 'Someone');
+  }
+  return notes.map((n) => ({ ...n, author: n.author_id === me.id ? me.name : names.get(n.author_id) ?? 'Someone', mine: n.author_id === me.id }));
+}
+
+/** How many notes each still has, for the small badge in grids. */
+export async function noteCounts(shotIds: string[]): Promise<Record<string, number>> {
+  const { db } = await session();
+  const out: Record<string, number> = {};
+  if (!db || !shotIds.length) return out;
+  const { data } = await db.from('sd_notes').select('shot_id').in('shot_id', shotIds.slice(0, 200)).limit(2000);
+  for (const r of data ?? []) out[r.shot_id as string] = (out[r.shot_id as string] ?? 0) + 1;
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Public pages (no account): approved films only
+// ---------------------------------------------------------------------------
+
+async function anonDb() {
+  if (!hasSupabase) return null;
+  return supabaseServer();
+}
+
+function demoPublic(f: Film): PublicFilmRef {
+  const s = DEMO_SHOTS.filter((x) => x.film_id === f.id);
+  return { id: f.id, title: f.title, year: f.year, director: f.director, cinematographer: f.cinematographer, kind: f.kind, updated_at: f.created_at, shots: s.length, cover: s[0]?.storage_path ?? null };
+}
+
+export const publicFilms = cache(async (): Promise<PublicFilmRef[]> => {
+  const db = await anonDb();
+  if (!db) return DEMO_FILMS.filter((f) => f.visibility === 'everyone').map(demoPublic);
+  const { data } = await db.rpc('sd_public_films');
+  return (data ?? []) as PublicFilmRef[];
+});
+
+export const publicFilm = cache(async (id: string): Promise<PublicFilm | null> => {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const db = await anonDb();
+  if (!db) {
+    const film = DEMO_FILMS.find((f) => f.id === id && f.visibility === 'everyone');
+    if (!film) return null;
+    const shots = DEMO_SHOTS.filter((s) => s.film_id === id);
+    return { film, shots: shots.slice(0, 12), total: shots.length };
+  }
+  const { data } = await db.rpc('sd_public_film', { p_id: id });
+  return (data ?? null) as PublicFilm | null;
+});
+
+export const publicStats = cache(async (): Promise<{ films: number; stills: number; people: number }> => {
+  const db = await anonDb();
+  if (!db) return { films: DEMO_FILMS.length, stills: DEMO_SHOTS.length, people: 3 };
+  const { data } = await db.rpc('sd_public_stats');
+  return (data ?? { films: 0, stills: 0, people: 0 }) as { films: number; stills: number; people: number };
+});
+
+export type SharedCollection = { id: string; name: string; description: string | null; owner: string; updated_at: string; shots: (Pick<Shot, 'id' | 'storage_path' | 'thumb_path' | 'width' | 'height' | 'palette' | 'scene' | 'focal_mm' | 'aperture' | 'frame_size' | 'camera' | 'lens' | 'aspect_ratio' | 'timecode'> & { note: string | null; film: { id: string; title: string; year: number | null; director: string | null; cinematographer: string | null } })[] };
+
+export const sharedCollection = cache(async (token: string): Promise<SharedCollection | null> => {
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;
+  const db = await anonDb();
+  if (!db) {
+    if (token !== 'demo-share-link-000001') return null;
+    const shots = DEMO_SHOTS.slice(0, 9).map((s) => ({ ...s, note: null }));
+    return { id: DEMO_COLLECTIONS[0]!.id, name: DEMO_COLLECTIONS[0]!.name, description: DEMO_COLLECTIONS[0]!.description, owner: 'Demo', updated_at: DEMO_COLLECTIONS[0]!.updated_at, shots };
+  }
+  const { data } = await db.rpc('sd_shared_collection', { p_token: token });
+  return (data ?? null) as SharedCollection | null;
 });

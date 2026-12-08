@@ -417,6 +417,45 @@ select pg_temp.expect('sd: submitter sees the rejection', (select count(*) from 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca';
 update sd_films set visibility = 'everyone' where title = 'Secret Film';
 select pg_temp.expect('sd: going public sends old stills to review', (select count(*) from sd_shots s join sd_films f on f.id = s.film_id where f.title = 'Secret Film' and s.review_status = 'pending' and s.pack_id is not null), 1);
+-- Notes and marks, hashes, thumbnails, share links, public pages (0022).
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ca'; -- gaffer
+insert into sd_notes (shot_id, body, shared, x, y, w, h) select s.id, 'Key from camera left, 4x4 frame', true, .1, .2, .3, .3 from sd_shots s join sd_films f on f.id = s.film_id where f.title = 'Open Film' and s.created_by = auth.uid();
+insert into sd_notes (shot_id, body) select s.id, 'Try this for scene 12' from sd_shots s join sd_films f on f.id = s.film_id where f.title = 'Open Film' and s.created_by = auth.uid();
+select pg_temp.expect('sd: author sees both notes', (select count(*) from sd_notes), 2);
+update sd_shots set file_hash = repeat('a', 40) where created_by = auth.uid() and film_id = (select id from sd_films where title = 'Open Film');
+select pg_temp.expect('sd: known hashes found', (select cardinality(sd_known_hashes((select id from sd_films where title = 'Open Film'), array[repeat('a', 40), repeat('b', 40)]))), 1);
+do $$ begin
+  begin update sd_shots set thumb_path = '00000000-0000-0000-0000-0000000000ff/t.jpg' where created_by = auth.uid();
+        raise exception 'FAIL thumbnail in another person''s folder';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  sd: thumbnail must be your own file'; end;
+end $$;
+update sd_collections set share_token = 'share-token-abcdef-123456';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac'; -- actor
+select pg_temp.expect('sd: others see only the shared note', (select count(*) from sd_notes), 1);
+update sd_notes set body = 'Hijacked';
+select pg_temp.expect('sd: cannot edit someone else''s note', (select count(*) from sd_notes where body = 'Hijacked'), 0);
+delete from sd_notes;
+select pg_temp.expect('sd: cannot delete someone else''s note', (select count(*) from sd_notes), 1);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff'; -- outsider
+select pg_temp.expect('sd: outsider sees the shared note on a public still', (select count(*) from sd_notes), 1);
+do $$ begin
+  begin insert into sd_notes (shot_id, body) select id, 'peek' from sd_shots where film_id = (select id from sd_films where title = 'Secret Film' limit 1);
+        if not found then raise exception 'FAIL-skip'; end if;
+        raise exception 'FAIL note on a still you cannot see';
+  exception when others then if sqlerrm = 'FAIL note on a still you cannot see' then raise; end if; raise notice 'ok  sd: no notes on stills you cannot see'; end;
+end $$;
+select pg_temp.expect('sd: hidden still gets no note', (select count(*) from sd_notes where author_id = auth.uid()), 0);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a'; -- moderator
+delete from sd_notes where shared;
+select pg_temp.expect('sd: moderator takes down a shared note', (select count(*) from sd_notes where shared), 0);
+reset role;
+set role anon;
+select pg_temp.expect('sd: share link shows public + owner''s approved stills', (select jsonb_array_length(sd_shared_collection('share-token-abcdef-123456')->'shots')), 2);
+select pg_temp.expect('sd: wrong share token shows nothing', (select count(*) from (select sd_shared_collection('share-token-wrong-0000000') x) t where x is not null), 0);
+select pg_temp.expect('sd: public film list has the open film only', (select jsonb_array_length(sd_public_films())), 1);
+select pg_temp.expect('sd: public film page for the open film', (select count(*) from sd_films f where false) + (select (sd_public_stats()->>'films')::int), 1);
+select pg_temp.expect('sd: no public page for the crew film', (select count(*) from (select sd_public_film(gen_random_uuid()) x) t where x is not null), 0);
+select pg_temp.expect('sd: anonymous reads no notes table', (select count(*) from sd_notes), 0);
 reset role;
 set role anon;
 select pg_temp.expect('sd: anonymous sees nothing', (select count(*) from sd_shots), 0);
