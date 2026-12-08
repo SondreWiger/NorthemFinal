@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { SiteShell } from '@/shell';
 import { SITE_CONFIG } from '@/sites';
+import { houseMeta } from '@/house-meta';
 import './site.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Northem Productions', template: '%s · Northem Productions' },
+  ...houseMeta('prod'),
+  title: { absolute: 'Northem Productions', template: '%s · Northem Productions' },
   description: SITE_CONFIG.prod.description,
 };
 
