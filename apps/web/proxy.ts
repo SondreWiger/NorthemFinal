@@ -34,7 +34,7 @@ export async function proxy(request: NextRequest) {
 // the library itself needs one (a Northem account works too). Signed-out
 // visitors to / see the landing page; to anything else, the sign-in page.
 // Without Supabase (local preview) the library runs open on demo data.
-const STILLROOM_PUBLIC = ['/welcome', '/login', '/signup', '/forgot', '/auth', '/terms', '/privacy', '/cookies'];
+const STILLROOM_PUBLIC = ['/welcome', '/login', '/signup', '/forgot', '/auth', '/terms', '/privacy', '/cookies', '/guidelines', '/copyright', '/explore', '/film', '/s'];
 
 async function stillroom(request: NextRequest, url: URL, setCookie: string | null) {
   const path = url.pathname;

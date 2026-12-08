@@ -8,6 +8,8 @@ export function Legal({ title, intro, children }: { title: string; intro: string
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/cookies">Cookies</Link>
+        <Link href="/guidelines">Guidelines</Link>
+        <Link href="/copyright">Copyright</Link>
       </nav>
       <article>
         <h1>{title}</h1>

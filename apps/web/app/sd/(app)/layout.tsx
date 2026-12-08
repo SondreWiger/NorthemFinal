@@ -17,7 +17,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="topright">
           <Link href="/add" className="btn btn-sm">Add stills</Link>
           {demo ? <span className="dim" style={{ fontSize: 12 }}>Demo</span> : null}
-          <Link href="/account" className="avatar" title={`${me.name}: account`} aria-label="Account">{initials}</Link>
+          <Link href="/account" className="avatar" title={`${me.name}: account`} aria-label="Account">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {me.avatar ? <img src={me.avatar} alt="" /> : initials}
+          </Link>
         </div>
       </header>
       {children}

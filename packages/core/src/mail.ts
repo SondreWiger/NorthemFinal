@@ -77,3 +77,8 @@ export function replyMail(p: { brand: string; subject: string; body: string }) {
 export function chargeMail(p: { brand: string; title: string; lines: string[]; url: string; foot?: string }) {
   return { subject: p.title, ...layout(p.brand, p.title, p.lines, { label: 'Open the charging list', url: p.url }, p.foot ?? 'Mark them charged on the charging list, or scan them in Gear → Scan.') };
 }
+
+/** A plain notice with an optional button, for tools that need one-off mails. */
+export function noticeMail(p: { brand: string; title: string; paragraphs: string[]; cta?: { label: string; url: string }; foot?: string }) {
+  return { subject: p.title, ...layout(p.brand, p.title, p.paragraphs, p.cta, p.foot) };
+}

@@ -26,6 +26,14 @@ export interface Engine {
   close(): void;
 }
 
+/** Still formats we take: what browsers read, plus what ffmpeg can turn into a picture. */
+export const IMAGE_ACCEPT = ['image/*', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.heic', '.heif', '.jxl', '.tif', '.tiff', '.dpx', '.exr', '.bmp', '.tga', '.psd', '.hdr', '.ppm', '.pgm', '.pcx', '.sgi', '.jp2', '.j2k', '.qoi'].join(',');
+export function looksLikeImage(f: File) {
+  if (f.type.startsWith('image/')) return true;
+  const ext = f.name.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] ?? '';
+  return IMAGE_ACCEPT.split(',').includes(ext);
+}
+
 export const VIDEO_ACCEPT = [
   'video/*', '.mkv', '.mk3d', '.webm', '.mp4', '.m4v', '.mov', '.qt', '.avi', '.divx', '.xvid', '.wmv', '.asf', '.flv', '.f4v', '.swf',
   '.mpg', '.mpeg', '.mpe', '.m1v', '.m2v', '.mp2', '.vob', '.ts', '.mts', '.m2ts', '.tsv', '.3gp', '.3g2', '.ogv', '.ogg', '.ogm',
@@ -315,6 +323,26 @@ export async function openFFmpeg(file: File, onStatus?: (s: string) => void): Pr
     },
   };
   return engine;
+}
+
+/** One picture from any image (or video) file ffmpeg can read: TIFF, DPX, EXR, PSD, TGA, BMP… as PNG. */
+export async function decodeImage(file: File): Promise<Blob> {
+  const ff = await loadFFmpeg();
+  const dir = `/im${Math.random().toString(36).slice(2, 8)}`;
+  const out = `${dir}.png`;
+  await ff.createDir(dir);
+  await ff.mount('WORKERFS' as import('@ffmpeg/ffmpeg').FFFSType, { files: [file] }, dir);
+  try {
+    await ff.exec(['-hide_banner', '-nostdin', '-i', `${dir}/${file.name}`, '-frames:v', '1', '-update', '1', '-pix_fmt', 'rgba', out]);
+    const data = await ff.readFile(out);
+    await ff.deleteFile(out).catch(() => undefined);
+    return new Blob([data as Uint8Array<ArrayBuffer>], { type: 'image/png' });
+  } catch {
+    throw new Error('Can’t read this file. Export it as JPEG, PNG or TIFF.');
+  } finally {
+    await ff.unmount(dir).catch(() => undefined);
+    await ff.deleteDir(dir).catch(() => undefined);
+  }
 }
 
 async function thumbFromBlob(b: Blob, t: number): Promise<Thumb> {

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { PAGE, activeFilters, facets, listFilms, parseQuery, searchShots } from '@/shots/data';
+import { PAGE, activeFilters, facets, listFilms, noteCounts, parseQuery, searchShots, session } from '@/shots/data';
+import { FirstRun } from '@/shots/ui/first-run';
 import { libHref, toggle } from '@/shots/query';
 import { FACETS, FOCAL_BANDS, HUES, label } from '@/shots/vocab';
 import { StillGrid } from '@/shots/ui/still';
@@ -9,7 +10,8 @@ import type { Query } from '@/shots/types';
 
 export default async function Library(props: PageProps<'/sd'>) {
   const q = parseQuery(await props.searchParams);
-  const [{ shots, total }, f, films] = await Promise.all([searchShots(q), facets(), listFilms()]);
+  const [{ shots, total }, f, films, { me }] = await Promise.all([searchShots(q), facets(), listFilms(), session()]);
+  const notes = await noteCounts(shots.map((s) => s.id));
   const film = q.film ? films.find((x) => x.id === q.film) : null;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const n = activeFilters(q);
@@ -71,7 +73,8 @@ export default async function Library(props: PageProps<'/sd'>) {
           <PickAll ids={shots.map((s) => s.id)} label="Select page" />
           <SortSelect value={q.sort} hrefs={{ new: libHref(q, { sort: 'new' }), film: libHref(q, { sort: 'film' }), focal: libHref(q, { sort: 'focal' }) }} />
         </div>
-        {shots.length ? <StillGrid shots={shots} /> : (
+        <FirstRun name={me.name} />
+        {shots.length ? <StillGrid shots={shots} notes={notes} /> : (
           <div className="empty">
             <p><b>No stills match these filters.</b></p>
             <p className="dim">Remove a filter, or <Link href="/add">add the film you have in mind</Link>.</p>

@@ -4,6 +4,7 @@ import { myOrgs } from '@/shots/data';
 import { saveFilm } from '@/shots/actions';
 import { FilmFields } from '@/shots/ui/fields';
 import { ActionForm } from '@/shots/ui/forms';
+import { FilmLookup } from '@/shots/ui/film-lookup';
 
 export const metadata: Metadata = { title: 'New film' };
 
@@ -17,6 +18,7 @@ export default async function NewFilm() {
         <p className="dim">Your own work or a reference film. You add stills on the next step.</p>
       </div></header>
       <ActionForm action={saveFilm} submit="Save and add stills">
+        <FilmLookup />
         <FilmFields orgs={orgs} />
       </ActionForm>
     </main>
