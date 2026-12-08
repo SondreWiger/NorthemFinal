@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { resolve } from '@/shots/youtube';
+import { resolve, ytFetch } from '@/shots/youtube';
 import { signedIn } from '@/shots/route-auth';
 
 export const maxDuration = 60;
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
     // The `range` query parameter is how YouTube's own player asks for bytes.
     const u = new URL(url);
     u.searchParams.set('range', `${start}-${end}`);
-    const up = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: '*/*' }, signal: req.signal }).catch(() => null);
+    const up = await ytFetch(u, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: '*/*' }, signal: req.signal }).catch(() => null);
     if (!up) return new NextResponse('YouTube could not be reached.', { status: 502 });
     // A 403 usually means the URL belongs to another instance's IP or expired: resolve again once.
     if (up.status === 403 && !fresh) { await up.body?.cancel(); continue; }
