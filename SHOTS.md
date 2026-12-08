@@ -33,7 +33,7 @@ The app calls Cinderra's partner API, `POST /api/partner/v1/import` (added in mi
 
 ## Setup
 
-1. Run `supabase/migrations/0020_shots.sql`, then `0021_stillroom_review.sql`, then `0022_stillroom_notes.sql`, in the Supabase SQL editor (or `supabase db push`).
+1. Run `supabase/migrations/0020_shots.sql`, then `0021_stillroom_review.sql`, then `0022_stillroom_notes.sql`, then `0023_stillroom_upload_readback.sql` (lets uploads read their new file back; without it uploads fail with "new row violates row-level security policy"), in the Supabase SQL editor (or `supabase db push`).
 2. Vercel: add the domain `sd.northem.group` to the existing **northem-web** project (no new project).
 3. Env on northem-web (most are already there): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `COOKIE_DOMAIN=.northem.group`, `NEXT_PUBLIC_PORTAL_URL`, plus `SUITE_SECRET_CINDERRA` (same value as the portal's) and `CINDERRA_BASE_URL=https://cinderra.fun`.
 4. Supabase Auth → Redirect URLs: add `https://sd.northem.group/**`.
