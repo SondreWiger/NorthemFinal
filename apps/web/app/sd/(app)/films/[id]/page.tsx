@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getFilm, stillUrl } from '@/shots/data';
+import { getFilm, thumbUrl } from '@/shots/data';
 import { FILM_KIND, VISIBILITY, label } from '@/shots/vocab';
 import { StillGrid } from '@/shots/ui/still';
 import { PickAll } from '@/shots/ui/tray';
@@ -29,7 +29,7 @@ export default async function FilmPage(props: PageProps<'/sd/films/[id]'>) {
       <header className="filmhead">
         <div className="film-cover">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {cover ? <img src={stillUrl(cover.storage_path)} alt="" /> : <span>No stills yet</span>}
+          {cover ? <img src={thumbUrl(cover)} alt="" /> : <span>No stills yet</span>}
         </div>
         <div>
           <h1>{f.title}</h1>

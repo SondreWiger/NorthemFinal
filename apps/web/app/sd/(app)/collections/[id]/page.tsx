@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getCollection, myOrgs } from '@/shots/data';
+import { getCollection, myOrgs, stillUrl } from '@/shots/data';
+import { SD_URL } from '@/shots/seo';
 import { cinderraBoardHref, cinderraReady } from '@/shots/cinderra';
 import { deleteCollection, removeFromCollection, saveCollection } from '@/shots/actions';
-import { VISIBILITY, label } from '@/shots/vocab';
+import { FRAME_SIZE, LIGHT_KEY, VISIBILITY, label } from '@/shots/vocab';
 import { Still } from '@/shots/ui/still';
 import { PickAll } from '@/shots/ui/tray';
-import { SendCollection } from '@/shots/ui/collection-tools';
+import { DownloadZip, SendCollection, ShareLink, type ExportShot } from '@/shots/ui/collection-tools';
 import { ActionForm, Confirm } from '@/shots/ui/forms';
 
 export async function generateMetadata(props: PageProps<'/sd/collections/[id]'>): Promise<Metadata> {
@@ -20,6 +21,11 @@ export default async function CollectionPage(props: PageProps<'/sd/collections/[
   if (!r) notFound();
   const { collection: c, shots, mine } = r;
   const films = new Set(shots.map((s) => s.film_id)).size;
+  const exportShots: ExportShot[] = shots.map((s) => ({
+    id: s.id, url: stillUrl(s.storage_path), film: s.film.title, year: s.film.year, scene: s.scene, dp: s.film.cinematographer, director: s.film.director,
+    focal: s.focal_mm, aperture: s.aperture, camera: s.camera, lens: s.lens, size: label(FRAME_SIZE, s.frame_size) ?? null, light: label(LIGHT_KEY, s.light_key) ?? null,
+    timecode: s.timecode, tags: s.tags, page: `${SD_URL}/shot/${s.id}`,
+  }));
   return (
     <main className="page">
       <Link href="/collections" className="crumb">← Collections</Link>
@@ -33,6 +39,13 @@ export default async function CollectionPage(props: PageProps<'/sd/collections/[
           <SendCollection id={c.id} name={c.name} shotIds={shots.map((s) => s.id)} ready={cinderraReady()} boardHref={c.cinderra_board_id ? cinderraBoardHref(c.cinderra_board_id) : null} />
         </div>
       </header>
+
+      <div className="row colbar">
+        <DownloadZip name={c.name} shots={exportShots} />
+        <Link className="btn" href={`/collections/${c.id}/sheet`} target="_blank">Contact sheet (print / PDF)</Link>
+      </div>
+
+      {mine ? <ShareLink id={c.id} token={c.share_token ?? null} base={SD_URL} /> : null}
 
       {mine ? (
         <details className="card" style={{ marginBottom: 16 }}>

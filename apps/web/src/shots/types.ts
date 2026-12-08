@@ -42,6 +42,8 @@ export interface Shot {
   pack_id?: string | null;
   review_status?: Review;
   storage_path: string;
+  thumb_path?: string | null;
+  file_hash?: string | null;
   width: number | null;
   height: number | null;
   palette: string[];
@@ -90,6 +92,7 @@ export interface Collection {
   name: string;
   description: string | null;
   cinderra_board_id: string | null;
+  share_token?: string | null;
   created_at: string;
   updated_at: string;
   count: number;
@@ -127,3 +130,26 @@ export interface Pack {
   shots: Shot[];
   submitter?: string;
 }
+
+/** A note on a still, optionally pointing at a spot (x, y) or a box (x, y, w, h), as fractions of the frame. */
+export interface Note {
+  id: string;
+  shot_id: string;
+  author_id: string;
+  body: string;
+  shared: boolean;
+  x: number | null; y: number | null; w: number | null; h: number | null;
+  colour: string | null;
+  created_at: string;
+  updated_at: string;
+  author?: string;
+  mine?: boolean;
+}
+
+/** What a signed-out visitor may see of a film. */
+export interface PublicFilm {
+  film: Film;
+  shots: (Pick<Shot, 'id' | 'storage_path' | 'thumb_path' | 'width' | 'height' | 'palette' | 'hue' | 'scene' | 'description' | 'focal_mm' | 'aperture' | 'frame_size' | 'shot_type' | 'light_key' | 'int_ext' | 'time_of_day' | 'camera' | 'lens' | 'film_stock' | 'aspect_ratio' | 'tags'>)[];
+  total: number;
+}
+export interface PublicFilmRef { id: string; title: string; year: number | null; director: string | null; cinematographer: string | null; kind: string; updated_at: string; shots: number; cover: string | null }

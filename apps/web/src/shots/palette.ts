@@ -63,21 +63,50 @@ export function analyse(data: Uint8ClampedArray): { palette: string[]; hue: stri
   return { palette: palette.map((c) => hex(...c)), hue };
 }
 
-/** Shrink to at most `max` px on the long side as JPEG, and analyse a 64 px copy. */
-export async function prepare(file: File, max = 2400) {
-  const bmp = await createImageBitmap(file);
+const encode = (c: HTMLCanvasElement, q: number) => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not encode'))), 'image/jpeg', q));
+
+/** Browsers read JPEG, PNG, WebP, GIF, AVIF (and HEIC on Safari). Everything else goes through ffmpeg. */
+async function decode(file: File): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    const { decodeImage } = await import('./video');
+    const png = await decodeImage(file);
+    return createImageBitmap(png);
+  }
+}
+
+function draw(bmp: ImageBitmap, max: number) {
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
   const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  c.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
-  const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not encode'))), 'image/jpeg', 0.88));
-  const sw = 64, sh = Math.max(1, Math.round((64 * h) / w));
+  c.width = Math.max(1, Math.round(bmp.width * scale)); c.height = Math.max(1, Math.round(bmp.height * scale));
+  const g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+
+/**
+ * Shrink to at most `max` px on the long side as JPEG, make a 640 px
+ * thumbnail for grids, and analyse a 64 px copy for the palette.
+ */
+export async function prepare(file: File, max = 2400) {
+  const bmp = await decode(file);
+  const c = draw(bmp, max);
+  const t = draw(bmp, 640);
+  const [blob, thumb] = await Promise.all([encode(c, 0.88), encode(t, 0.8)]);
+  const sw = 64, sh = Math.max(1, Math.round((64 * c.height) / c.width));
   const s = document.createElement('canvas');
   s.width = sw; s.height = sh;
   const ctx = s.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(bmp, 0, 0, sw, sh);
   const { palette, hue } = analyse(ctx.getImageData(0, 0, sw, sh).data);
   bmp.close();
-  return { blob, width: w, height: h, palette, hue };
+  return { blob, thumb, width: c.width, height: c.height, palette, hue };
+}
+
+/** SHA-1 of the original file, to spot a still that is already in the film. */
+export async function fileHash(file: Blob): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-1', await file.arrayBuffer());
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

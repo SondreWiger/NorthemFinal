@@ -1,10 +1,16 @@
+import type { NextRequest } from 'next/server';
 import { siteUrl } from '@northem/core/env';
-import { isStillroomHost, siteForHost } from '@/host-site';
+import { SD_URL, isStillroomHost } from '@/shots/seo';
+import { siteForHost } from '@/host-site';
 
-export function GET(request: Request) {
-  const host = request.headers.get('host') ?? '';
-  const body = isStillroomHost(host)
-    ? `User-agent: *\nAllow: /$\nAllow: /terms\nAllow: /privacy\nAllow: /cookies\nDisallow: /\n\nSitemap: https://${host.split(':')[0]}/sitemap.xml\n`
-    : `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl(siteForHost(host), '/sitemap.xml')}\n`;
-  return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+// One deployment serves several hosts, so robots.txt depends on the host.
+export function GET(req: NextRequest) {
+  const host = req.headers.get('host') ?? '';
+  const sd = isStillroomHost(host, req.cookies.get('nm_site')?.value);
+  const body = sd
+    ? ['User-agent: *', 'Allow: /welcome', 'Allow: /explore', 'Allow: /film/', 'Allow: /guidelines', 'Allow: /terms', 'Allow: /privacy', 'Allow: /cookies', 'Allow: /copyright',
+       'Disallow: /s/', 'Disallow: /api/', 'Disallow: /account', 'Disallow: /shot/', 'Disallow: /films/', 'Disallow: /collections', 'Disallow: /review', 'Disallow: /submissions',
+       '', `Sitemap: ${SD_URL}/sitemap.xml`, ''].join('\n')
+    : ['User-agent: *', 'Allow: /', '', `Sitemap: ${siteUrl(siteForHost(host), '/sitemap.xml')}`, ''].join('\n');
+  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }

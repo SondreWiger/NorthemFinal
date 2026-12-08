@@ -5,7 +5,7 @@ import { revalidatePath as revalidateRoute } from 'next/cache';
 
 // Pages are served at /x on sd.northem.group but live under app/sd/x.
 const revalidatePath = (path: string) => revalidateRoute(path === '/' ? '/sd' : `/sd${path}`);
-import { session, shotsByIds, stillUrl } from './data';
+import { filesOf, session, shotsByIds, stillUrl } from './data';
 import { cinderraBoardHref, cinderraReady, importToCinderra } from './cinderra';
 import {
   ANGLE, COLOUR_TONE, COMPOSITION, FILM_KIND, FRAME_SIZE, HUES, INT_EXT, LENS_TYPE, LIGHT_DIRECTION, LIGHT_KEY,
@@ -91,9 +91,9 @@ export async function deleteFilm(fd: FormData) {
   const { db } = await session();
   const id = String(fd.get('id') ?? '');
   if (!db || !isId(id)) return;
-  const { data: shots } = await db.from('sd_shots').select('storage_path').eq('film_id', id);
+  const { data: shots } = await db.from('sd_shots').select('storage_path, thumb_path').eq('film_id', id);
   await db.from('sd_films').delete().eq('id', id);
-  const paths = (shots ?? []).map((s) => s.storage_path as string);
+  const paths = filesOf(shots ?? []);
   if (paths.length) await db.storage.from('shots').remove(paths);
   revalidatePath('/');
   redirect('/films');
@@ -104,8 +104,19 @@ export async function deleteFilm(fd: FormData) {
 // ---------------------------------------------------------------------------
 
 export interface NewShot {
-  storage_path: string; width: number; height: number; palette: string[]; hue: string | null;
+  storage_path: string; thumb_path?: string | null; file_hash?: string | null;
+  width: number; height: number; palette: string[]; hue: string | null;
   scene?: string; timecode?: string;
+}
+
+/** Which of these files (SHA-1 of the original) does the film already have? */
+export async function knownHashes(filmId: string, hashes: string[]): Promise<string[]> {
+  const { db } = await session();
+  if (!db || !isId(filmId)) return [];
+  const clean = hashes.filter((h) => /^[0-9a-f]{40}$/.test(h)).slice(0, 500);
+  if (!clean.length) return [];
+  const { data } = await db.rpc('sd_known_hashes', { p_film: filmId, p_hashes: clean });
+  return (data ?? []) as string[];
 }
 
 /** After the browser has uploaded the stills: one row each, with the shared details from the form. */
@@ -132,6 +143,8 @@ export async function addShots(filmId: string, uploads: NewShot[], fd: FormData,
       film_id: filmId,
       pack_id: packId && isId(packId) ? packId : null,
       storage_path: u.storage_path,
+      thumb_path: typeof u.thumb_path === 'string' && u.thumb_path.startsWith(`${me.id}/`) ? u.thumb_path : null,
+      file_hash: typeof u.file_hash === 'string' && /^[0-9a-f]{40}$/.test(u.file_hash) ? u.file_hash : null,
       width: Number.isFinite(u.width) ? Math.round(u.width) : null,
       height: Number.isFinite(u.height) ? Math.round(u.height) : null,
       palette: Array.isArray(u.palette) ? u.palette.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6) : [],
@@ -143,7 +156,7 @@ export async function addShots(filmId: string, uploads: NewShot[], fd: FormData,
   if (!rows.length) return { message: 'Upload the stills first.' };
   const { error } = await db.from('sd_shots').insert(rows);
   if (error) {
-    await db.storage.from('shots').remove(rows.map((r) => r.storage_path));
+    await db.storage.from('shots').remove(filesOf(rows));
     return { message: error.message };
   }
   revalidatePath('/');
@@ -166,9 +179,9 @@ export async function deleteShot(fd: FormData) {
   const { db } = await session();
   const id = String(fd.get('id') ?? '');
   if (!db || !isId(id)) return;
-  const { data } = await db.from('sd_shots').delete().eq('id', id).select('film_id, storage_path').maybeSingle();
+  const { data } = await db.from('sd_shots').delete().eq('id', id).select('film_id, storage_path, thumb_path').maybeSingle();
   if (data) {
-    await db.storage.from('shots').remove([data.storage_path as string]);
+    await db.storage.from('shots').remove(filesOf([data]));
     redirect(`/films/${data.film_id}`);
   }
   redirect('/');
@@ -243,7 +256,7 @@ export async function deleteCollection(fd: FormData) {
 /** The tray lives in the browser; this turns its ids into thumbnails. */
 export async function trayShots(ids: string[]) {
   const shots = await shotsByIds(Array.isArray(ids) ? ids : []);
-  return shots.map((s) => ({ id: s.id, src: stillUrl(s.storage_path), title: s.film.title, year: s.film.year, scene: s.scene, w: s.width, h: s.height }));
+  return shots.map((s) => ({ id: s.id, src: stillUrl(s.thumb_path || s.storage_path), title: s.film.title, year: s.film.year, scene: s.scene, w: s.width, h: s.height }));
 }
 
 async function origin() {
@@ -303,6 +316,7 @@ export async function reviewPack(_prev: Result | null, fd: FormData): Promise<Re
   if (!approve && !note) return { message: 'Say why, so the person who sent it can fix it.' };
   const { error } = await db.rpc('sd_review_pack', { p_pack: id, p_approve: approve, p_note: note || null });
   if (error) return { message: error.message };
+  await tellSubmitter(db, id, approve, note).catch((e) => console.warn('[stillroom] review mail', e));
   revalidatePath('/review');
   revalidatePath('/');
   return { ok: true, message: approve ? 'Approved. It’s in the public library now.' : 'Rejected. The sender sees your reason.' };
@@ -327,9 +341,101 @@ export async function withdrawPack(fd: FormData) {
   const { db } = await session();
   const id = fd.get('id');
   if (!db || !isId(id)) return;
-  const { data: shots } = await db.from('sd_shots').select('storage_path').eq('pack_id', id);
+  const { data: shots } = await db.from('sd_shots').select('storage_path, thumb_path').eq('pack_id', id);
   await db.from('sd_shots').delete().eq('pack_id', id);
   const { error } = await db.from('sd_packs').delete().eq('id', id);
-  if (!error && shots?.length) await db.storage.from('shots').remove(shots.map((s) => s.storage_path as string));
+  if (!error && shots?.length) await db.storage.from('shots').remove(filesOf(shots));
   revalidatePath('/submissions');
+}
+
+// ---------------------------------------------------------------------------
+// Notes and marks on stills
+// ---------------------------------------------------------------------------
+
+export type NoteInput = { body: string; shared: boolean; x?: number | null; y?: number | null; w?: number | null; h?: number | null };
+
+const frac = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, Math.round(v * 10000) / 10000)) : null);
+
+function noteRow(n: NoteInput) {
+  const x = frac(n.x), y = frac(n.y);
+  const point = x != null && y != null;
+  const w = point ? frac(n.w) : null, h = point ? frac(n.h) : null;
+  const box = w != null && h != null && w > 0.005 && h > 0.005;
+  return {
+    body: String(n.body ?? '').trim().slice(0, 2000), shared: Boolean(n.shared),
+    x: point ? x : null, y: point ? y : null, w: box ? Math.min(w, 1 - x!) : null, h: box ? Math.min(h, 1 - y!) : null,
+  };
+}
+
+export async function addNote(shotId: string, n: NoteInput): Promise<Result> {
+  const { db } = await session();
+  if (!db) return DEMO;
+  if (!isId(shotId)) return { message: 'Unknown still.' };
+  const row = noteRow(n);
+  if (!row.body) return { message: 'Write something first.' };
+  const { data, error } = await db.from('sd_notes').insert({ shot_id: shotId, ...row }).select('id').single();
+  if (error) return { message: error.message };
+  revalidatePath(`/shot/${shotId}`);
+  return { ok: true, id: data.id as string };
+}
+
+export async function updateNote(id: string, n: NoteInput): Promise<Result> {
+  const { db } = await session();
+  if (!db) return DEMO;
+  if (!isId(id)) return { message: 'Unknown note.' };
+  const row = noteRow(n);
+  if (!row.body) return { message: 'A note can’t be empty. Delete it instead.' };
+  const { data, error } = await db.from('sd_notes').update(row).eq('id', id).select('shot_id').maybeSingle();
+  if (error || !data) return { message: error?.message ?? 'Only the author can edit a note.' };
+  revalidatePath(`/shot/${data.shot_id}`);
+  return { ok: true };
+}
+
+export async function deleteNote(id: string): Promise<Result> {
+  const { db } = await session();
+  if (!db) return DEMO;
+  if (!isId(id)) return { message: 'Unknown note.' };
+  const { data, error } = await db.from('sd_notes').delete().eq('id', id).select('shot_id').maybeSingle();
+  if (error || !data) return { message: error?.message ?? 'Could not delete this note.' };
+  revalidatePath(`/shot/${data.shot_id}`);
+  return { ok: true };
+}
+
+/** Emails the sender of a pack when it has been decided on, unless they turned that off. */
+async function tellSubmitter(db: NonNullable<Awaited<ReturnType<typeof session>>['db']>, packId: string, approved: boolean, note: string) {
+  const { hasServiceRole, supabaseAdmin } = await import('@northem/core/supabase/admin');
+  if (!hasServiceRole()) return;
+  const { data: pack } = await db.from('sd_packs').select('submitted_by, film:sd_films(id, title, year), shots:sd_shots(count)').eq('id', packId).maybeSingle();
+  if (!pack) return;
+  const { data } = await supabaseAdmin().auth.admin.getUserById(pack.submitted_by as string);
+  const user = data.user;
+  if (!user?.email || user.user_metadata?.sd_review_mail === false) return;
+  const film = pack.film as unknown as { id: string; title: string; year: number | null } | null;
+  const n = (pack.shots as unknown as { count: number }[] | null)?.[0]?.count ?? 0;
+  const h = await headers();
+  const base = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'sd.northem.group'}`;
+  const name = film ? `${film.title}${film.year ? ` (${film.year})` : ''}` : 'your film';
+  const { sendMail, noticeMail } = await import('@northem/core/mail');
+  const mail = noticeMail({
+    brand: 'Stillroom',
+    title: approved ? `Your stills from ${name} are in the library` : `Your pack for ${name} needs another look`,
+    paragraphs: approved
+      ? [`A reviewer approved the ${n} ${n === 1 ? 'still' : 'stills'} you sent. They are in the public library now, searchable by everyone.`, ...(note ? [`Note from the reviewer: “${note}”`] : []), 'Thank you for adding to it.']
+      : [`A reviewer couldn’t approve the pack you sent for ${name}.`, `Why: “${note}”`, 'Fix what they mention and send it again. The guidelines say what reviewers look for.'],
+    cta: approved && film ? { label: 'See the film', url: `${base}/films/${film.id}` } : { label: 'Open your submissions', url: `${base}/submissions` },
+    foot: 'You get this because you sent a pack to Stillroom. Turn these emails off on your account page.',
+  });
+  await sendMail({ to: user.email, ...mail });
+}
+
+/** Turns a collection's share link on (a fresh random token) or off. Owner only, by RLS. */
+export async function setShareLink(collectionId: string, on: boolean): Promise<Result> {
+  const { db, me } = await session();
+  if (!db) return on ? { ok: true, id: 'demo-share-link-000001' } : { ok: true };
+  if (!isId(collectionId)) return { message: 'Unknown collection.' };
+  const token = on ? Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString('base64url') : null;
+  const { data, error } = await db.from('sd_collections').update({ share_token: token }).eq('id', collectionId).eq('owner_id', me.id).select('id').maybeSingle();
+  if (error || !data) return { message: error?.message ?? 'Only the owner can share a collection.' };
+  revalidatePath(`/collections/${collectionId}`);
+  return { ok: true, id: token ?? undefined };
 }
