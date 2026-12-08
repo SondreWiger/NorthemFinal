@@ -1,5 +1,6 @@
 import 'server-only';
 import { Innertube } from 'youtubei.js';
+export { videoId } from '@/shots/yt-link';
 
 /**
  * YouTube for the frame generator. We never store or re-host the video: the
@@ -24,24 +25,6 @@ let tube: Promise<Innertube> | null = null;
 function yt() {
   tube ??= Innertube.create({ retrieve_player: true, generate_session_locally: true }).catch((e) => { tube = null; throw e; });
   return tube;
-}
-
-/** Accepts a full URL (watch, youtu.be, shorts, embed, live) or a bare 11-character id. */
-export function videoId(input: string): string | null {
-  const s = input.trim();
-  if (/^[\w-]{11}$/.test(s)) return s;
-  try {
-    const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
-    const host = u.hostname.replace(/^(www|m|music)\./, '');
-    if (host === 'youtu.be') return u.pathname.slice(1, 12).match(/^[\w-]{11}$/)?.[0] ?? null;
-    if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-      const v = u.searchParams.get('v');
-      if (v && /^[\w-]{11}$/.test(v)) return v;
-      const m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/);
-      return m?.[1] ?? null;
-    }
-  } catch { /* not a URL */ }
-  return null;
 }
 
 type Resolved = { info: YtInfo; urls: Map<number, string>; expires: number };
