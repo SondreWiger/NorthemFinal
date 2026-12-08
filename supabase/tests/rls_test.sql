@@ -451,6 +451,24 @@ select pg_temp.expect('sd: moderator takes down a shared note', (select count(*)
 reset role;
 set role anon;
 select pg_temp.expect('sd: share link shows public + owner''s approved stills', (select jsonb_array_length(sd_shared_collection('share-token-abcdef-123456')->'shots')), 2);
+
+-- 0023: uploading a still reads the new object back; it must pass even when
+-- Storage leaves owner empty (it may only fill owner_id).
+reset role; set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ac';
+do $$ declare v uuid; begin
+  insert into storage.objects (bucket_id, name) values ('shots', '00000000-0000-0000-0000-0000000000ac/new.jpg') returning id into v;
+  perform set_config('sd.t_upload', coalesce(v::text, ''), false);
+end $$;
+select pg_temp.expect('sd: upload into own shots folder reads back', (select count(*) from storage.objects where bucket_id = 'shots' and name = '00000000-0000-0000-0000-0000000000ac/new.jpg'), 1);
+do $$ begin
+  begin
+    insert into storage.objects (bucket_id, name) values ('shots', '00000000-0000-0000-0000-0000000000ca/nope.jpg');
+    perform set_config('sd.t_other', 'inserted', false);
+  exception when insufficient_privilege then perform set_config('sd.t_other', 'refused', false);
+  end;
+end $$;
+select pg_temp.expect('sd: upload into someone else''s folder is refused', (select case when current_setting('sd.t_other') = 'refused' then 1 else 0 end), 1);
+reset request.jwt.claim.sub; reset role; set role anon;
 select pg_temp.expect('sd: wrong share token shows nothing', (select count(*) from (select sd_shared_collection('share-token-wrong-0000000') x) t where x is not null), 0);
 select pg_temp.expect('sd: public film list has the open film only', (select jsonb_array_length(sd_public_films())), 1);
 select pg_temp.expect('sd: public film page for the open film', (select count(*) from sd_films f where false) + (select (sd_public_stats()->>'films')::int), 1);
