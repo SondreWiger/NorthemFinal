@@ -1,5 +1,6 @@
 import 'server-only';
 import { Innertube } from 'youtubei.js';
+import { fetch as proxyFetch, ProxyAgent } from 'undici';
 export { videoId } from '@/shots/yt-link';
 
 /**
@@ -17,13 +18,55 @@ export { videoId } from '@/shots/yt-link';
 export type YtFormat = { itag: number; mime: string; width: number; height: number; fps: number; bitrate: number; size: number | null; hdr: boolean; label: string };
 export type YtInfo = { id: string; title: string; channel: string; duration: number; thumb: string | null; formats: YtFormat[] };
 
+/*
+ * YouTube answers big cloud networks (Vercel included) with "Sign in to
+ * confirm you're not a bot". Two optional settings on the server get past it:
+ *
+ * - YOUTUBE_PROXY: an http(s) proxy URL, ideally a residential one. Every
+ *   YouTube request, the video bytes included, goes through it.
+ * - YOUTUBE_COOKIE: the Cookie header of a signed-in spare YouTube account.
+ *   Requests are made as that account, which YouTube may flag.
+ *
+ * Both can be set together. Neither is needed for local use.
+ */
+const COOKIE = process.env.YOUTUBE_COOKIE?.trim() || undefined;
+const PROXY = process.env.YOUTUBE_PROXY?.trim() || undefined;
+
+/** Which way round the block is switched on, for the error message. */
+export const ytAccess = { cookie: Boolean(COOKIE), proxy: Boolean(PROXY) };
+
+let agent: ProxyAgent | null = null;
+/** fetch for every YouTube request: through YOUTUBE_PROXY when it is set. */
+export const ytFetch: typeof fetch = PROXY
+  ? (input, init) => {
+      agent ??= new ProxyAgent(PROXY);
+      const req = input instanceof Request ? input : null;
+      const method = init?.method ?? req?.method ?? 'GET';
+      const body = init?.body ?? (req && method !== 'GET' && method !== 'HEAD' ? req.body : undefined);
+      return proxyFetch(req ? req.url : String(input), {
+        method, body: body as never, headers: (init?.headers ?? req?.headers) as never,
+        redirect: init?.redirect ?? req?.redirect, signal: init?.signal ?? req?.signal,
+        dispatcher: agent, ...(body ? { duplex: 'half' } : {}),
+      } as never) as unknown as Promise<Response>;
+    }
+  : (input, init) => fetch(input, init);
+
 // Clients that tend to hand out playable URLs without a proof-of-origin token.
-// YouTube changes this often, so we try them in turn.
-const CLIENTS = ['ANDROID_VR', 'TV', 'IOS', 'WEB_EMBEDDED', 'WEB'] as const;
+// YouTube changes this often, so we try them in turn. Signed in, only the
+// clients that accept cookies count (the Android VR and iOS ones do not).
+const CLIENTS = COOKIE
+  ? (['TV', 'WEB_EMBEDDED', 'MWEB', 'WEB'] as const)
+  : (['ANDROID_VR', 'TV', 'IOS', 'WEB_EMBEDDED', 'WEB'] as const);
 
 let tube: Promise<Innertube> | null = null;
 function yt() {
-  tube ??= Innertube.create({ retrieve_player: true, generate_session_locally: true }).catch((e) => { tube = null; throw e; });
+  tube ??= Innertube.create({
+    retrieve_player: true,
+    // A signed-in session needs YouTube's own visitor data, not a local one.
+    generate_session_locally: !COOKIE,
+    cookie: COOKIE,
+    fetch: ytFetch,
+  }).catch((e) => { tube = null; throw e; });
   return tube;
 }
 
