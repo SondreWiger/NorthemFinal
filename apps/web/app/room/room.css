@@ -183,3 +183,30 @@ circle.rp-h:not(.rp-h-rot) { cursor: move; }
   .rp-left { border-right: none; border-top: 1px solid var(--line); }
   .rp-libgrid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 }
+
+/* ---------- finer control ---------- */
+.rp-tog select { height: 24px; padding: 0 6px; background: var(--bg); border: 1px solid var(--line2); border-radius: 5px; font-size: 12px; color: var(--fg); outline: none; }
+.rp-zoom { position: absolute; left: 10px; top: 10px; display: flex; background: rgba(21,21,22,.92); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.rp-zoom button { height: 26px; min-width: 28px; padding: 0 7px; background: none; border: none; color: var(--fg2); cursor: pointer; font-size: 14px; }
+.rp-zoom button.tech { font-size: 11px; min-width: 46px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.rp-zoom button:hover { background: var(--hover); color: var(--fg); }
+.rp-guide { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 5 4; pointer-events: none; }
+.rp-measure circle { fill: var(--accent); stroke: none; }
+.rp-screen { fill: #0b0b0c; stroke: #c7c5c0; fill-opacity: 1; }
+.rp-strong { opacity: 1; }
+.rp-rugline { stroke-dasharray: 2 3; fill-opacity: .35; }
+.rp-lib details > summary { list-style: none; cursor: pointer; display: flex; gap: 6px; user-select: none; }
+.rp-lib details > summary::-webkit-details-marker { display: none; }
+.rp-lib details > summary::before { content: '▸'; color: var(--fg3); width: 8px; }
+.rp-lib details[open] > summary::before { content: '▾'; }
+.rp-lib details > summary span { margin-left: auto; font-weight: 500; letter-spacing: 0; }
+.rp-lib details > summary:hover { color: var(--fg2); }
+.rp-rotrow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; align-items: end; }
+.rp-rotrow .rp-num { grid-column: 1 / -1; }
+.rp-rotrow .rp-num { margin-top: 0; }
+.rp-rotrow .rp-num > span { display: none; }
+.rp-btn-xs { height: 28px; padding: 0; font-size: 11px; font-family: var(--mono); font-weight: 500; }
+.rp-btn:disabled { opacity: .4; cursor: default; }
+.rp-num input:disabled { opacity: .5; }
+.rp-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--fg2); margin-top: 12px; cursor: pointer; }
+.rp-check input { accent-color: var(--accent); }

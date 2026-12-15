@@ -16,6 +16,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: React.ReactNode }[] =
   { id: 'room', label: 'Room', key: 'R', icon: <rect x={2.5} y={3.5} width={11} height={9} strokeWidth={2} /> },
   { id: 'door', label: 'Door', key: 'D', icon: <><path d="M3 13h10" strokeWidth={2} /><path d="M4 13V4a9 9 0 019 9" /></> },
   { id: 'window', label: 'Window', key: 'N', icon: <><rect x={2} y={6} width={12} height={4} /><path d="M2 8h12M8 6v4" /></> },
+  { id: 'measure', label: 'Measure', key: 'M', icon: <><path d="M2 11l9-9 3 3-9 9z" /><path d="M5 8l1.5 1.5M7 6l1.5 1.5M9 4l1.5 1.5" /></> },
 ];
 
 const SWATCHES = ['#e9e8e6', '#d8d3ca', '#a58a6a', '#7d7a74', '#55524d', '#3b3a38', '#2c2c2e', '#4f6b4a', '#6b7f8c', '#b5654a'];
@@ -27,7 +28,7 @@ export function Planner() {
   const [sel, setSel] = useState<Sel>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [mode, setMode] = useState<Mode>('split');
-  const [snap, setSnap] = useState(true);
+  const [snap, setSnap] = useState(5);
   const [dims, setDims] = useState(true);
   const [cut, setCut] = useState(true);
   const [fitKey, setFitKey] = useState(0);
@@ -125,7 +126,7 @@ export function Planner() {
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = CATALOG.filter((c) => !q || c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
+    const list = CATALOG.filter((c) => !q || `${c.name} ${c.group} ${c.tags ?? ''}`.toLowerCase().includes(q));
     return [...new Set(list.map((c) => c.group))].map((g) => ({ g, items: list.filter((c) => c.group === g) }));
   }, [query]);
 
@@ -160,7 +161,7 @@ export function Planner() {
         <div className="rp-right">
           <button className="rp-ib" onClick={undo} disabled={!past.length} title="Undo (Ctrl Z)"><svg viewBox="0 0 16 16" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M5 4L2 7l3 3" /><path d="M2 7h7a4 4 0 010 8H7" /></svg></button>
           <button className="rp-ib" onClick={redo} disabled={!future.length} title="Redo (Ctrl Shift Z)"><svg viewBox="0 0 16 16" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M11 4l3 3-3 3" /><path d="M14 7H7a4 4 0 000 8h2" /></svg></button>
-          <label className="rp-tog"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> Snap</label>
+          <label className="rp-tog" title="Snap step for drawing and moving">Snap <select value={snap} onChange={(e) => setSnap(Number(e.target.value))}>{[[0, 'Off'], [1, '1 cm'], [5, '5 cm'], [10, '10 cm'], [25, '25 cm']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           <label className="rp-tog"><input type="checkbox" checked={dims} onChange={(e) => setDims(e.target.checked)} /> Dimensions</label>
           <button className="rp-btn" onClick={() => setFitKey((k) => k + 1)} title="Fit plan (F)">Fit</button>
           <details className="rp-menu">
@@ -182,19 +183,20 @@ export function Planner() {
         <input className="rp-search" placeholder="Search furniture" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="rp-lib">
           {groups.map(({ g, items }) => (
-            <section key={g}>
-              <div className="rp-label">{g}</div>
+            <details key={g} open={!!query.trim() || g === 'Seating' || g === 'Tech'}>
+              <summary className="rp-label">{g}<span>{items.length}</span></summary>
               <div className="rp-libgrid">
                 {items.map((c) => (
                   <button key={c.kind} draggable onDragStart={(e) => { e.dataTransfer.setData('text/x-room-kind', c.kind); e.dataTransfer.effectAllowed = 'copy'; }}
-                    onClick={() => addAtCentre(c.kind)} title={`${c.name}: ${c.w} × ${c.d} × ${c.h} cm. Drag onto the plan.`}>
+                    onClick={() => addAtCentre(c.kind)} title={`${c.name}: ${c.w} × ${c.d} × ${c.h} cm${c.tags ? ` (${c.tags})` : ''}. Drag onto the plan.`}>
                     <Thumb kind={c.kind} />
                     <span>{c.name}</span>
                   </button>
                 ))}
               </div>
-            </section>
+            </details>
           ))}
+          {!groups.length && <p className="rp-note">Nothing called that yet.</p>}
         </div>
       </aside>
 
@@ -202,7 +204,7 @@ export function Planner() {
         {mode !== '3d' && (
           <div className="rp-pane">
             <Plan2D plan={plan} set={setPlan} checkpoint={checkpoint} sel={sel} setSel={setSel} tool={tool} setTool={setTool} snap={snap} fitKey={fitKey + (mode === 'split' ? 0.5 : 0)} showDims={dims} onCursor={setCursor} />
-            {!plan.walls.length && tool !== 'room' && tool !== 'wall' && (
+            {!plan.walls.length && !plan.items.length && tool !== 'room' && tool !== 'wall' && (
               <div className="rp-empty">
                 <p>Start with a room, then add doors, windows and furniture.</p>
                 <button className="rp-btn rp-primary" onClick={() => setTool('room')}>Draw a room</button>
@@ -244,15 +246,25 @@ function RoomMark() {
 
 // ---------- inspector ----------
 
-function Num({ label, value, onCommit, unit = 'cm', min, step = 1 }: { label: string; value: number; onCommit: (v: number) => void; unit?: string; min?: number; step?: number }) {
+function Num({ label, value, onCommit, unit = 'cm', min, step = 1, disabled }: { label: string; value: number; onCommit: (v: number) => void; unit?: string; min?: number; step?: number; disabled?: boolean }) {
   const [text, setText] = useState(String(Math.round(value * 10) / 10));
   const [focus, setFocus] = useState(false);
   useEffect(() => { if (!focus) setText(String(Math.round(value * 10) / 10)); }, [value, focus]);
   const done = () => { const v = parseFloat(text.replace(',', '.')); if (isFinite(v) && v !== value) onCommit(min != null ? Math.max(min, v) : v); setFocus(false); };
+  // Arrow keys step the value (Shift ×10), like a pro app's number fields.
+  const key = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const v = (parseFloat(text.replace(',', '.')) || 0) + (e.key === 'ArrowUp' ? 1 : -1) * step * (e.shiftKey ? 10 : 1);
+      const c = min != null ? Math.max(min, v) : v;
+      setText(String(Math.round(c * 10) / 10)); onCommit(c);
+    }
+  };
   return (
     <label className="rp-num">
       <span>{label}</span>
-      <div><input inputMode="decimal" value={text} step={step} onFocus={() => setFocus(true)} onChange={(e) => setText(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /><i>{unit}</i></div>
+      <div><input inputMode="decimal" value={text} disabled={disabled} onFocus={() => setFocus(true)} onChange={(e) => setText(e.target.value)} onBlur={done} onKeyDown={key} /><i>{unit}</i></div>
     </label>
   );
 }
@@ -271,11 +283,13 @@ function Inspector({ plan, sel, commit, setPlan, checkpoint, remove, duplicate, 
         <div className="rp-label">Size</div>
         <div className="rp-grid3"><Num label="Width" value={it.w} min={1} onCommit={(w) => set({ w })} /><Num label="Depth" value={it.d} min={1} onCommit={(d) => set({ d })} /><Num label="Height" value={it.h} min={1} onCommit={(h) => set({ h })} /></div>
         <div className="rp-label">Position</div>
-        <div className="rp-grid3"><Num label="X" value={it.x} onCommit={(x) => set({ x })} /><Num label="Y" value={it.y} onCommit={(y) => set({ y })} /><Num label="Rotation" unit="°" value={it.rot} onCommit={(r) => set({ rot: ((r % 360) + 360) % 360 })} /></div>
-        <div className="rp-row">
-          <button className="rp-btn" onClick={() => set({ rot: (it.rot + 270) % 360 })}>Rotate left</button>
-          <button className="rp-btn" onClick={() => set({ rot: (it.rot + 90) % 360 })}>Rotate right</button>
+        <div className="rp-grid3"><Num label="X" value={it.x} disabled={it.locked} onCommit={(x) => set({ x })} /><Num label="Y" value={it.y} disabled={it.locked} onCommit={(y) => set({ y })} /><Num label="Above floor" value={it.z ?? 0} min={0} onCommit={(z) => set({ z })} /></div>
+        <div className="rp-label">Rotation</div>
+        <div className="rp-rotrow">
+          <Num label="" unit="°" value={it.rot} disabled={it.locked} onCommit={(r) => set({ rot: ((r % 360) + 360) % 360 })} />
+          {[-90, -15, -1, 1, 15, 90].map((dr) => <button key={dr} className="rp-btn rp-btn-xs" disabled={it.locked} onClick={() => set({ rot: (((it.rot + dr) % 360) + 360) % 360 })}>{dr > 0 ? '+' : '−'}{Math.abs(dr)}°</button>)}
         </div>
+        <label className="rp-check"><input type="checkbox" checked={!!it.locked} onChange={(e) => set({ locked: e.target.checked })} /> Lock position</label>
         <div className="rp-label">Finish</div>
         <div className="rp-swatches">
           {SWATCHES.map((c) => <button key={c} style={{ background: c }} className={it.color === c ? 'on' : ''} onClick={() => set({ color: c })} aria-label={c} />)}
@@ -285,7 +299,7 @@ function Inspector({ plan, sel, commit, setPlan, checkpoint, remove, duplicate, 
           <button className="rp-btn" onClick={duplicate}>Duplicate</button>
           <button className="rp-btn rp-danger" onClick={() => remove(sel)}>Delete</button>
         </div>
-        <Keys rows={[['Drag', 'move'], ['Q / E', 'rotate 15°'], ['Shift Q / E', 'rotate 90°'], ['Arrows', 'nudge 1 cm'], ['Ctrl D', 'duplicate']]} />
+        <Keys rows={[['Drag', 'move, lines up with walls'], ['Alt drag', 'move freely'], ['Q / E', 'rotate 15°'], ['Shift Q / E', 'rotate 90°'], ['Arrows', 'nudge 1 cm'], ['Shift arrows', 'nudge 10 cm'], ['↑ ↓ in a field', 'step the value'], ['Ctrl D', 'duplicate']]} />
       </div>
     );
   }
@@ -294,11 +308,14 @@ function Inspector({ plan, sel, commit, setPlan, checkpoint, remove, duplicate, 
     const ops = plan.openings.filter((o) => o.wall === w.id);
     const setWall = (patch: Partial<typeof w>) => commit({ ...plan, walls: plan.walls.map((x) => (x.id === w.id ? { ...x, ...patch } : x)) });
     const setLen = (L: number) => commit(moveVertex(plan, w.b, add(w.a, mul(dir(w), Math.max(20, L)))));
+    const angle = ((Math.atan2(-(w.b.y - w.a.y), w.b.x - w.a.x) * 180) / Math.PI + 360) % 360;
+    const setAngle = (deg: number) => { const r = (-deg * Math.PI) / 180, L = wallLen(w); commit(moveVertex(plan, w.b, { x: Math.round((w.a.x + Math.cos(r) * L) * 10) / 10, y: Math.round((w.a.y + Math.sin(r) * L) * 10) / 10 })); };
     return (
       <div className="rp-insp">
         <div className="rp-panelhead"><h2>Wall</h2><span className="dim">{fmtM(wallLen(w))}</span></div>
         <div className="rp-grid3"><Num label="Length" value={wallLen(w)} min={20} onCommit={setLen} /><Num label="Thickness" value={w.t} min={4} onCommit={(t) => setWall({ t })} /><Num label="Height" value={w.h} min={50} onCommit={(h) => setWall({ h })} /></div>
-        <p className="rp-note">Changing the length moves the wall’s end point and anything joined to it.</p>
+        <div className="rp-grid3"><Num label="Angle" unit="°" value={angle} onCommit={setAngle} /><Num label="Start X" value={w.a.x} onCommit={(x) => commit(moveVertex(plan, w.a, { ...w.a, x }))} /><Num label="Start Y" value={w.a.y} onCommit={(y) => commit(moveVertex(plan, w.a, { ...w.a, y }))} /></div>
+        <p className="rp-note">Length and angle move the wall’s end point and anything joined to it. 0° points right, 90° up.</p>
         <div className="rp-label">Openings in this wall</div>
         {ops.length ? <ul className="rp-list">{ops.map((o) => <li key={o.id}><button onClick={() => setSel({ type: 'opening', id: o.id })}>{o.kind === 'door' ? 'Door' : 'Window'} <span className="tech dim">{o.w} cm</span></button></li>)}</ul> : <p className="rp-note">None. Use Door (D) or Window (N) and click this wall.</p>}
         <div className="rp-row rp-actions"><button className="rp-btn rp-danger" onClick={() => remove(sel)}>Delete wall</button></div>
@@ -318,7 +335,12 @@ function Inspector({ plan, sel, commit, setPlan, checkpoint, remove, duplicate, 
           <Num label="Height" value={o.h} min={30} onCommit={(h) => set({ h })} />
           {o.kind === 'window' ? <Num label="Sill" value={o.sill} min={0} onCommit={(sill) => set({ sill })} /> : <span />}
         </div>
-        <Num label="Distance from wall start to centre" value={o.at} onCommit={(at) => w && set({ at: clampAt(w, o.w, at) })} />
+        {w && <div className="rp-grid3">
+          <Num label="Gap to start" value={o.at - o.w / 2} onCommit={(g) => set({ at: clampAt(w, o.w, g + o.w / 2) })} />
+          <Num label="Gap to end" value={wallLen(w) - o.at - o.w / 2} onCommit={(g) => set({ at: clampAt(w, o.w, wallLen(w) - g - o.w / 2) })} />
+          <span />
+        </div>}
+        <div className="rp-row"><button className="rp-btn" onClick={() => w && set({ at: wallLen(w) / 2 })}>Centre in wall</button></div>
         {o.kind === 'door' && (
           <div className="rp-row">
             <button className="rp-btn" onClick={() => set({ flip: !o.flip })}>Swing other side</button>
@@ -354,7 +376,7 @@ function Inspector({ plan, sel, commit, setPlan, checkpoint, remove, duplicate, 
         <div className="rp-label">Rooms</div>
         <ul className="rp-list">{plan.rooms.map((r) => <li key={r.id}><button onClick={() => setSel({ type: 'room', id: r.id })}>{r.name}<span className="tech dim">{fmtArea(polyArea(r.pts))}</span></button></li>)}</ul>
       </>}
-      <Keys rows={[['V', 'select'], ['R', 'draw a room'], ['W', 'draw walls'], ['D / N', 'door / window'], ['Drag empty', 'pan'], ['Scroll', 'zoom'], ['F', 'fit plan'], ['1 2 3', '2D, split, 3D'], ['Ctrl Z', 'undo']]} />
+      <Keys rows={[['V', 'select'], ['R', 'draw a room'], ['W', 'draw walls'], ['D / N', 'door / window'], ['M', 'measure'], ['Drag empty', 'pan'], ['Scroll', 'zoom'], ['F', 'fit plan'], ['1 2 3', '2D, split, 3D'], ['Ctrl Z', 'undo']]} />
     </div>
   );
 }

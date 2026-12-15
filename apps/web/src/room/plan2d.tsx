@@ -6,10 +6,10 @@ import {
   add, along, bounds, centroid, clampAt, dir, dist, fmtArea, fmtM, inside, moveVertex, mul, normal, polyArea,
   project, rayToWall, rectRoom, rotate, same, sub, uid, wallLen, wallQuad, WALL_H, WALL_T,
 } from './model';
-import { makeItem } from './catalog';
+import { makeItem, shapeOf } from './catalog';
 import { Symbol } from './symbols';
 
-export type Tool = 'select' | 'wall' | 'room' | 'door' | 'window';
+export type Tool = 'select' | 'wall' | 'room' | 'door' | 'window' | 'measure';
 type View = { s: number; tx: number; ty: number };
 type Drag =
   | { m: 'pan'; sx: number; sy: number; tx: number; ty: number; moved: boolean; click: Sel | 'none' }
@@ -19,7 +19,9 @@ type Drag =
   | { m: 'wall'; id: string; p0: Pt; base: Plan; a0: Pt; b0: Pt }
   | { m: 'vertex'; from: Pt; base: Plan }
   | { m: 'opening'; id: string }
-  | { m: 'rect'; p0: Pt; p1: Pt };
+  | { m: 'rect'; p0: Pt; p1: Pt }
+  | { m: 'measure'; p0: Pt };
+type Guide = { a: Pt; b: Pt };
 
 const L = { vectorEffect: 'non-scaling-stroke' as const };
 const GRID = 10;
@@ -27,7 +29,7 @@ const GRID = 10;
 export function Plan2D(props: {
   plan: Plan; set: (p: Plan) => void; checkpoint: () => void;
   sel: Sel; setSel: (s: Sel) => void; tool: Tool; setTool: (t: Tool) => void;
-  snap: boolean; fitKey: number; showDims: boolean;
+  snap: number; fitKey: number; showDims: boolean;
   onCursor?: (p: Pt | null) => void;
 }) {
   const { plan, set, checkpoint, sel, setSel, tool, setTool, snap, fitKey, showDims } = props;
@@ -40,13 +42,18 @@ export function Plan2D(props: {
   const [hover, setHover] = useState<Pt | null>(null);       // snapped cursor
   const [ghost, setGhost] = useState<{ wall: Wall; at: number } | null>(null);
   const [shift, setShift] = useState(false);
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const [measure, setMeasure] = useState<{ a: Pt; b: Pt } | null>(null);
   const planRef = useRef(plan); planRef.current = plan;
   const viewRef = useRef(view); viewRef.current = view;
+  const autoFit = useRef(true);
+  const fitRef = useRef<() => void>(() => {});
 
   // ---------- view ----------
   useLayoutEffect(() => {
     const el = svg.current!;
-    const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); setSize({ w: r.width, h: r.height }); });
+    // Until the user pans or zooms, keep the plan fitted as the pane settles or resizes.
+    const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); setSize({ w: r.width, h: r.height }); if (autoFit.current) fitRef.current(); });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -59,12 +66,14 @@ export function Plan2D(props: {
     const s = Math.min((r.width - pad * 2) / bw, (r.height - pad * 2) / bh, 3);
     setView({ s, tx: r.width / 2 - ((b.x0 + b.x1) / 2) * s, ty: r.height / 2 - ((b.y0 + b.y1) / 2) * s });
   }, []);
-  useLayoutEffect(() => { fit(); }, [fitKey, fit]);
+  fitRef.current = fit;
+  useLayoutEffect(() => { fit(); autoFit.current = true; }, [fitKey, fit]);
 
   useEffect(() => {
     const el = svg.current!;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      autoFit.current = false;
       const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
       const v = viewRef.current;
       if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.5 && e.deltaMode === 0 && !Number.isInteger(e.deltaY)) {
@@ -89,7 +98,7 @@ export function Plan2D(props: {
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
   }, []);
-  useEffect(() => { if (tool !== 'wall') setChain(null); if (tool !== 'door' && tool !== 'window') setGhost(null); }, [tool]);
+  useEffect(() => { if (tool !== 'measure') setMeasure(null); if (tool !== 'wall') setChain(null); if (tool !== 'door' && tool !== 'window') setGhost(null); }, [tool]);
 
   const toWorld = (cx: number, cy: number): Pt => {
     const r = svg.current!.getBoundingClientRect();
@@ -111,12 +120,55 @@ export function Plan2D(props: {
     }
     if (snap) {
       if (from && !shift) {
-        const d = sub(q, from), l = Math.round(Math.hypot(d.x, d.y) / GRID) * GRID, a = Math.atan2(d.y, d.x);
+        const d = sub(q, from), l = Math.round(Math.hypot(d.x, d.y) / snap) * snap, a = Math.atan2(d.y, d.x);
         return { x: from.x + Math.round(Math.cos(a) * l * 100) / 100, y: from.y + Math.round(Math.sin(a) * l * 100) / 100 };
       }
-      return { x: Math.round(q.x / GRID) * GRID, y: Math.round(q.y / GRID) * GRID };
+      return { x: Math.round(q.x / snap) * snap, y: Math.round(q.y / snap) * snap };
     }
-    return { x: Math.round(q.x), y: Math.round(q.y) };
+    return { x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10 };
+  };
+
+  // Magnet: when an item is square to the plan, pull its edges flush to wall
+  // faces and line them up with other items' edges. Returns guide lines.
+  const magnet = (it: Item, q: Pt): { q: Pt; guides: Guide[] } => {
+    const r = ((it.rot % 360) + 360) % 360;
+    if (r % 90 > 0.5 && r % 90 < 89.5) return { q, guides: [] };
+    const side = Math.round(r / 90) % 2 === 0;
+    const hx = (side ? it.w : it.d) / 2, hy = (side ? it.d : it.w) / 2, tol = 9 / view.s;
+    type Line = { v: number; lo: number; hi: number; wall: boolean };
+    const xs: Line[] = [], ys: Line[] = [];
+    for (const w of walls) {
+      const d = dir(w), h = w.t / 2;
+      if (Math.abs(d.x) < 0.01) { const lo = Math.min(w.a.y, w.b.y) - h, hi = Math.max(w.a.y, w.b.y) + h; xs.push({ v: w.a.x - h, lo, hi, wall: true }, { v: w.a.x + h, lo, hi, wall: true }); }
+      if (Math.abs(d.y) < 0.01) { const lo = Math.min(w.a.x, w.b.x) - h, hi = Math.max(w.a.x, w.b.x) + h; ys.push({ v: w.a.y - h, lo, hi, wall: true }, { v: w.a.y + h, lo, hi, wall: true }); }
+    }
+    for (const o of plan.items) {
+      if (o.id === it.id) continue;
+      const ro = ((o.rot % 360) + 360) % 360; if (ro % 90 > 0.5 && ro % 90 < 89.5) continue;
+      const so = Math.round(ro / 90) % 2 === 0, ox = (so ? o.w : o.d) / 2, oy = (so ? o.d : o.w) / 2;
+      xs.push({ v: o.x - ox, lo: o.y - oy, hi: o.y + oy, wall: false }, { v: o.x + ox, lo: o.y - oy, hi: o.y + oy, wall: false });
+      ys.push({ v: o.y - oy, lo: o.x - ox, hi: o.x + ox, wall: false }, { v: o.y + oy, lo: o.x - ox, hi: o.x + ox, wall: false });
+    }
+    const out = { ...q }, gs: Guide[] = [];
+    const pick = (lines: Line[], c: number, half: number, oc: number, ohalf: number) => {
+      let best: { delta: number; l: Line } | null = null;
+      for (const l of lines) {
+        if (l.wall && (oc + ohalf < l.lo || oc - ohalf > l.hi)) continue;   // wall not beside the item
+        for (const e of [c - half, c + half]) { const dd = l.v - e; if (Math.abs(dd) < tol && (!best || Math.abs(dd) < Math.abs(best.delta))) best = { delta: dd, l }; }
+      }
+      return best;
+    };
+    const bx = pick(xs, q.x, hx, q.y, hy);
+    if (bx) { out.x = q.x + bx.delta; if (!bx.l.wall) gs.push({ a: { x: bx.l.v, y: Math.min(bx.l.lo, q.y - hy) - 10 }, b: { x: bx.l.v, y: Math.max(bx.l.hi, q.y + hy) + 10 } }); }
+    const by = pick(ys, q.y, hy, out.x, hx);
+    if (by) { out.y = q.y + by.delta; if (!by.l.wall) gs.push({ a: { x: Math.min(by.l.lo, out.x - hx) - 10, y: by.l.v }, b: { x: Math.max(by.l.hi, out.x + hx) + 10, y: by.l.v } }); }
+    return { q: { x: Math.round(out.x * 10) / 10, y: Math.round(out.y * 10) / 10 }, guides: gs };
+  };
+
+  const zoomBy = (k: number) => {
+    autoFit.current = false;
+    const s2 = Math.max(0.08, Math.min(8, view.s * k)), mx = size.w / 2, my = size.h / 2;
+    setView({ s: s2, tx: mx - ((mx - view.tx) / view.s) * s2, ty: my - ((my - view.ty) / view.s) * s2 });
   };
 
   const nearestWall = (p: Pt) => {
@@ -151,6 +203,7 @@ export function Plan2D(props: {
       return;
     }
     if (tool === 'room') { const q = snapPt(p); drag.current = { m: 'rect', p0: q, p1: q }; setRectPrev({ p0: q, p1: q }); return; }
+    if (tool === 'measure') { const q = snapPt(p); drag.current = { m: 'measure', p0: q }; setMeasure({ a: q, b: q }); return; }
     if (tool === 'door' || tool === 'window') {
       const nw = nearestWall(p);
       if (!nw) return;
@@ -170,7 +223,9 @@ export function Plan2D(props: {
     if (!t || t.k === 'room') { drag.current = panDrag(t ? { type: 'room', id: t.id } : 'none'); return; }
     if (t.k === 'item') {
       const it = plan.items.find((i) => i.id === t.id)!;
-      checkpoint(); setSel({ type: 'item', id: it.id });
+      setSel({ type: 'item', id: it.id });
+      if (it.locked) { drag.current = panDrag({ type: 'item', id: it.id }); return; }
+      checkpoint();
       drag.current = { m: 'item', id: it.id, off: sub(p, it) };
       return;
     }
@@ -196,7 +251,7 @@ export function Plan2D(props: {
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const p = toWorld(e.clientX, e.clientY);
     props.onCursor?.(p);
-    if (tool === 'wall' || tool === 'room') setHover(snapPt(p, tool === 'wall' ? chain : null));
+    if (tool === 'wall' || tool === 'room' || tool === 'measure') setHover(snapPt(p, tool === 'wall' ? chain : null));
     if ((tool === 'door' || tool === 'window') && !drag.current) {
       const nw = nearestWall(p);
       setGhost(nw ? { wall: nw.wall, at: clampAt(nw.wall, tool === 'door' ? 90 : 120, nw.at) } : null);
@@ -205,14 +260,16 @@ export function Plan2D(props: {
     switch (d.m) {
       case 'pan': {
         const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
-        if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+        if (Math.abs(dx) + Math.abs(dy) > 3) { d.moved = true; autoFit.current = false; }
         setView({ ...view, tx: d.tx + dx, ty: d.ty + dy });
         break;
       }
       case 'item': {
         let q = sub(p, d.off);
-        if (snap && !e.shiftKey) q = { x: Math.round(q.x / 5) * 5, y: Math.round(q.y / 5) * 5 };
-        set({ ...plan, items: plan.items.map((i) => (i.id === d.id ? { ...i, x: Math.round(q.x), y: Math.round(q.y) } : i)) });
+        const it = plan.items.find((i) => i.id === d.id)!;
+        if (snap && !e.shiftKey) q = { x: Math.round(q.x / snap) * snap, y: Math.round(q.y / snap) * snap };
+        if (!e.altKey) { const mg = magnet(it, q); q = mg.q; setGuides(mg.guides); } else setGuides([]);
+        set({ ...plan, items: plan.items.map((i) => (i.id === d.id ? { ...i, x: q.x, y: q.y } : i)) });
         break;
       }
       case 'rot': {
@@ -225,13 +282,13 @@ export function Plan2D(props: {
       case 'size': {
         const it = plan.items.find((i) => i.id === d.id)!;
         const l = rotate(sub(p, it), -it.rot);
-        const r = (v: number) => Math.max(10, Math.round((Math.abs(v) * 2) / (snap ? 5 : 1)) * (snap ? 5 : 1));
+        const st = snap && !e.shiftKey ? snap : 1, r = (v: number) => Math.max(2, Math.round((Math.abs(v) * 2) / st) * st);
         set({ ...plan, items: plan.items.map((i) => (i.id === d.id ? { ...i, w: r(l.x), d: r(l.y) } : i)) });
         break;
       }
       case 'wall': {
         let delta = sub(p, d.p0);
-        if (snap && !e.shiftKey) delta = { x: Math.round(delta.x / GRID) * GRID, y: Math.round(delta.y / GRID) * GRID };
+        if (snap && !e.shiftKey) delta = { x: Math.round(delta.x / snap) * snap, y: Math.round(delta.y / snap) * snap };
         let np = moveVertex(d.base, d.a0, add(d.a0, delta));
         np = moveVertex(np, d.b0, add(d.b0, delta));
         set({ ...np, items: plan.items, openings: plan.openings });
@@ -246,16 +303,18 @@ export function Plan2D(props: {
         const o = plan.openings.find((x) => x.id === d.id)!;
         const w = plan.walls.find((x) => x.id === o.wall); if (!w) break;
         let at = project(w, p).at;
-        if (snap && !e.shiftKey) at = Math.round(at / 5) * 5;
+        if (snap && !e.shiftKey) at = Math.round(at / snap) * snap;
         set({ ...plan, openings: plan.openings.map((x) => (x.id === o.id ? { ...x, at: clampAt(w, x.w, at) } : x)) });
         break;
       }
       case 'rect': { d.p1 = snapPt(p); setRectPrev({ p0: d.p0, p1: d.p1 }); break; }
+      case 'measure': { setMeasure({ a: d.p0, b: snapPt(p, d.p0) }); break; }
     }
   };
 
   const onUp = () => {
     const d = drag.current; drag.current = null;
+    setGuides([]);
     if (!d) return;
     if (d.m === 'pan' && !d.moved) setSel(d.click === 'none' ? null : d.click);
     if (d.m === 'rect') {
@@ -364,7 +423,7 @@ export function Plan2D(props: {
   const live = tool === 'wall' && chain && hover ? { a: chain, b: hover } : null;
   const rp = rectPrev;
 
-  return (
+  return (<>
     <svg
       ref={svg}
       className={`rp-canvas tool-${tool}`}
@@ -391,7 +450,7 @@ export function Plan2D(props: {
           <polygon key={r.id} data-k="room" data-id={r.id} points={r.pts.map((p) => `${p.x},${p.y}`).join(' ')}
             className={`rp-floor${sel?.type === 'room' && sel.id === r.id ? ' is-sel' : ''}`} {...L} />
         ))}
-        {[...plan.items].sort((a, b) => (a.kind === 'rug' ? -1 : 0) - (b.kind === 'rug' ? -1 : 0)).map((it) => (
+        {[...plan.items].sort((a, b) => layer(a) - layer(b)).map((it) => (
           <g key={it.id} data-k="item" data-id={it.id} transform={`translate(${it.x} ${it.y}) rotate(${it.rot})`}
             className={`rp-item${selItem?.id === it.id ? ' is-sel' : ''}`}>
             <Symbol it={it} />
@@ -442,22 +501,39 @@ export function Plan2D(props: {
             {dimLine({ x: Math.max(rp.p0.x, rp.p1.x), y: Math.min(rp.p0.y, rp.p1.y) }, { x: Math.max(rp.p0.x, rp.p1.x), y: Math.max(rp.p0.y, rp.p1.y) }, { x: 1, y: 0 }, px(18), 'rh', true)}
           </g>
         )}
-        {(tool === 'wall' || tool === 'room') && hover && <circle cx={hover.x} cy={hover.y} r={px(4)} className="rp-cursor" {...L} />}
+        {guides.map((g, i) => <line key={'g' + i} x1={g.a.x} y1={g.a.y} x2={g.b.x} y2={g.b.y} className="rp-guide" {...L} />)}
+        {measure && dist(measure.a, measure.b) > 1 && (
+          <g className="rp-measure">
+            {dimLine(measure.a, measure.b, { x: 0, y: 0 }, 0, 'meas', true)}
+            <circle cx={measure.a.x} cy={measure.a.y} r={px(3)} {...L} /><circle cx={measure.b.x} cy={measure.b.y} r={px(3)} {...L} />
+          </g>
+        )}
+        {(tool === 'wall' || tool === 'room' || tool === 'measure') && hover && <circle cx={hover.x} cy={hover.y} r={px(4)} className="rp-cursor" {...L} />}
       </g>
       {tool === 'wall' && <text x={12} y={size.h - 12} className="rp-hint">{chain ? 'Click to add the next corner. Double-click, Enter or Esc to finish. Shift for any angle.' : 'Click to start a wall.'}</text>}
       {tool === 'room' && <text x={12} y={size.h - 12} className="rp-hint">Drag to draw a room. Rooms drawn side by side share a wall.</text>}
+      {tool === 'measure' && <text x={12} y={size.h - 12} className="rp-hint">Drag between two points to measure. Snaps to corners.</text>}
+      {tool === 'select' && <text x={12} y={size.h - 12} className="rp-hint">Furniture lines up with walls and other pieces. Hold Alt to place freely, Shift to skip the snap step.</text>}
       {(tool === 'door' || tool === 'window') && <text x={12} y={size.h - 12} className="rp-hint">Click a wall to place the {tool}. Hold Shift to place several.</text>}
       <ScaleBar s={s} y={size.h} x={size.w} />
     </svg>
-  );
+    <div className="rp-zoom">
+      <button onClick={() => zoomBy(1 / 1.25)} title="Zoom out">−</button>
+      <button onClick={() => setView({ s: 1, tx: size.w / 2 - ((size.w / 2 - view.tx) / view.s), ty: size.h / 2 - ((size.h / 2 - view.ty) / view.s) })} title="1 px = 1 cm" className="tech">{Math.round(view.s * 100)}%</button>
+      <button onClick={() => zoomBy(1.25)} title="Zoom in">+</button>
+    </div>
+  </>);
 }
+
+// Rugs at the bottom, then by height above the floor, so a monitor on a desk draws on top.
+const layer = (it: Item) => (shapeOf(it.kind) === 'rug' || shapeOf(it.kind) === 'roundrug' && it.kind !== 'drums' ? -1 : (it.z ?? 0) + 0.001 * it.h);
 
 function ScaleBar({ s, x, y }: { s: number; x: number; y: number }) {
   const steps = [10, 20, 50, 100, 200, 500, 1000, 2000];
   const cm = steps.find((v) => v * s >= 70) ?? 2000;
   const w = cm * s;
   return (
-    <g className="rp-scale" transform={`translate(${x - w - 16} ${y - 18})`}>
+    <g className="rp-scale" transform={`translate(${x - w - 16} ${y - 34})`}>
       <path d={`M0 -5 V0 H${w} V-5`} />
       <text x={w / 2} y={-8} textAnchor="middle">{cm >= 100 ? `${cm / 100} m` : `${cm} cm`}</text>
     </g>

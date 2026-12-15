@@ -7,7 +7,8 @@ export type OpeningKind = 'door' | 'window';
 // `at` is the distance from the wall's start (a) to the opening's centre, so an
 // opening rides along when its wall moves or stretches.
 export type Opening = { id: string; wall: string; kind: OpeningKind; at: number; w: number; h: number; sill: number; flip: boolean; hinge: boolean };
-export type Item = { id: string; kind: string; name: string; x: number; y: number; w: number; d: number; h: number; rot: number; color: string };
+// z is the height of the item's underside above the floor (a TV on a wall, a printer on a desk).
+export type Item = { id: string; kind: string; name: string; x: number; y: number; w: number; d: number; h: number; rot: number; color: string; z?: number; locked?: boolean };
 export type Room = { id: string; name: string; pts: Pt[] };
 export type Plan = { version: 1; name: string; walls: Wall[]; openings: Opening[]; items: Item[]; rooms: Room[] };
 
