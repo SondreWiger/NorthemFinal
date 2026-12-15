@@ -2,11 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { refreshSession } from '@northem/core/supabase/proxy';
 import { hasSupabase } from '@northem/core/env';
 
-// One deployment, seven sites (the houses, Spoke Society TV at sstv. and the Stillroom shot library at sd.). The hostname picks the site and the request is
+// One deployment, eight sites (the houses, Spoke Society TV at sstv., the Stillroom shot library at sd. and the Room planner at room.). The hostname picks the site and the request is
 // rewritten into that site's folder: prod.northem.group/work -> /prod/work.
 // Works locally with prod.localhost:3000 and on Vercel preview URLs with ?site=.
 
-const SITES = ['prod', 'dev', 'specprod', 'so', 'sstv', 'sd'] as const;
+const SITES = ['prod', 'dev', 'specprod', 'so', 'sstv', 'sd', 'room'] as const;
 const ALIASES: Record<string, (typeof SITES)[number]> = { productions: 'prod', development: 'dev', sonorthem: 'so', spokesociety: 'sstv', stillroom: 'sd' };
 
 export async function proxy(request: NextRequest) {
