@@ -75,7 +75,7 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
                 {d.images.map((im) => (
                   <figure key={im.id}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <a href={urls.get(im.storage_path)} target="_blank" rel="noreferrer"><img src={urls.get(im.storage_path)} alt={im.caption ?? ''} loading="lazy" /></a>
+                    <a href={urls.get(im.storage_path)} target="_blank" rel="noreferrer"><img src={urls.get(im.storage_path)} alt={im.caption ?? `Photo of ${item.name}`} loading="lazy" /></a>
                     <figcaption>
                       {im.caption ? <span>{im.caption}</span> : null}
                       <span className="row" style={{ gap: 4 }}>
@@ -83,7 +83,7 @@ export default async function Item(props: PageProps<'/inventory/[code]'>) {
                           <form action={setCover}><input type="hidden" name="id" value={item.id} /><input type="hidden" name="code" value={code} /><input type="hidden" name="path" value={im.storage_path} /><button className="btn btn-sm btn-ghost">Cover</button></form>
                         ) : null}
                         {s.manage || im.uploaded_by === s.userId ? (
-                          <form action={deletePhoto}><input type="hidden" name="photo_id" value={im.id} /><input type="hidden" name="code" value={code} /><ConfirmSubmit className="btn btn-sm btn-ghost btn-danger" confirm="Remove?">✕</ConfirmSubmit></form>
+                          <form action={deletePhoto}><input type="hidden" name="photo_id" value={im.id} /><input type="hidden" name="code" value={code} /><ConfirmSubmit className="btn btn-sm btn-ghost btn-danger" confirm="Remove?" label="Remove photo">✕</ConfirmSubmit></form>
                         ) : null}
                       </span>
                     </figcaption>

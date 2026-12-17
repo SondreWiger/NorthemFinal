@@ -6,6 +6,8 @@ import { sportName, sportOf, youtubeId } from '@/sstv';
 import { EditList, Portrait } from '@/sstv-ui';
 
 export const revalidate = 600;
+// Built on first visit, then served from the cache like the list pages.
+export const generateStaticParams = async () => [];
 
 async function load(slug: string) {
   const b = await getProjectBundle(slug);

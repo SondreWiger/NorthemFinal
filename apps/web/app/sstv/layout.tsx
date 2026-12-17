@@ -5,6 +5,11 @@ import { Motion } from '@/motion';
 import { TOOLS } from '@/tools';
 import { SSTV, subscribeUrl } from '@/sstv';
 import { SITE_CONFIG } from '@/sites';
+import { archivo } from '@/fonts/archivo';
+import { jet } from '@/fonts/jet';
+import { playfair } from '@/fonts/playfair';
+import { sans } from '@/fonts/sans';
+import { fontClass } from '@/fonts';
 import '@/shell.css';
 import './site.css';
 
@@ -13,7 +18,7 @@ import './site.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.sstvUrl),
-  title: { default: 'Spoke Society TV', template: '%s · Spoke Society TV' },
+  title: { absolute: 'Spoke Society TV', template: '%s · Spoke Society TV' },
   description: SITE_CONFIG.sstv.description,
   openGraph: { siteName: 'Spoke Society TV', type: 'website', images: [{ url: '/sstv/share-image-1200x630.png', width: 1200, height: 630, alt: 'Spoke Society TV' }] },
   twitter: { card: 'summary_large_image', images: ['/sstv/share-image-1200x630.png'] },
@@ -32,7 +37,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const sub = subscribeUrl();
   const year = new Date().getFullYear();
   return (
-    <div className="sstv" data-site="sstv">
+    <div className={`sstv ${fontClass(archivo, jet, playfair, sans)}`} data-site="sstv">
       <a href="#main" className="nm-skip">Skip to content</a>
       <header className="v-head">
         <a href="/" className="v-logo" aria-label="Spoke Society TV home">

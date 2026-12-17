@@ -7,6 +7,8 @@ import { sportName, sportOf } from '@/sstv';
 import { EditList, Portrait, RiderGrid } from '@/sstv-ui';
 
 export const revalidate = 600;
+// Built on first visit, then served from the cache like the list pages.
+export const generateStaticParams = async () => [];
 
 async function load(slug: string) {
   const [bundle, divisions, projects, roster] = await Promise.all([getPersonBundle(slug), getDivisions(), listProjects('sstv', 200), getRoster('sstv')]);
