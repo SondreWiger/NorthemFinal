@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { findYouTube } from '@/shots/yt-link';
 import { CUT, difference, looksLikeVideo, openFFmpeg, openNative, seek, timecode, VIDEO_ACCEPT, type Engine, type Thumb } from '@/shots/video';
 
 type YtFormat = { itag: number; mime: string; width: number; height: number; fps: number; hdr: boolean; label: string };
@@ -13,7 +14,10 @@ const EVERY = [0, 1, 2, 5, 10, 20];
  * and step through it, read a contact sheet with the cuts marked, pick
  * frames, and hand them to the uploader as full-resolution JPEGs.
  */
-export function FrameGrabber({ onAdd, room }: { onAdd: (files: File[], note: string) => void; room: number }) {
+/** A link handed over by the uploader (pasted or dropped there); n changes on every hand-over. */
+export type Handover = { url: string; n: number };
+
+export function FrameGrabber({ onAdd, room, link }: { onAdd: (files: File[], note: string) => void; room: number; link?: Handover | null }) {
   const [source, setSource] = useState<Source | null>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [status, setStatus] = useState('');
@@ -64,11 +68,22 @@ export function FrameGrabber({ onAdd, room }: { onAdd: (files: File[], note: str
     void open({ name: f.name, file: f, src: URL.createObjectURL(f), note: `Frame grabs from ${f.name}` });
   };
 
-  const openYt = async () => {
-    setError(''); setStatus('Asking YouTube…');
-    const r = await fetch(`/api/stillroom/yt/info?url=${encodeURIComponent(yt)}`).catch(() => null);
+  const openYt = async (link = yt) => {
+    if (!link.trim()) return;
+    reset();
+    setError(''); setStatus('Asking YouTube for the streams… this can take up to half a minute.');
+    let r: Response | null = null;
+    let timedOut = false;
+    try { r = await fetch(`/api/stillroom/yt/info?url=${encodeURIComponent(link.trim())}`, { signal: AbortSignal.timeout(60_000) }); }
+    catch (e) { timedOut = e instanceof DOMException && e.name === 'TimeoutError'; }
     const j = r ? await r.json().catch(() => ({})) : {};
-    if (!r?.ok) { setStatus(''); setError(j.error ?? 'YouTube could not be reached.'); return; }
+    if (!r?.ok) {
+      setStatus('');
+      setError(j.error ?? (r?.status === 401 ? 'Your session ran out. Sign in again and retry.'
+        : timedOut ? 'YouTube took too long to answer. Try again, or download the video and drop the file in instead.'
+        : 'YouTube could not be reached. Download the video and drop the file in instead.'));
+      return;
+    }
     const probe = document.createElement('video');
     const playable = (j.formats as YtFormat[]).filter((f) => probe.canPlayType(f.mime) !== '');
     const best = playable.find((f) => !f.hdr) ?? playable[0];
@@ -77,6 +92,13 @@ export function FrameGrabber({ onAdd, room }: { onAdd: (files: File[], note: str
     const url = (f: YtFormat) => `/api/stillroom/yt/stream?v=${j.id}&itag=${f.itag}`;
     await open({ name: `${j.title} · ${best.label}`, src: url(best), note: `Frame grabs from YouTube (${best.label}): https://youtu.be/${j.id}` }, url(small!), best.fps || undefined);
   };
+
+  // A link pasted or dropped on the uploader opens straight away.
+  useEffect(() => {
+    if (!link) return;
+    setYt(link.url);
+    void openYt(link.url);
+  }, [link?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Contact sheet: re-read whenever the engine or spacing changes.
   useEffect(() => {
@@ -165,7 +187,13 @@ export function FrameGrabber({ onAdd, room }: { onAdd: (files: File[], note: str
       <div className="stack">
         <div className="add-split">
           <div className="drop" role="button" tabIndex={0} onClick={() => input.current?.click()}
-            onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); openFile(e.dataTransfer.files[0]); }}
+            onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
+              e.preventDefault();
+              const f = e.dataTransfer.files[0];
+              if (f) { openFile(f); return; }
+              const u = findYouTube(e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain'));
+              if (u) { setYt(u); void openYt(u); } else setError('Drop a video file, or paste a YouTube link in the box.');
+            }}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click(); }}>
             <b>Drop a video file</b>
             <span>MP4, MOV, MKV, AVI, WMV, MPEG, ProRes, MXF… almost any format. It stays on your computer.</span>
@@ -175,8 +203,10 @@ export function FrameGrabber({ onAdd, room }: { onAdd: (files: File[], note: str
             <b>Or a YouTube link</b>
             <span>We pick the highest quality stream your browser can play.</span>
             <div className="row" style={{ width: '100%', flexWrap: 'nowrap' }}>
-              <input value={yt} onChange={(e) => setYt(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube link" />
-              <button className="btn" disabled={!yt.trim() || Boolean(status)}>Open</button>
+              <input value={yt} onChange={(e) => setYt(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube link"
+                inputMode="url" autoComplete="off" spellCheck={false}
+                onPaste={(e) => { const u = findYouTube(e.clipboardData.getData('text')); if (u) { e.preventDefault(); setYt(u); void openYt(u); } }} />
+              <button type="submit" className="btn" disabled={!yt.trim() || Boolean(status)}>{status ? 'Opening…' : 'Open'}</button>
             </div>
           </form>
         </div>

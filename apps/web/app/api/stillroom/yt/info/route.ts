@@ -13,7 +13,12 @@ export async function GET(req: NextRequest) {
     const { info } = await resolve(id);
     return NextResponse.json(info, { headers: { 'Cache-Control': 'private, max-age=600' } });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'YouTube could not be reached.';
-    return NextResponse.json({ error: `YouTube refused this video: ${msg}. Download it and drop the file in instead.` }, { status: 502 });
+    const msg = e instanceof Error ? e.message : '';
+    const error = /fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|socket|network/i.test(msg)
+      ? 'Stillroom could not reach YouTube just now. Try again in a minute, or download the video and drop the file in instead.'
+      : /bot|sign in|login/i.test(msg)
+        ? 'YouTube asked for a sign-in before it would share this video with our server. Download it and drop the file in instead.'
+        : `YouTube refused this video${msg ? ` (${msg.replace(/\.$/, '')})` : ''}. Download it and drop the file in instead.`;
+    return NextResponse.json({ error }, { status: 502 });
   }
 }

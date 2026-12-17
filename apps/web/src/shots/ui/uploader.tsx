@@ -5,7 +5,8 @@ import { supabaseBrowser } from '@northem/core/supabase/browser';
 import { addShots, knownHashes, startPack, type NewShot } from '@/shots/actions';
 import { fileHash, prepare } from '@/shots/palette';
 import { IMAGE_ACCEPT, looksLikeImage } from '@/shots/video';
-import { FrameGrabber } from '@/shots/ui/frames';
+import { FrameGrabber, type Handover } from '@/shots/ui/frames';
+import { findYouTube } from '@/shots/yt-link';
 
 const MAX = 300;
 const PARALLEL = 4;
@@ -29,6 +30,9 @@ export function Uploader({ filmId, userId, demo, reviewed, children }: { filmId:
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [drag, setDrag] = useState(false);
   const [mode, setMode] = useState<'stills' | 'video'>('stills');
+  const [link, setLink] = useState<Handover | null>(null);
+  // A YouTube link pasted or dropped anywhere on the uploader goes to the frame grabber.
+  const handOver = useCallback((url: string) => { setMode('video'); setLink((l) => ({ url, n: (l?.n ?? 0) + 1 })); }, []);
   const [note, setNote] = useState('');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -81,19 +85,27 @@ export function Uploader({ filmId, userId, demo, reviewed, children }: { filmId:
     await Promise.all(Array.from({ length: Math.min(3, todo.length) }, worker));
   }, [filmId]);
 
-  // Paste pictures straight from the clipboard (a screenshot, a copied frame).
+  // Paste pictures straight from the clipboard (a screenshot, a copied frame),
+  // or a YouTube link, which opens in the frame grabber.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if ((e.target as HTMLElement)?.closest('input, textarea') || mode !== 'stills') return;
+      if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
       const files = [...(e.clipboardData?.files ?? [])];
-      if (files.length) { e.preventDefault(); void addFiles(files.map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `pasted-${Date.now()}-${i}.${f.type.split('/')[1] || 'png'}`, { type: f.type })))); }
+      if (files.length && mode === 'stills') { e.preventDefault(); void addFiles(files.map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `pasted-${Date.now()}-${i}.${f.type.split('/')[1] || 'png'}`, { type: f.type })))); return; }
+      const url = findYouTube(e.clipboardData?.getData('text') ?? '');
+      if (url) { e.preventDefault(); handOver(url); }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [addFiles, mode]);
+  }, [addFiles, mode, handOver]);
 
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault(); setDrag(false);
+    if (!e.dataTransfer.files.length) {
+      const url = findYouTube(e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain'));
+      if (url) handOver(url);
+      return;
+    }
     const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => Boolean(x));
     if (entries.some((x) => x.isDirectory)) void addFiles(await readEntries(entries));
     else void addFiles([...e.dataTransfer.files]);
@@ -176,85 +188,89 @@ export function Uploader({ filmId, userId, demo, reviewed, children }: { filmId:
   const dupes = items.filter((i) => i.state === 'duplicate').length;
 
   return (
-    <form onSubmit={submit} className="stack">
+    // The frame grabber has its own form (the YouTube box), so it sits outside
+    // the pack form: a form inside a form makes the browser reload the page.
+    <div className="stack">
       <div className="seg" role="tablist">
         <button type="button" role="tab" aria-selected={mode === 'stills'} onClick={() => setMode('stills')}>Stills{items.length ? ` (${items.length})` : ''}</button>
         <button type="button" role="tab" aria-selected={mode === 'video'} onClick={() => setMode('video')}>Grab from a video</button>
       </div>
-      {mode === 'video' ? <FrameGrabber room={MAX - items.length} onAdd={(files, n) => { void addFiles(files); if (!note) setNote(n); setMode('stills'); }} /> : null}
-      <div className="stack" style={mode === 'video' ? { display: 'none' } : undefined}>
-        <div
-          className={`drop ${drag ? 'on' : ''}`}
-          onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-          onDragLeave={() => setDrag(false)}
-          onDrop={onDrop}
-          onClick={() => input.current?.click()}
-          role="button" tabIndex={0}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click(); }}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
-          <b>{items.length ? `${items.length} ${items.length === 1 ? 'still' : 'stills'} in this pack` : 'Drop stills or a folder here'}</b>
-          <span>{items.length ? 'Drop more, paste, or click to choose files' : `or click to choose, or paste (Ctrl/⌘ V) · JPEG, PNG, WebP, TIFF, DPX, EXR, PSD… · up to ${MAX}`}</span>
-          <span className="row" style={{ justifyContent: 'center' }} onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => folder.current?.click()}>Choose a folder</button>
-          </span>
-          <input ref={input} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={(e) => { if (e.target.files) void addFiles([...e.target.files]); e.target.value = ''; }} />
-          <input ref={folder} type="file" multiple hidden {...{ webkitdirectory: '' }} onChange={(e) => { if (e.target.files) void addFiles([...e.target.files]); e.target.value = ''; }} />
-        </div>
+      {mode === 'video' ? <FrameGrabber room={MAX - items.length} link={link} onAdd={(files, n) => { void addFiles(files); if (!note) setNote(n); setMode('stills'); }} /> : null}
+      <form onSubmit={submit} className="stack">
+        <div className="stack" style={mode === 'video' ? { display: 'none' } : undefined}>
+          <div
+            className={`drop ${drag ? 'on' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={onDrop}
+            onClick={() => input.current?.click()}
+            role="button" tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click(); }}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+            <b>{items.length ? `${items.length} ${items.length === 1 ? 'still' : 'stills'} in this pack` : 'Drop stills or a folder here'}</b>
+            <span>{items.length ? 'Drop more, paste, or click to choose files' : `or click to choose, or paste (Ctrl/⌘ V) · JPEG, PNG, WebP, TIFF, DPX, EXR, PSD… · up to ${MAX}`}</span>
+            <span className="row" style={{ justifyContent: 'center' }} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => folder.current?.click()}>Choose a folder</button>
+            </span>
+            <input ref={input} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={(e) => { if (e.target.files) void addFiles([...e.target.files]); e.target.value = ''; }} />
+            <input ref={folder} type="file" multiple hidden {...{ webkitdirectory: '' }} onChange={(e) => { if (e.target.files) void addFiles([...e.target.files]); e.target.value = ''; }} />
+          </div>
 
-        {items.length ? (
-          <>
-            <div className="row between">
-              <span className="dim small">
-                {[`${ready} ready`, reading ? `${reading} reading` : '', dupes ? `${dupes} already there (skipped)` : ''].filter(Boolean).join(' · ')}
-              </span>
-              <div className="row">
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => {
-                  const first = items.find((i) => i.scene)?.scene;
-                  if (first) setItems((l) => l.map((i) => (i.scene ? i : { ...i, scene: first })));
-                }}>Fill empty scenes from the first</button>
-                {dupes ? <button type="button" className="btn btn-sm btn-ghost" onClick={() => setItems((l) => l.filter((i) => i.state !== 'duplicate'))}>Remove skipped</button> : null}
-                <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={() => { items.forEach((i) => i.preview && URL.revokeObjectURL(i.preview)); setItems([]); }}>Clear all</button>
-              </div>
-            </div>
-            <div className="queue">
-              {items.map((it) => (
-                <div key={it.key} className="q" data-s={it.state}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {it.preview ? <img src={it.preview} alt="" /> : <div className="qph">{it.state === 'reading' ? 'Reading…' : it.file.name}</div>}
-                  {it.prepared ? <div className="qpal">{it.prepared.palette.map((c) => <i key={c} style={{ background: c }} />)}</div> : null}
-                  <input value={it.scene} onChange={(e) => patch(it.key, { scene: e.target.value })} placeholder="Scene (optional)" aria-label="Scene" disabled={it.state === 'duplicate'} />
-                  <div className="row between">
-                    <span className="qs" title={it.file.name}>{it.error ?? (it.state === 'reading' ? 'Reading…' : it.state === 'uploading' ? 'Uploading…' : it.state === 'done' ? 'Uploaded' : [it.timecode, it.prepared ? `${it.prepared.width}×${it.prepared.height}` : ''].filter(Boolean).join(' · '))}</span>
-                    {it.state !== 'uploading' && it.state !== 'done' ? <button type="button" className="btn-x" onClick={() => setItems((l) => l.filter((x) => x.key !== it.key))} aria-label="Remove">×</button> : null}
-                  </div>
+          {items.length ? (
+            <>
+              <div className="row between">
+                <span className="dim small">
+                  {[`${ready} ready`, reading ? `${reading} reading` : '', dupes ? `${dupes} already there (skipped)` : ''].filter(Boolean).join(' · ')}
+                </span>
+                <div className="row">
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => {
+                    const first = items.find((i) => i.scene)?.scene;
+                    if (first) setItems((l) => l.map((i) => (i.scene ? i : { ...i, scene: first })));
+                  }}>Fill empty scenes from the first</button>
+                  {dupes ? <button type="button" className="btn btn-sm btn-ghost" onClick={() => setItems((l) => l.filter((i) => i.state !== 'duplicate'))}>Remove skipped</button> : null}
+                  <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={() => { items.forEach((i) => i.preview && URL.revokeObjectURL(i.preview)); setItems([]); }}>Clear all</button>
                 </div>
-              ))}
-            </div>
-          </>
-        ) : null}
-      </div>
-
-      <p className="dim small">The details below apply to every still in this pack. You can edit single stills afterwards.</p>
-      {children}
-
-      <fieldset className="fs">
-        <legend>About this pack<small>{reviewed ? 'Read by the reviewer. Public packs are checked before anyone else sees them.' : 'For your own records.'}</small></legend>
-        <label>Where the stills come from<textarea name="pack_note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={2000} placeholder="E.g. frame grabs from the 4K Blu-ray, our own production stills, the DP’s published set" /></label>
-      </fieldset>
-
-      {progress ? (
-        <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
-          <i style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-          <span>Uploading {progress.done} of {progress.total}</span>
+              </div>
+              <div className="queue">
+                {items.map((it) => (
+                  <div key={it.key} className="q" data-s={it.state}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {it.preview ? <img src={it.preview} alt="" /> : <div className="qph">{it.state === 'reading' ? 'Reading…' : it.file.name}</div>}
+                    {it.prepared ? <div className="qpal">{it.prepared.palette.map((c) => <i key={c} style={{ background: c }} />)}</div> : null}
+                    <input value={it.scene} onChange={(e) => patch(it.key, { scene: e.target.value })} placeholder="Scene (optional)" aria-label="Scene" disabled={it.state === 'duplicate'} />
+                    <div className="row between">
+                      <span className="qs" title={it.file.name}>{it.error ?? (it.state === 'reading' ? 'Reading…' : it.state === 'uploading' ? 'Uploading…' : it.state === 'done' ? 'Uploaded' : [it.timecode, it.prepared ? `${it.prepared.width}×${it.prepared.height}` : ''].filter(Boolean).join(' · '))}</span>
+                      {it.state !== 'uploading' && it.state !== 'done' ? <button type="button" className="btn-x" onClick={() => setItems((l) => l.filter((x) => x.key !== it.key))} aria-label="Remove">×</button> : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
-      ) : null}
-      {msg ? <div className={`notice ${msg.ok ? 'notice-ok' : 'notice-bad'}`} role="status">{msg.text}</div> : null}
-      <div className="form-actions">
-        {reviewed ? <span className="dim small" style={{ marginRight: 'auto' }}>This film is public: the pack goes to review first. You can follow it under Submissions.</span> : null}
-        <button className="btn btn-primary" disabled={busy || !ready || reading > 0}>{busy ? 'Uploading…' : reading ? `Reading ${reading}…` : `${reviewed ? 'Submit' : 'Upload'} ${ready || ''} ${ready === 1 ? 'still' : 'stills'}${reviewed ? ' for review' : ''}`}</button>
-      </div>
-    </form>
+
+        <p className="dim small">The details below apply to every still in this pack. You can edit single stills afterwards.</p>
+        {children}
+
+        <fieldset className="fs">
+          <legend>About this pack<small>{reviewed ? 'Read by the reviewer. Public packs are checked before anyone else sees them.' : 'For your own records.'}</small></legend>
+          <label>Where the stills come from<textarea name="pack_note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={2000} placeholder="E.g. frame grabs from the 4K Blu-ray, our own production stills, the DP’s published set" /></label>
+        </fieldset>
+
+        {progress ? (
+          <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
+            <i style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+            <span>Uploading {progress.done} of {progress.total}</span>
+          </div>
+        ) : null}
+        {msg ? <div className={`notice ${msg.ok ? 'notice-ok' : 'notice-bad'}`} role="status">{msg.text}</div> : null}
+        <div className="form-actions">
+          {reviewed ? <span className="dim small" style={{ marginRight: 'auto' }}>This film is public: the pack goes to review first. You can follow it under Submissions.</span> : null}
+          <button className="btn btn-primary" disabled={busy || !ready || reading > 0}>{busy ? 'Uploading…' : reading ? `Reading ${reading}…` : `${reviewed ? 'Submit' : 'Upload'} ${ready || ''} ${ready === 1 ? 'still' : 'stills'}${reviewed ? ' for review' : ''}`}</button>
+        </div>
+      </form>
+    </div>
   );
 }
 
