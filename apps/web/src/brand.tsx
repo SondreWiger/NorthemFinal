@@ -116,7 +116,7 @@ const PRODUCTS = [
   { slug: 'graphite', name: 'Graphite', url: 'https://graphite.cinderra.fun' },
   { slug: 'tvos', name: 'TVOS', url: null },
   { slug: 'micron', name: 'Micron', url: null },
-  { slug: 'philia', name: 'Philia', url: 'https://philia.app' },
+  { slug: 'philia', name: 'Philia', url: null },
 ];
 
 const LAYOUTS = [

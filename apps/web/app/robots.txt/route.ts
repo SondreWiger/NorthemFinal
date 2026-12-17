@@ -11,6 +11,8 @@ export function GET(req: NextRequest) {
     ? ['User-agent: *', 'Allow: /welcome', 'Allow: /explore', 'Allow: /film/', 'Allow: /guidelines', 'Allow: /terms', 'Allow: /privacy', 'Allow: /cookies', 'Allow: /copyright',
        'Disallow: /s/', 'Disallow: /api/', 'Disallow: /account', 'Disallow: /shot/', 'Disallow: /films/', 'Disallow: /collections', 'Disallow: /review', 'Disallow: /submissions',
        '', `Sitemap: ${SD_URL}/sitemap.xml`, ''].join('\n')
+    // Everything on the house sites is public and meant to be found, by search
+    // engines and by AI assistants (which only recommend what they have read).
     : ['User-agent: *', 'Allow: /', '', `Sitemap: ${siteUrl(siteForHost(host), '/sitemap.xml')}`, ''].join('\n');
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }

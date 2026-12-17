@@ -7,8 +7,9 @@ export const TOOLS: Tool[] = [
   { slug: 'screenplay-studio', name: 'Screenplay Studio', line: 'Write, break down, schedule and shoot.', url: 'https://screenplaystudio.fun', house: 'dev', pro: true },
   { slug: 'casting', name: 'Casting', line: 'Roles, self-tapes and auditions for our films.', url: env.castingUrl, house: 'prod', pro: true },
   { slug: 'cinderra', name: 'Cinderra', line: 'An endless board for mood, story and plans.', url: 'https://cinderra.fun', house: 'dev', pro: true },
+  { slug: 'stillroom', name: 'Stillroom', line: 'A free film-still library: the camera, lens and light behind each shot.', url: (process.env.NEXT_PUBLIC_STILLROOM_URL ?? 'https://sd.northem.group').replace(/\/$/, ''), house: 'dev' },
   { slug: 'graphite', name: 'Graphite', line: 'Linked notes, wiki and databases.', url: 'https://graphite.cinderra.fun', house: 'dev' },
-  { slug: 'philia', name: 'Philia', line: 'Chat and intranet for crews and companies.', url: 'https://philia.app', house: 'dev' },
+  { slug: 'philia', name: 'Philia', line: 'Chat and intranet for crews and companies.', url: null, house: 'dev' },  // philia.app is not Philia's site (parked domain); no public URL yet
   { slug: 'room', name: 'Room', line: 'Plan a room to scale, furnish it and see it in 3D.', url: 'https://room.northem.group', house: 'dev' },
   { slug: 'micron', name: 'Micron', line: 'Parametric CAD for 3D printing, on the Mac.', url: null, house: 'dev' },
 ];

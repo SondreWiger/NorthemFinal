@@ -12,11 +12,11 @@ import './shell.css';
 const ORDER: SiteKey[] = ['landing', 'prod', 'dev', 'specprod', 'so'];
 
 /** Header + footer shared by all five sites; each site styles them its own way. */
-export function SiteShell({ site, children, logo }: { site: SiteKey; children: ReactNode; logo?: ReactNode }) {
+export function SiteShell({ site, children, logo, fonts = '' }: { site: SiteKey; children: ReactNode; logo?: ReactNode; fonts?: string }) {
   const c = SITE_CONFIG[site];
   const year = new Date().getFullYear();
   return (
-    <div className={`site site-${site}`} data-site={site}>
+    <div className={`site site-${site} ${fonts}`} data-site={site}>
       <a href="#main" className="nm-skip">Skip to content</a>
       <header className="site-head">
         <a href="/" className="site-logo" aria-label={`${c.name} home`}>
