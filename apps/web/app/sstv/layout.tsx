@@ -13,7 +13,7 @@ import './site.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.sstvUrl),
-  title: { default: 'Spoke Society TV', template: '%s · Spoke Society TV' },
+  title: { absolute: 'Spoke Society TV', template: '%s · Spoke Society TV' },
   description: SITE_CONFIG.sstv.description,
   openGraph: { siteName: 'Spoke Society TV', type: 'website', images: [{ url: '/sstv/share-image-1200x630.png', width: 1200, height: 630, alt: 'Spoke Society TV' }] },
   twitter: { card: 'summary_large_image', images: ['/sstv/share-image-1200x630.png'] },
