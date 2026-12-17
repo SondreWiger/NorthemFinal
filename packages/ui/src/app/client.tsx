@@ -1,9 +1,16 @@
 'use client';
 import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useFormStatus } from 'react-dom';
 
 export interface NavItem { href: string; label: string; icon?: string; count?: number; section?: string }
+
+// Route handlers (sign-out, the suite hand-off, files) and other apps need a
+// full page load; every other page link moves inside the app, so the shell,
+// styles and scripts stay put and only the page itself is fetched.
+const HARD = /^\/(auth|api|suite|files|press-files|i|oauth)(\/|$)/;
+const inApp = (href: string) => href.startsWith('/') && !href.startsWith('//') && !HARD.test(href);
 
 /** Sidebar links with the current page highlighted. */
 export function NavLinks({ items }: { items: NavItem[] }) {
@@ -18,10 +25,17 @@ export function NavLinks({ items }: { items: NavItem[] }) {
         return (
           <span key={n.href} style={{ display: 'contents' }}>
             {head}
-            <a href={n.href} aria-current={active ? 'page' : undefined}>
-              <span aria-hidden style={{ width: 18, textAlign: 'center' }}>{n.icon}</span>{n.label}
-              {n.count ? <span className="app-count">{n.count}</span> : null}
-            </a>
+            {inApp(n.href) ? (
+              <Link href={n.href} aria-current={active ? 'page' : undefined}>
+                <span aria-hidden style={{ width: 18, textAlign: 'center' }}>{n.icon}</span>{n.label}
+                {n.count ? <span className="app-count">{n.count}</span> : null}
+              </Link>
+            ) : (
+              <a href={n.href} aria-current={active ? 'page' : undefined}>
+                <span aria-hidden style={{ width: 18, textAlign: 'center' }}>{n.icon}</span>{n.label}
+                {n.count ? <span className="app-count">{n.count}</span> : null}
+              </a>
+            )}
           </span>
         );
       })}

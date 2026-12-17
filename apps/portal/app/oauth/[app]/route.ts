@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, after, type NextRequest } from 'next/server';
 import { getSession } from '@northem/core/session';
 import { supabaseServer } from '@northem/core/supabase/server';
 import { supabaseAdmin, hasServiceRole } from '@northem/core/supabase/admin';
@@ -35,18 +35,18 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/oauth/[app]'
     return NextResponse.redirect(login);
   }
 
-  // An org admin can switch an app off for their company.
-  if (s.role) {
-    const supabase = await supabaseServer();
-    const { data } = await supabase.from('org_apps').select('enabled').eq('org_id', s.org.id).eq('app', app.id).maybeSingle();
-    if (data && !(data as { enabled: boolean }).enabled) {
-      back.searchParams.set('error', 'app_disabled');
-      return NextResponse.redirect(back);
-    }
+  // Whether the company switched this app off, and whether the address is
+  // confirmed (apps may match an existing account by it), in one round trip.
+  const supabase = await supabaseServer();
+  const [apps, { data: who }] = await Promise.all([
+    s.role ? supabase.from('org_apps').select('enabled').eq('org_id', s.org.id).eq('app', app.id).maybeSingle() : null,
+    supabase.auth.getUser(),
+  ]);
+  if (apps?.data && !(apps.data as { enabled: boolean }).enabled) {
+    back.searchParams.set('error', 'app_disabled');
+    return NextResponse.redirect(back);
   }
 
-  // Apps may match an existing account by address, so say whether we checked it.
-  const { data: who } = await (await supabaseServer()).auth.getUser();
   const assertion = signAssertion(app, state, {
     sub: s.userId,
     email_verified: Boolean(who.user?.email_confirmed_at),
@@ -60,11 +60,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/oauth/[app]'
   });
 
   if (hasServiceRole()) {
-    // Best effort: lets the portal show who uses which app.
-    const now = new Date().toISOString();
-    await supabaseAdmin().from('suite_links')
-      .upsert({ user_id: s.userId, app: app.id, org_id: s.role ? s.org.id : null, last_at: now }, { onConflict: 'user_id,app' })
-      .then(() => undefined, () => undefined);
+    // Best effort: lets the portal show who uses which app. Written after the
+    // redirect has gone out, so opening an app never waits on it.
+    const row = { user_id: s.userId, app: app.id, org_id: s.role ? s.org.id : null, last_at: new Date().toISOString() };
+    after(async () => { await supabaseAdmin().from('suite_links').upsert(row, { onConflict: 'user_id,app' }).then(() => undefined, () => undefined); });
   }
 
   back.searchParams.set('assertion', assertion);

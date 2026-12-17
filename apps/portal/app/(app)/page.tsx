@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { requireMember } from '@northem/core/session';
 import { env } from '@northem/core/env';
 import { supabaseServer } from '@northem/core/supabase/server';
@@ -20,13 +21,13 @@ function greeting() {
 export default async function Home() {
   const s = await requireMember('/');
   const db = await supabaseServer();
-  const [{ mine, all, roles }, counts, { data: notes }, casting] = await Promise.all([
+  // Casting comes from another app: it streams in on its own (below) so the
+  // page never waits on it.
+  const [{ mine, all, roles }, counts, { data: notes }] = await Promise.all([
     myProjects(s.org.id, s.userId), unreadCounts(),
     db.from('notifications').select('*').order('created_at', { ascending: false }).limit(6),
-    getCasting(),
   ]);
   const apps = SUITE_ORDER.filter((id) => id !== 'castingcall' || s.atLeast('producer'));
-  const open = roleCount(casting);
   const active = all.filter((p) => ['pre_production', 'production', 'post_production', 'building', 'beta'].includes(p.status));
   const first = (s.profile.display_name || '').split(' ')[0];
 
@@ -41,7 +42,7 @@ export default async function Home() {
 
       <div className="grid-3" style={{ marginBottom: 20 }}>
         <div className="card stat"><strong>{mine.length}</strong><span>your projects</span></div>
-        <a className="card stat" href={casting.casting_url} style={{ textDecoration: 'none' }}><strong>{open}</strong><span>open roles in casting</span></a>
+        <Suspense fallback={<div className="card stat"><strong className="faint">·</strong><span>open roles in casting</span></div>}><CastingStat /></Suspense>
         <a className="card stat" href="/notifications" style={{ textDecoration: 'none' }}><strong>{counts.notifications}</strong><span>new notifications</span></a>
       </div>
 
@@ -76,22 +77,9 @@ export default async function Home() {
         </section>
 
         <div className="stack" style={{ gap: 16 }}>
-          <section className="card">
-            <div className="card-head"><h2>Now casting</h2><a className="small muted" href={casting.casting_url}>Casting page ↗</a></div>
-            {casting.productions.length ? (
-              <ul className="list">
-                {casting.productions.slice(0, 5).map((p) => (
-                  <li key={p.id}>
-                    <a className="grow" href={s.atLeast('producer') ? suiteOpenHref('castingcall', '/dashboard') : p.url} style={{ textDecoration: 'none' }}>
-                      <strong className="small">{p.name}</strong>
-                      <small>{p.roles.map((r) => r.title).join(', ') || 'No open roles'}</small>
-                    </a>
-                    <span className="badge">{p.roles.length} open</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <Empty title="Nothing being cast">Open calls show up here as soon as they are posted in the casting app.</Empty>}
-          </section>
+          <Suspense fallback={<section className="card"><div className="card-head"><h2>Now casting</h2></div><p className="small faint" style={{ margin: 0 }}>Loading…</p></section>}>
+            <CastingCard producer={s.atLeast('producer')} />
+          </Suspense>
 
           <section className="card">
             <div className="card-head"><h2>Notifications</h2><a className="small muted" href="/notifications">All →</a></div>
@@ -112,5 +100,32 @@ export default async function Home() {
         </div>
       </div>
     </>
+  );
+}
+
+async function CastingStat() {
+  const casting = await getCasting();
+  return <a className="card stat" href={casting.casting_url} style={{ textDecoration: 'none' }}><strong>{roleCount(casting)}</strong><span>open roles in casting</span></a>;
+}
+
+async function CastingCard({ producer }: { producer: boolean }) {
+  const casting = await getCasting();
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Now casting</h2><a className="small muted" href={casting.casting_url}>Casting page ↗</a></div>
+      {casting.productions.length ? (
+        <ul className="list">
+          {casting.productions.slice(0, 5).map((p) => (
+            <li key={p.id}>
+              <a className="grow" href={producer ? suiteOpenHref('castingcall', '/dashboard') : p.url} style={{ textDecoration: 'none' }}>
+                <strong className="small">{p.name}</strong>
+                <small>{p.roles.map((r) => r.title).join(', ') || 'No open roles'}</small>
+              </a>
+              <span className="badge">{p.roles.length} open</span>
+            </li>
+          ))}
+        </ul>
+      ) : <Empty title="Nothing being cast">Open calls show up here as soon as they are posted in the casting app.</Empty>}
+    </section>
   );
 }
