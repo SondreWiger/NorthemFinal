@@ -23,6 +23,7 @@ export function FrameGrabber({ onAdd, room, link }: { onAdd: (files: File[], not
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [yt, setYt] = useState('');
+  const [dl, setDl] = useState<string | null>(null);
   const [samples, setSamples] = useState<Sample[]>([]);
   const [every, setEvery] = useState(0);
   const [cutsOnly, setCutsOnly] = useState(false);
@@ -71,6 +72,7 @@ export function FrameGrabber({ onAdd, room, link }: { onAdd: (files: File[], not
   const openYt = async (link = yt) => {
     if (!link.trim()) return;
     reset();
+    setDl(null);
     setError(''); setStatus('Asking YouTube for the streams… this can take up to half a minute.');
     let r: Response | null = null;
     let timedOut = false;
@@ -79,6 +81,7 @@ export function FrameGrabber({ onAdd, room, link }: { onAdd: (files: File[], not
     const j = r ? await r.json().catch(() => ({})) : {};
     if (!r?.ok) {
       setStatus('');
+      if (j.download && typeof j.id === 'string') setDl(j.id);
       setError(j.error ?? (r?.status === 401 ? 'Your session ran out. Sign in again and retry.'
         : timedOut ? 'YouTube took too long to answer. Try again, or download the video and drop the file in instead.'
         : 'YouTube could not be reached. Download the video and drop the file in instead.'));
@@ -212,6 +215,7 @@ export function FrameGrabber({ onAdd, room, link }: { onAdd: (files: File[], not
         </div>
         {status ? <div className="notice" role="status">{status}</div> : null}
         {error ? <div className="notice notice-bad" role="alert">{error}</div> : null}
+        {dl ? <DownloadHelp id={dl} /> : null}
       </div>
     );
   }
@@ -293,6 +297,31 @@ export function FrameGrabber({ onAdd, room, link }: { onAdd: (files: File[], not
         <span className="dim small">{busy || `${picks.size} picked${room < 100 ? ` · room for ${room}` : ''}`}</span>
         <button type="button" className="btn btn-primary" disabled={!picks.size || Boolean(busy)} onClick={addToPack}>Add {picks.size || ''} to the pack</button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * When YouTube won't hand the video to our server, the person downloads it
+ * on their own machine with yt-dlp and drops the file in the box above.
+ */
+function DownloadHelp({ id }: { id: string }) {
+  const cmd = `yt-dlp -f "bv*[ext=mp4]/bv*" -o "%(title)s.%(ext)s" "https://youtu.be/${id}"`;
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(cmd); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the field is selectable */ }
+  };
+  return (
+    <div className="dlhelp">
+      <b>Download it on your computer, then drop the file above</b>
+      <p className="dim small">
+        With <a href="https://github.com/yt-dlp/yt-dlp#installation" target="_blank" rel="noreferrer">yt-dlp</a> (on a Mac: <code>brew install yt-dlp</code>), this saves the best-quality video, without sound, in the folder you run it from:
+      </p>
+      <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <input readOnly value={cmd} aria-label="Download command" className="tech" onFocus={(e) => e.currentTarget.select()} />
+        <button type="button" className="btn" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
+      </div>
+      <p className="dim small">Only download what you have the right to use. See the <a href="/guidelines">guidelines</a>.</p>
     </div>
   );
 }

@@ -51,7 +51,11 @@ Film stills are copyrighted by their makers. Stillroom is a private, signed-in r
 On a film's Add stills page, "Grab from a video" opens a video file (almost any format) or a YouTube link.
 
 - Files never leave the browser. Formats the browser can play use a `<video>` element; everything else falls back to ffmpeg.wasm (`src/shots/video.ts`). Its loader files are copied into `apps/web/public/stillroom/ffmpeg/` (bundlers break its worker); the ~30 MB core loads from jsDelivr, then unpkg.
-- YouTube: `app/api/stillroom/yt/info` lists video-only streams via youtubei.js; `app/api/stillroom/yt/stream` pipes one stream same-origin in 4 MB ranges so frames can be drawn into a canvas. The browser picks the highest quality it can decode. YouTube can block server requests; then the person downloads the video and drops the file.
+- YouTube: `app/api/stillroom/yt/info` lists video-only streams via youtubei.js; `app/api/stillroom/yt/stream` pipes one stream same-origin in 4 MB ranges so frames can be drawn into a canvas. The browser picks the highest quality it can decode.
+- YouTube answers cloud servers like Vercel with "Sign in to confirm you're not a bot". Two optional env vars on northem-web get past it (set either or both, then redeploy):
+  - `YOUTUBE_PROXY`: an `http(s)://user:pass@host:port` proxy URL, best a residential one. All YouTube traffic, the video bytes included, goes through it, so it is billed per GB.
+  - `YOUTUBE_COOKIE`: the `Cookie` header of a **spare** Google account signed in to youtube.com (copy it from a request to youtube.com in the browser's network tab, private window, then close that window without signing out). YouTube may flag or block that account; never use a real one. Replace it when it stops working.
+- When YouTube still refuses, the frame grabber shows a ready-made `yt-dlp` command to copy; the person downloads the video and drops the file in.
 - The contact sheet marks shot changes; picked frames are grabbed at full resolution and land in the normal pack uploader with timecodes.
 
 ## Round three (0022)
