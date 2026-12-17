@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import '@northem/ui/styles/public.css';
-import { fontVars } from './fonts';
 import { env } from '@northem/core/env';
 
 export const metadata: Metadata = {
@@ -13,7 +12,7 @@ export const viewport: Viewport = { themeColor: '#0e0d0c', width: 'device-width'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={fontVars}>
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

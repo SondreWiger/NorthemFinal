@@ -20,7 +20,7 @@ const base: FieldSpec[] = [
 export const SITE_CONFIG: Record<SiteKey, SiteConfig> = {
   landing: {
     key: 'landing', name: 'Northem', short: 'Northem', division: null,
-    description: 'Northem is a small group from Oslo making films, software, difficult shoots and social series.',
+    description: 'Northem is a small group from Oslo making films, software (Screenplay Studio, Cinderra, Stillroom), difficult shoots and social series.',
     nav: [{ href: '/work', label: 'Work' }, { href: '/people', label: 'People' }, { href: '/podcast', label: 'Podcast' }, { href: '/join', label: 'Join' }, { href: '/contact', label: 'Contact' }],
     workVariant: 'posters',
     form: {

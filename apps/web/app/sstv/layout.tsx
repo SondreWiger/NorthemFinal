@@ -5,6 +5,11 @@ import { Motion } from '@/motion';
 import { TOOLS } from '@/tools';
 import { SSTV, subscribeUrl } from '@/sstv';
 import { SITE_CONFIG } from '@/sites';
+import { archivo } from '@/fonts/archivo';
+import { jet } from '@/fonts/jet';
+import { playfair } from '@/fonts/playfair';
+import { sans } from '@/fonts/sans';
+import { fontClass } from '@/fonts';
 import '@/shell.css';
 import './site.css';
 
@@ -32,7 +37,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const sub = subscribeUrl();
   const year = new Date().getFullYear();
   return (
-    <div className="sstv" data-site="sstv">
+    <div className={`sstv ${fontClass(archivo, jet, playfair, sans)}`} data-site="sstv">
       <a href="#main" className="nm-skip">Skip to content</a>
       <header className="v-head">
         <a href="/" className="v-logo" aria-label="Spoke Society TV home">

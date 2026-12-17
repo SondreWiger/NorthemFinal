@@ -51,8 +51,24 @@ export default async function Home() {
     ...openings.slice(0, 4).map((o) => <a key={o.id} href={`/join/${o.id}`}>Hiring: {o.title}</a>),
   ];
 
+  // Who Northem is, for search engines and AI answers. Real names only; Northem
+  // is not a registered company, so no legal name or company type.
+  const org = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${siteUrl('landing', '/')}#org`,
+    name: 'Northem',
+    url: siteUrl('landing', '/'),
+    logo: siteUrl('landing', '/brand/northem/northem-icon-512.png'),
+    description: c.description,
+    location: { '@type': 'Place', name: 'Oslo, Norway' },
+    subOrganization: HOUSES.map((h) => ({ '@type': 'Organization', name: h.site === 'prod' || h.site === 'dev' ? `Northem ${h.name}` : h.name, url: siteUrl(h.site, '/'), description: h.line })),
+    owns: TOOLS.filter((t) => t.url).map((t) => ({ '@type': 'SoftwareApplication', name: t.name, url: t.url, description: t.line, applicationCategory: 'MultimediaApplication' })),
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(org).replace(/</g, '\\u003c') }} />
       <section className="l-hero nm-wrap">
         <Kinetic className="l-h1" lines={[
           <>Northem makes</>,
@@ -96,13 +112,6 @@ export default async function Home() {
         })}
       </section>
 
-      {projects.length ? (
-        <section className="nm-wrap x-sec" aria-labelledby="work">
-          <div className="x-head"><h2 id="work" className="x-h2" data-reveal>Recent work</h2><a href="/work" className="x-more">All of it</a></div>
-          <Mosaic projects={projects.slice(0, 7)} divisions={divisions} site="landing" />
-        </section>
-      ) : null}
-
       <section className="nm-wrap x-sec" aria-labelledby="tools">
         <div className="x-head">
           <h2 id="tools" className="x-h2" data-reveal>We build the tools<br />we shoot with.</h2>
@@ -118,6 +127,14 @@ export default async function Home() {
           ))}
         </ul>
       </section>
+
+      {projects.length ? (
+        <section className="nm-wrap x-sec" aria-labelledby="work">
+          <div className="x-head"><h2 id="work" className="x-h2" data-reveal>Recent work</h2><a href="/work" className="x-more">All of it</a></div>
+          <Mosaic projects={projects.slice(0, 7)} divisions={divisions} site="landing" />
+        </section>
+      ) : null}
+
 
       {people.length ? (
         <section className="nm-wrap x-sec" aria-labelledby="people">
