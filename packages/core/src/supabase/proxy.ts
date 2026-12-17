@@ -21,6 +21,11 @@ export async function refreshSession(request: NextRequest, response = NextRespon
       },
     },
   });
-  const { data } = await supabase.auth.getUser();
-  return { response: res, user: data.user };
+  // getClaims checks the access token's signature locally against the
+  // project's published keys (fetched once and cached), so most requests cost
+  // no round trip to Supabase Auth. It still refreshes an expired session, and
+  // falls back to a getUser call for projects on the old shared-secret keys.
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  return { response: res, user: c?.sub ? { id: c.sub, email: (c.email as string | undefined) ?? '' } : null };
 }

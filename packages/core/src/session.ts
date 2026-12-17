@@ -26,22 +26,32 @@ export const currentOrg = cache(async (): Promise<Org | null> => {
   const supabase = await supabaseServer();
   const host = (await headers()).get('host')?.toLowerCase() ?? '';
   const bare = host.split(':')[0] ?? '';
-  let hostOrg: Org | null = null;
-  if (bare) {
-    const { data } = await supabase.from('org_domains').select('org:orgs(*)').eq('host', bare).maybeSingle();
-    hostOrg = (data as { org: Org | null } | null)?.org ?? null;
-  }
-  const shared = !hostOrg || [hostOf(env.portalUrl), hostOf(env.adminUrl)].includes(host) || [hostOf(env.portalUrl), hostOf(env.adminUrl)].includes(bare);
-  if (shared) {
-    const picked = (await cookies()).get(ORG_COOKIE)?.value;
-    if (picked && /^[a-z0-9][a-z0-9-]{1,40}$/.test(picked)) {
-      const { data } = await supabase.from('orgs').select('*').eq('slug', picked).maybeSingle();
-      if (data) return data as Org;
-    }
-  }
+  const picked = (await cookies()).get(ORG_COOKIE)?.value;
+  const okPick = picked && /^[a-z0-9][a-z0-9-]{1,40}$/.test(picked) ? picked : null;
+  const sharedHosts = [hostOf(env.portalUrl), hostOf(env.adminUrl)];
+  // The three lookups don't depend on each other, so ask for them at once:
+  // one round trip to the database instead of up to three in a row.
+  const [byHost, byPick, fallback] = await Promise.all([
+    bare ? supabase.from('org_domains').select('org:orgs(*)').eq('host', bare).maybeSingle() : null,
+    okPick ? supabase.from('orgs').select('*').eq('slug', okPick).maybeSingle() : null,
+    supabase.from('orgs').select('*').eq('slug', serverEnv().orgSlug).maybeSingle(),
+  ]);
+  const hostOrg = (byHost?.data as { org: Org | null } | null)?.org ?? null;
+  const shared = !hostOrg || sharedHosts.includes(host) || sharedHosts.includes(bare);
+  if (shared && byPick?.data) return byPick.data as Org;
   if (hostOrg) return hostOrg;
-  const { data } = await supabase.from('orgs').select('*').eq('slug', serverEnv().orgSlug).maybeSingle();
-  return (data as Org | null) ?? null;
+  return (fallback.data as Org | null) ?? null;
+});
+
+/** The signed-in user's id and email from the verified session token, or null. */
+export const currentUser = cache(async (): Promise<{ id: string; email: string } | null> => {
+  const supabase = await supabaseServer();
+  // Verified locally against the project's signing keys where it can be (see
+  // supabase/proxy.ts), so a page doesn't pay a second Auth round trip after
+  // the proxy has already checked the same token.
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  return c?.sub ? { id: c.sub, email: (c.email as string | undefined) ?? '' } : null;
 });
 
 /** Every org the signed-in person belongs to, for the company switcher. */
@@ -65,26 +75,24 @@ export interface Session {
 
 /** The signed-in user with their org membership, or null. */
 export const getSession = cache(async (): Promise<Session | null> => {
+  // Which company the request is for doesn't depend on who is asking.
+  const [user, org] = await Promise.all([currentUser(), currentOrg()]);
+  if (!user || !org) return null;
   const supabase = await supabaseServer();
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth.user;
-  if (!user) return null;
-  const org = await currentOrg();
-  if (!org) return null;
-  const [{ data: profile }, { data: member }] = await Promise.all([
+  // Profile, membership and the org's permission table in one go. Fetching
+  // every role's permissions (a few dozen rows) beats waiting for the
+  // membership before asking for just one role's.
+  const [{ data: profile }, { data: member }, { data: rolePerms }] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase.from('org_members').select('*').eq('org_id', org.id).eq('user_id', user.id).maybeSingle(),
+    supabase.from('role_permissions').select('role, perm').eq('org_id', org.id),
   ]);
   const m = member as OrgMember | null;
   const role = m && m.status === 'active' ? m.role : null;
-  let perms = new Set<string>();
-  if (role) {
-    const { data } = await supabase.from('role_permissions').select('perm').eq('org_id', org.id).eq('role', role);
-    perms = new Set((data ?? []).map((r: { perm: string }) => r.perm));
-  }
+  const perms = new Set(role ? ((rolePerms ?? []) as { role: string; perm: string }[]).filter((r) => r.role === role).map((r) => r.perm) : []);
   return {
     userId: user.id,
-    email: user.email ?? '',
+    email: user.email,
     profile: (profile as Profile) ?? ({ id: user.id, display_name: '', links: [], theme: {}, is_public: true } as unknown as Profile),
     org,
     member: m,
