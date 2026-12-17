@@ -106,3 +106,16 @@ export function DeptPicker({ name = 'departments', selected = [], first }: { nam
     </div>
   );
 }
+
+/** The loading state for an app page (loading.tsx): a header and a few cards. */
+export function PageSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      <header className="ph"><div><div className="skel" style={{ width: 260, height: 30 }} /><div className="skel" style={{ width: 340, height: 14, marginTop: 10 }} /></div></header>
+      <div className="grid-3" style={{ marginBottom: 20 }}>
+        {[0, 1, 2].map((i) => <div key={i} className="card"><div className="skel" style={{ width: '40%', height: 26 }} /><div className="skel" style={{ width: '70%', height: 12, marginTop: 8 }} /></div>)}
+      </div>
+      <div className="card">{[0, 1, 2, 3].map((i) => <div key={i} className="skel" style={{ height: 14, margin: '10px 0', width: `${90 - i * 12}%` }} />)}</div>
+    </div>
+  );
+}

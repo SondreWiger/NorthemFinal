@@ -443,3 +443,8 @@ table.table { width: 100%; border-collapse: collapse; }
 .inv-thumbs figcaption { flex-direction: column; align-items: flex-start; }
 .inv-label-preview .inv-code { align-self: flex-start; }
 @media (max-width: 700px) { .inv-table .inv-thumb { display: none; } .inv-table th, .inv-table td { padding-left: 6px; padding-right: 6px; } .inv-bulk { position: static; } }
+
+/* Loading skeleton: shown the moment a page link is clicked, while the page renders. */
+.skel { background: linear-gradient(90deg, var(--line) 0%, var(--line-2) 50%, var(--line) 100%); background-size: 200% 100%; animation: skel 1.2s ease-in-out infinite; border-radius: 6px; }
+@keyframes skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }

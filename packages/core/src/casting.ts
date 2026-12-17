@@ -23,15 +23,24 @@ const DEMO: CastingProduction[] = [
     roles: [{ id: 'r3', title: 'You, at work', brief: 'Tell us what you do.', start_date: null, end_date: null }] },
 ];
 
+// When the casting app is slow or down, a failed fetch isn't cached by Next,
+// so every page that shows casting would wait out the timeout again. Remember
+// the last good feed and back off for a minute after a failure instead.
+let lastGood: CastingFeed | null = null;
+let failedAt = 0;
+
 export async function getCasting(): Promise<CastingFeed> {
   if (isDemo) return { ...empty(), productions: DEMO };
+  if (Date.now() - failedAt < 60_000) return lastGood ?? empty();
   try {
-    const res = await fetch(`${env.castingUrl}/api/open-roles`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(4000) } as RequestInit);
-    if (!res.ok) return empty();
+    const res = await fetch(`${env.castingUrl}/api/open-roles`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(2500) } as RequestInit);
+    if (!res.ok) throw new Error(String(res.status));
     const j = (await res.json()) as Partial<CastingFeed>;
-    return { ...empty(), ...j, productions: Array.isArray(j.productions) ? j.productions.filter((p) => p && Array.isArray(p.roles)) : [] };
+    lastGood = { ...empty(), ...j, productions: Array.isArray(j.productions) ? j.productions.filter((p) => p && Array.isArray(p.roles)) : [] };
+    return lastGood;
   } catch {
-    return empty();
+    failedAt = Date.now();
+    return lastGood ?? empty();
   }
 }
 
