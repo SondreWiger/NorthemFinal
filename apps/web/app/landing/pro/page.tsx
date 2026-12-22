@@ -18,9 +18,8 @@ export default function Pro() {
       </header>
       <section className="nm-wrap page-body">
         <div className="pro-cards">
-          <div className="pro-card"><span className="nm-kicker">Monthly</span><strong>$29</strong><small>per month</small></div>
-          <div className="pro-card pro-card-hot"><span className="nm-kicker">Yearly</span><strong>$249</strong><small>per year, $99 less than monthly</small></div>
-          <div className="pro-card"><span className="nm-kicker">Team</span><strong>$199</strong><small>per seat, per year</small></div>
+          <div className="pro-card pro-card-hot"><span className="nm-kicker">Yearly</span><strong>$249</strong><small>for one person, one year</small></div>
+          <div className="pro-card"><span className="nm-kicker">Team</span><strong>$199</strong><small>per person, one year</small></div>
         </div>
         <p style={{ marginTop: 24 }}><a className="nm-btn nm-btn-primary" href="https://screenplaystudio.fun/pro">Get Northem Pro <Slate style={{ width: 22 }} /></a></p>
         <h2 className="join-h" style={{ marginTop: 56 }}>Works in</h2>

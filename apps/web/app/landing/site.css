@@ -67,7 +67,7 @@ body:has(.site-landing) { background: #0f0e0d; }
 .l-form h3 { font-family: var(--font-display); font-weight: 700; font-size: 26px; margin: 0 0 20px; letter-spacing: -.02em; }
 
 /* /pro */
-.pro-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); max-width: 860px; }
+.pro-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); max-width: 640px; }
 .pro-card { background: var(--bg); padding: 28px; display: flex; flex-direction: column; gap: 6px; }
 .pro-card strong { font-family: var(--font-display); font-weight: 500; font-size: 44px; line-height: 1; }
 .pro-card small { color: var(--muted); }
