@@ -24,6 +24,22 @@ export function ProjectPage({ bundle, site, divisions }: { bundle: ProjectBundle
   const division = divisions.find((d) => d.id === p.division_id);
   const director = credits.find((c) => c.department === 'directing');
 
+  // Only link to sections that will actually render below.
+  const has = (b: PageBlock) => {
+    switch (b.type) {
+      case 'synopsis': return !!p.synopsis;
+      case 'stats': return Object.keys(p.stats ?? {}).length > 0;
+      case 'credits': return credits.length > 0;
+      case 'gallery': return media.some((m) => (b.kinds?.length ? b.kinds.includes(m.kind) : m.kind !== 'blooper' && m.kind !== 'audio'));
+      case 'bloopers': return media.some((m) => m.kind === 'blooper');
+      case 'trivia': return trivia.length > 0;
+      case 'diary': return moments.length > 0;
+      case 'podcasts': return podcasts.length > 0;
+      case 'video': return !!embedUrl(b.url);
+      default: return true;
+    }
+  };
+
   return (
     <article className={`nm-project ${scope.slice(1)}`} style={style} {...themeData(tokens)}>
       {theme?.custom_css ? <style>{scopeCss(theme.custom_css, scope)}</style> : null}
@@ -51,7 +67,7 @@ export function ProjectPage({ bundle, site, divisions }: { bundle: ProjectBundle
             </dl>
             {p.genres.length ? <ul className="nm-tags">{p.genres.map((g) => <li key={g}>{g}</li>)}</ul> : null}
             <nav className="nm-jump" aria-label="On this page">
-              {blocks.map((b, i) => <a key={i} href={`#b-${i}`}>{blockTitle(b)}</a>)}
+              {blocks.map((b, i) => (has(b) ? <a key={i} href={`#b-${i}`}>{blockTitle(b)}</a> : null))}
             </nav>
           </div>
         </div>

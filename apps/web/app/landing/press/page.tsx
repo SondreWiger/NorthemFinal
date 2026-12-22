@@ -14,7 +14,7 @@ export default async function Press() {
       <header className="page-head nm-wrap">
         <span className="nm-kicker">Press</span>
         <h1>Press room</h1>
-        <p>Stills, synopses and statements you can use. Accredited press get embargoed kits in the portal.</p>
+        <p>Stills, synopses and statements you can use. If it isn&apos;t here, ask below.</p>
         <p style={{ marginTop: 16 }}>Logos, colours and fonts for Northem and every house are on the <a className="h-link" href="/brand">brand page</a>.</p>
       </header>
       <section className="nm-wrap page-body">

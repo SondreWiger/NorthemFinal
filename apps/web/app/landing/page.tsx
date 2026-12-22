@@ -16,20 +16,20 @@ const IN_MOTION = ['pre_production', 'production', 'post_production', 'building'
 
 const HOUSES = [
   { site: 'prod' as const, slug: 'productions', name: 'Productions', word: 'films',
-    line: 'Documentaries, shorts and ads about people nobody films. Small crews, long days, no narrator.' },
+    line: 'Short films from Larvik: drama, shadows, a zombie or two. One documentary so far.' },
   { site: 'dev' as const, slug: 'development', name: 'Development', word: 'software',
-    line: 'Websites, apps and the tools we shoot with. Screenplay Studio, Graphite, Cinderra, Philia.' },
-  { site: 'specprod' as const, slug: 'specprod', name: 'Specprod', word: 'impossible shots',
-    line: 'Storms, glaciers, ridges, minus thirty. We plan it, rig it and bring everyone home.' },
+    line: 'Websites, apps and our own tools. Screenplay Studio, Cinderra, Graphite, Stillroom.' },
+  { site: 'specprod' as const, slug: 'specprod', name: 'Specprod', word: 'hard shots',
+    line: 'Ropes, drones and bad weather. We are building the crew now, starting slow.' },
   { site: 'so' as const, slug: 'sonorthem', name: 'SoNorthem', word: 'series for your phone',
-    line: 'Social series planned like TV, shot by film people, cut for the feed.' },
+    line: 'Series made for the phone. Still being set up, and open to ideas.' },
 ];
 
 const ASKS = [
   { href: siteUrl('prod', '/contact'), t: 'Pitch a film' },
   { href: siteUrl('dev', '/contact'), t: 'Get something built' },
-  { href: siteUrl('specprod', '/contact'), t: 'Book a hard shoot' },
-  { href: siteUrl('so', '/contact'), t: 'Start a series' },
+  { href: siteUrl('specprod', '/contact'), t: 'Ask about a hard shoot' },
+  { href: siteUrl('so', '/contact'), t: 'Pitch a series' },
   { href: '/join', t: 'Work with us' },
   { href: '/press', t: 'Press' },
 ];
@@ -43,7 +43,7 @@ export default async function Home() {
   const c = SITE_CONFIG.landing;
   const moving = projects.filter((p) => IN_MOTION.includes(p.status));
   const roles = roleCount(casting);
-  const word = (h: (typeof HOUSES)[number]) => <a href={siteUrl(h.site, '/')} className={`l-w l-w-${h.site}`}>{h.word}</a>;
+  const word = (h: (typeof HOUSES)[number], end = '') => <a href={siteUrl(h.site, '/')} className={`l-w l-w-${h.site}`}>{h.word}{end}</a>;
 
   const ticker = [
     ...moving.map((p) => <a key={p.id} href={hrefFor(p, divisions)}>{p.title}: {STATUS_LABEL[p.status].toLowerCase()}</a>),
@@ -61,7 +61,7 @@ export default async function Home() {
     url: siteUrl('landing', '/'),
     logo: siteUrl('landing', '/brand/northem/northem-icon-512.png'),
     description: c.description,
-    location: { '@type': 'Place', name: 'Oslo, Norway' },
+    location: { '@type': 'Place', name: 'Larvik, Norway' },
     subOrganization: HOUSES.map((h) => ({ '@type': 'Organization', name: h.site === 'prod' || h.site === 'dev' ? `Northem ${h.name}` : h.name, url: siteUrl(h.site, '/'), description: h.line })),
     owns: TOOLS.filter((t) => t.url).map((t) => ({ '@type': 'SoftwareApplication', name: t.name, url: t.url, description: t.line, applicationCategory: 'MultimediaApplication' })),
   };
@@ -72,21 +72,23 @@ export default async function Home() {
       <section className="l-hero nm-wrap">
         <Kinetic className="l-h1" lines={[
           <>Northem makes</>,
-          <>{word(HOUSES[0]!)}, {word(HOUSES[1]!)},</>,
-          <>{word(HOUSES[2]!)}</>,
-          <>and {word(HOUSES[3]!)}.</>,
+          <>{word(HOUSES[0]!)} and {word(HOUSES[1]!, '.')}</>,
+          <>Next: {word(HOUSES[2]!)} and</>,
+          <>{word(HOUSES[3]!, '.')}</>,
         ]} />
         <div className="l-hero-foot k-fade">
-          <p className="l-lede">Four houses, one crew, out of Oslo. Tell us what you&rsquo;re making and we&rsquo;ll send it to the right people.</p>
+          <p className="l-lede">Two houses up and running, two being set up, all from Larvik. Tell us what you&rsquo;re making and we&rsquo;ll send it to the right people.</p>
           <p className="x-cta" style={{ margin: 0 }}>
             <a className="x-btn" href="#start">Start something</a>
             <a className="x-more" href="/work">See the work</a>
           </p>
         </div>
         <dl className="l-now k-fade">
-          <div><dt>In motion</dt><dd>{moving.length}</dd><span>projects shooting, cutting or building</span></div>
+          <div><dt>In motion</dt><dd>{moving.length}</dd><span>{moving.length === 1 ? 'project' : 'projects'} in the works</span></div>
           <div><dt>Casting</dt><dd>{roles}</dd><span>open {roles === 1 ? 'role' : 'roles'} at <a href={casting.casting_url}>casting</a></span></div>
-          <div><dt>Hiring</dt><dd>{openings.length}</dd><span><a href="/join">crew and jobs</a></span></div>
+          {openings.length
+            ? <div><dt>Hiring</dt><dd>{openings.length}</dd><span><a href="/join">crew and jobs</a></span></div>
+            : <div><dt>In the credits</dt><dd>{people.length}</dd><span><a href="/people">people so far</a></span></div>}
         </dl>
       </section>
 
@@ -114,8 +116,8 @@ export default async function Home() {
 
       <section className="nm-wrap x-sec" aria-labelledby="tools">
         <div className="x-head">
-          <h2 id="tools" className="x-h2" data-reveal>We build the tools<br />we shoot with.</h2>
-          <a href="/pro" className="x-more">Northem Pro unlocks them all</a>
+          <h2 id="tools" className="x-h2" data-reveal>We build<br />our own tools.</h2>
+          <a href="/pro" className="x-more">What Northem Pro covers</a>
         </div>
         <ul className="ti" data-stagger>
           {TOOLS.map((t) => (

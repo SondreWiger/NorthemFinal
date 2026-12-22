@@ -13,14 +13,14 @@ const WHAT = [
   ['Websites', 'Fast, plain sites you can edit yourself after we leave.'],
   ['Apps', 'Accounts, roles, payments and phones, built on boring, well-known parts.'],
   ['Internal tools', 'The spreadsheet that runs your company, turned into something nobody is scared to touch.'],
-  ['Platforms', 'Many companies, one codebase. The Northem suite runs this way.'],
+  ['Platforms', 'One codebase, many sites. This one and its sister sites run that way.'],
 ];
 
 const HOW = [
-  ['Day 1', 'A call. What hurts, who uses it, what done looks like.'],
-  ['Week 1', 'Something you can click. We argue about the real thing, not a document.'],
-  ['Every week', 'Small releases. Every change gets a preview link for your phone.'],
-  ['After launch', 'We keep it running. You own the code and the accounts.'],
+  ['First', 'A talk. What hurts, who uses it, what done looks like.'],
+  ['Then', 'Something you can click. We argue about the real thing, not a document.'],
+  ['As we go', 'Small releases, so you see it grow and can change your mind early.'],
+  ['Launch', 'We agree up front who runs it and who owns what. No surprises at the end.'],
 ];
 
 export default async function DevHome() {
@@ -32,18 +32,18 @@ export default async function DevHome() {
         <p className="d-path k-fade" aria-hidden>~/northem/development <span>main</span></p>
         <Kinetic className="d-h1" lines={[<>We build</>, <>the software</>, <><span className="d-hl">film people</span> use.</>]} />
         <div className="d-hero-foot k-fade">
-          <p className="d-lede">Screenplay Studio, Graphite, Cinderra, Philia and the casting app all came out of this room. We build for other people too: sites, apps, tools and whole platforms.</p>
+          <p className="d-lede">Screenplay Studio, Cinderra, Graphite, Stillroom and our casting app are all ours. We build for other people too: sites, apps, tools and whole platforms.</p>
           <p className="x-cta" style={{ margin: 0 }}>
             <a className="x-btn" href="/contact">Start a project</a>
-            <a className="x-more" href="#products">See what we ship</a>
+            <a className="x-more" href="#products">See our tools</a>
           </p>
         </div>
       </section>
 
       <section id="products" className="nm-wrap x-sec" aria-labelledby="products-h">
         <div className="x-head">
-          <h2 id="products-h" className="x-h2" data-reveal>Ours. In daily use.</h2>
-          <a href={siteUrl('landing', '/pro')} className="x-more">Northem Pro unlocks Pro in all of them</a>
+          <h2 id="products-h" className="x-h2" data-reveal>Ours. Try them.</h2>
+          <a href={siteUrl('landing', '/pro')} className="x-more">What Northem Pro covers</a>
         </div>
         <ul className="ti d-ti" data-stagger>
           {TOOLS.map((t) => (
@@ -63,7 +63,7 @@ export default async function DevHome() {
 
       {projects.length ? (
         <section className="nm-wrap x-sec" aria-labelledby="work">
-          <div className="x-head"><h2 id="work" className="x-h2" data-reveal>Shipped</h2><a href="/work" className="x-more">Everything</a></div>
+          <div className="x-head"><h2 id="work" className="x-h2" data-reveal>Our work</h2><a href="/work" className="x-more">Everything</a></div>
           <ProjectGrid projects={projects} divisions={divisions} site="dev" variant="frames" />
         </section>
       ) : null}

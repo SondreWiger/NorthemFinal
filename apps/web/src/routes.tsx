@@ -33,7 +33,7 @@ export async function WorkPage({ site }: { site: SiteKey }) {
   const [projects, divisions] = await Promise.all([listProjects(c.division), getDivisions()]);
   return (
     <>
-      <PageHead kicker={c.name} title={site === 'dev' ? 'Products & work' : site === 'specprod' ? 'Field work' : 'The work'} intro={c.description} />
+      <PageHead kicker={c.name} title={site === 'dev' ? 'Products & work' : site === 'prod' ? 'Films' : 'The work'} intro={c.description} />
       <section className="nm-wrap page-body"><ProjectGrid projects={projects} divisions={divisions} site={site} variant={c.workVariant} /></section>
     </>
   );
@@ -82,7 +82,7 @@ export async function PeoplePage({ site }: { site: SiteKey }) {
   const c = SITE_CONFIG[site];
   return (
     <>
-      <PageHead kicker={c.name} title={site === 'prod' ? 'Faces' : site === 'specprod' ? 'The crew' : 'People'} intro="Everyone who has made something with us. Click anyone to see what else they've done." />
+      <PageHead kicker={c.name} title={site === 'prod' ? 'Faces' : 'People'} intro="Everyone who has made something with us. Click anyone to see what else they've done." />
       <section className="nm-wrap page-body">
         <ul className="people-grid">
           {people.map((p) => (
@@ -172,8 +172,8 @@ export async function PodcastPage({ site }: { site: SiteKey }) {
   const eps = await listPodcasts();
   return (
     <>
-      <PageHead kicker="Northem podcast" title="Behind the work" intro="We sit down after a project and talk about what really happened. Bloopers included." />
-      <section className="nm-wrap page-body"><PodcastList items={eps} showProject /></section>
+      <PageHead kicker="Northem podcast" title="Behind the work" intro={eps.length ? 'We sit down after a project and talk about what really happened.' : 'No episodes yet. When we record one, it lands here.'} />
+      {eps.length ? <section className="nm-wrap page-body"><PodcastList items={eps} showProject /></section> : null}
     </>
   );
 }

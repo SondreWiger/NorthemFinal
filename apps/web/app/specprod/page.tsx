@@ -8,27 +8,24 @@ import { Kinetic } from '@/bits';
 
 export const revalidate = 3600;
 
-const PLACES = [
-  ['Cold', 'Warm batteries, lenses that don’t fog, and a hard limit on how long anyone stands still.'],
-  ['Weather', 'Anchored rigs, crews who read a forecast like a script, and a spare day in the plan.'],
-  ['Height', 'Rope-access camera work. Guides on the call sheet. Kit light enough to carry up.'],
-  ['Water', 'Boat and shoreline work with a safety boat and people trained for cold water.'],
-  ['Air', 'Certified drone pilots, planned for wind, not for a calm day.'],
+const CREW = [
+  ['Air', 'Drone pilots.'],
+  ['Ropes', 'Camera operators who work on a rope.'],
+  ['Care', 'People with medical training.'],
 ];
 
-const STOPS = [
-  ['Recon', 'We scout it, or find a local who knows it, before we quote.'],
-  ['Plan', 'Written risk assessment, rescue plan and stop rules, agreed before anything is packed.'],
-  ['Crew', 'Guides, medics and pilots are in the budget from line one.'],
-  ['Calling it', 'Anyone on the crew can stop the shoot. Nobody argues. We go again tomorrow.'],
+const NOW = [
+  ['Now', 'Building the team, one person at a time.'],
+  ['Not yet', 'No finished shoots, so there is no showreel to show you.'],
+  ['You', 'Got a hard shot coming up? Tell us early. We’ll say straight out if it’s one for us.'],
 ];
 
-// Real daylight today at places we work, from the sun's declination. Polar night shows as 0 h.
+// Real daylight today, north to south, from the sun's declination. Polar night shows as 0 h.
 const SPOTS = [
   { name: 'Longyearbyen', lat: 78.22 },
   { name: 'Tromsø', lat: 69.65 },
   { name: 'Lofoten', lat: 68.23 },
-  { name: 'Oslo', lat: 59.91 },
+  { name: 'Larvik', lat: 59.05 },
 ];
 function daylight(lat: number, now = new Date()) {
   const doy = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5);
@@ -49,10 +46,10 @@ export default async function SpecHome() {
       <section className="s-hero nm-wrap">
         <Kinetic className="s-h1" lines={[<>Cameras</>, <>where cameras</>, <span key="b" className="s-break">break.</span>]} />
         <div className="s-hero-side k-fade">
-          <p className="s-lede">Storms, glaciers, ridges, open sea, minus thirty. Specprod plans the shot, rigs it, keeps the crew alive and comes home with the footage.</p>
+          <p className="s-lede">For the shots that need ropes, drones and people who know bad weather. Specprod is new: we’re putting the crew together now, starting slow.</p>
           <p className="x-cta" style={{ margin: 0 }}>
-            <a className="x-btn" href="/contact">Book a shoot</a>
-            <a className="x-more" href="/work">Field work</a>
+            <a className="x-btn" href="/contact">Ask about a shoot</a>
+            <a className="x-more" href="/join">Join the crew</a>
           </p>
         </div>
       </section>
@@ -62,7 +59,7 @@ export default async function SpecHome() {
         <ul data-stagger>
           {SPOTS.map((s) => <li key={s.name}><b>{daylight(s.lat)}</b><span>{s.name}</span></li>)}
         </ul>
-        <p className="s-note">Every plan starts here. In winter the north gives you none, so we shoot blue hour, moonlight and headlamps.</p>
+        <p className="s-note">How long the sun is up decides the shooting day. Home is Larvik.</p>
       </section>
 
       {lead ? (
@@ -73,10 +70,11 @@ export default async function SpecHome() {
         </a>
       ) : null}
 
-      <section className="nm-wrap x-sec" aria-labelledby="places">
-        <h2 id="places" className="x-h2" data-reveal>Where we work</h2>
+      <section className="nm-wrap x-sec" aria-labelledby="who">
+        <h2 id="who" className="x-h2" data-reveal>Who’s in so far</h2>
         <ul className="s-envs" data-stagger>
-          {PLACES.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
+          {CREW.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
+          <li className="s-you"><a href="/join"><b>You?</b><span>If you’re good somewhere cameras struggle, we want to hear from you.</span></a></li>
         </ul>
       </section>
 
@@ -87,23 +85,23 @@ export default async function SpecHome() {
         </section>
       ) : null}
 
-      <section className="s-stop x-sec-in" aria-labelledby="safety">
+      <section className="s-stop x-sec-in" aria-labelledby="now">
         <div className="nm-wrap">
-          <h2 id="safety" className="x-h2" data-reveal>Safety beats the shot.<br />Every time.</h2>
-          <ol className="s-stops" data-stagger>{STOPS.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ol>
+          <h2 id="now" className="x-h2" data-reveal>Starting slow.</h2>
+          <ol className="s-stops" data-stagger>{NOW.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ol>
         </div>
       </section>
 
       <section className="nm-wrap x-sec" aria-labelledby="crew">
-        <div className="x-head"><h2 id="crew" className="x-h2" data-reveal>Join a field crew</h2><a href="/join" className="x-more">Open application</a></div>
-        <OpeningList openings={openings} />
-        <p className="s-note" style={{ marginTop: 24 }}>The stories usually come from <a href={siteUrl('prod', '/')}>Northem Productions</a>. The rigs get planned in <a href="https://screenplaystudio.fun">Screenplay Studio</a>.</p>
+        <div className="x-head"><h2 id="crew" className="x-h2" data-reveal>Join the crew</h2><a href="/join" className="x-more">Open application</a></div>
+        {openings.length ? <OpeningList openings={openings} /> : <p className="x-lede">No listed jobs right now. Send an open application and tell us what you do.</p>}
+        <p className="s-note" style={{ marginTop: 24 }}>Specprod is part of Northem, next to <a href={siteUrl('prod', '/')}>Northem Productions</a>.</p>
       </section>
 
       <section className="nm-wrap x-sec x-split" aria-labelledby="book">
         <div>
           <h2 id="book" className="x-h2" data-reveal>Tell us where it gets hard.</h2>
-          <p className="x-lede" style={{ marginTop: 20 }}>We’ll tell you straight if it can be done, what it takes, and how everyone gets home.</p>
+          <p className="x-lede" style={{ marginTop: 20 }}>{c.form.intro}</p>
         </div>
         <SiteForm action={submitForm} form={c.form.form} division={c.division} fields={c.form.fields} submitLabel={c.form.submit} successTitle={c.form.success} />
       </section>

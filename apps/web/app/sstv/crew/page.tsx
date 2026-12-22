@@ -11,7 +11,7 @@ export default async function Crew() {
   return (
     <>
       <VTop kicker="Spoke Society TV / Crew" title="Crew" count={crew.length}
-        intro={<>Camera, drone, sound and edit. The same people who make <a href={siteUrl('prod', '/')}>Northem Productions</a> films.</>} />
+        intro={<>Who films and cuts the channel. It comes from <a href={siteUrl('prod', '/')}>Northem Productions</a>.</>} />
       <section className="v-wrap v-sec-sm">
         {crew.length ? <CrewList crew={crew} /> : <p className="v-lede">No crew listed yet.</p>}
       </section>

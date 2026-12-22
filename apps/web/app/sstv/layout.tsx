@@ -60,7 +60,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <a className="v-foot-prod" href={siteUrl('prod', '/')}>
               <NorthemMark className="v-foot-mark" /> Northem Productions
             </a>
-            <p className="v-foot-line">Mountain biking, skiing and snowboarding, filmed by the Northem Productions crew.</p>
+            <p className="v-foot-line">Mountain biking, skiing and snowboarding, from Northem Productions.</p>
           </div>
           <nav aria-label="Channel">
             <span className="v-mono">Channel</span>
@@ -83,7 +83,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <a href={siteUrl('landing', '/pro')}>Northem Pro</a>
           </nav>
         </div>
-        <p className="v-foot-legal"><span>© {year} Northem, Oslo</span><span>A Northem Productions channel</span></p>
+        <p className="v-foot-legal"><span>© {year} Northem, Larvik</span><span>A Northem Productions channel</span></p>
       </footer>
       <Motion />
     </div>

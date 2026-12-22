@@ -340,7 +340,7 @@ h2.sub .dim { font-weight: 400; }
 .cta { max-width: 1240px; margin: 0 auto; padding: 32px 24px 72px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .sitefoot { border-top: 1px solid var(--line); }
 .sitefoot-in { max-width: 1240px; margin: 0 auto; padding: 20px 24px 28px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
-.sitefoot nav { margin-left: auto; display: flex; gap: 16px; color: var(--fg2); }
+.sitefoot nav { margin-left: auto; display: flex; gap: 8px 16px; flex-wrap: wrap; color: var(--fg2); }
 .sitefoot nav a:hover { color: var(--fg); }
 .auth .auth-card h1 { font-size: 20px; }
 .auth a, .legal a, .cookie a, .notice a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--fg3); }

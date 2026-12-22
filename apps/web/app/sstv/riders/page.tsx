@@ -26,7 +26,7 @@ export default async function Riders() {
       ))}
       {other.length ? (
         <section className="v-wrap v-sec-sm" aria-labelledby="other-h">
-          <h2 id="other-h" className="v-group-h"><span>04</span>More riders</h2>
+          <h2 id="other-h" className={groups.some((g) => g.list.length) ? 'v-group-h' : 'nm-sr'}>{groups.some((g) => g.list.length) ? <><span>04</span>More riders</> : 'All riders'}</h2>
           <RiderGrid riders={other} />
         </section>
       ) : null}

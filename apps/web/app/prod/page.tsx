@@ -12,18 +12,10 @@ import { CastingBoard, Kinetic, Ticker } from '@/bits';
 
 export const revalidate = 60;
 
-const RULES = [
-  ['No narrator.', 'If someone has to explain the person on screen, we filmed them wrong.'],
-  ['Stay longer.', 'The good part starts after everyone thinks we’re done. We plan for it.'],
-  ['Keep the mistakes.', 'A shaky frame of something true beats a clean frame of something staged.'],
-];
-
-const DAY = [
-  ['05:40', 'Call time. Coffee in the van, kit checks, nobody talks much.'],
-  ['07:15', 'Rolling on the walk in, before anyone remembers the camera.'],
-  ['12:00', 'One interview, one light, one chair. Lunch with the camera off.'],
-  ['14:30', 'Hands, windows, small things. In winter the light’s gone by three.'],
-  ['20:00', 'Watch everything. Plan tomorrow around what we found.'],
+const PITCH = [
+  ['No script needed.', 'An idea is enough. Who is it about, and what happens to them?'],
+  ['Say it plainly.', 'A few honest lines beat a polished deck.'],
+  ['A person reads it.', 'Someone who makes films here, every time.'],
 ];
 
 export default async function ProdHome() {
@@ -38,9 +30,9 @@ export default async function ProdHome() {
       <section className="p-hero">
         <Grain opacity={0.12} />
         <div className="nm-wrap p-hero-in">
-          <Kinetic className="p-h1" lines={[<>The parts of people</>, <em key="e">nobody films.</em>]} />
+          <Kinetic className="p-h1" lines={[<>Short films</>, <em key="e">from Larvik.</em>]} />
           <div className="p-hero-foot k-fade">
-            <p className="p-lede">Documentaries, shorts and commercials about bakers at four in the morning, fishermen selling their boats and towns with forty people left. Small crews. No narrator.</p>
+            <p className="p-lede">A zombie apocalypse in Larvik, a glimmer of light in midwinter, the end of the world for two. We make narrative shorts, and we’ve made one documentary. Bring us the next story, or come and be in it.</p>
             <p className="x-cta" style={{ margin: 0 }}>
               <a className="x-btn" href="/contact">Pitch us a story</a>
               <a className="x-more" href="#casting">{roles.length ? `We’re casting ${roles.length} ${roles.length === 1 ? 'role' : 'roles'}` : 'Casting'}</a>
@@ -77,19 +69,6 @@ export default async function ProdHome() {
         </div>
       </section>
 
-      <section className="nm-wrap x-sec" aria-labelledby="rules">
-        <h2 id="rules" className="p-kicker">Three rules on set</h2>
-        <ul className="bigsay p-rules" data-stagger>{RULES.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ul>
-      </section>
-
-      <section className="nm-wrap x-sec x-split" aria-labelledby="day">
-        <div>
-          <h2 id="day" className="x-h2" data-reveal>A shoot day</h2>
-          <p className="x-lede" style={{ marginTop: 20 }}>Roughly. The light decides.</p>
-        </div>
-        <ol className="p-log" data-stagger>{DAY.map(([t, d]) => <li key={t}><time>{t}</time><span>{d}</span></li>)}</ol>
-      </section>
-
       <section id="casting" className="p-casting x-sec-in" aria-labelledby="casting-h">
         <div className="nm-wrap">
           <div className="x-head">
@@ -99,7 +78,7 @@ export default async function ProdHome() {
               <a className="x-more p-more-ink" href={casting.casting_url}>Everything we’re casting</a>
             </p>
           </div>
-          <p className="p-casting-sub">Real people as often as actors. Apply once, add self-tapes, and you’re on file for every role we cast. It all runs on <a href={casting.casting_url}>our casting app</a>.</p>
+          <p className="p-casting-sub">Apply once, add self-tapes, and you’re on file for every role we cast. It all runs on <a href={casting.casting_url}>our casting app</a>.</p>
           <CastingBoard feed={casting} />
         </div>
       </section>
@@ -126,20 +105,25 @@ export default async function ProdHome() {
           <span className="p-sstv-text">
             <small>Our channel on YouTube</small>
             <strong>Spoke Society TV</strong>
-            <span>Mountain bikes, skis and snowboards at full speed. Same crew as our films, a lot less sitting still.</span>
+            <span>Mountain bikes, skis and snowboards. A lot less sitting still than our films.</span>
           </span>
           <span className="p-sstv-go">Watch →</span>
         </span>
       </a>
 
       <section className="nm-wrap x-sec" aria-labelledby="family">
-        <h2 id="family" className="p-kicker">Same crew, other houses and channels</h2>
+        <h2 id="family" className="p-kicker">More from Northem</h2>
         <ul className="p-family" data-stagger>
-          <li><a href={env.sstvUrl}><b>Spoke Society TV</b><span>Our channel for mountain bikes, skis and snowboards. Full speed, real crashes.</span></a></li>
-          <li><a href={siteUrl('specprod', '/')}><b>Specprod</b><span>When the shot needs ropes, boats or minus thirty.</span></a></li>
-          <li><a href={siteUrl('so', '/')}><b>SoNorthem</b><span>Our crews, cut for the phone.</span></a></li>
-          <li><a href="https://screenplaystudio.fun"><b>Screenplay Studio</b><span>Where our scripts and call sheets live. Ours, free to use.</span></a></li>
+          <li><a href={env.sstvUrl}><b>Spoke Society TV</b><span>Our YouTube channel for mountain bikes, skis and snowboards.</span></a></li>
+          <li><a href={siteUrl('specprod', '/')}><b>Specprod</b><span>Ropes, drones and bad weather. Being set up.</span></a></li>
+          <li><a href={siteUrl('so', '/')}><b>SoNorthem</b><span>Series for the phone. Being set up.</span></a></li>
+          <li><a href="https://screenplaystudio.fun"><b>Screenplay Studio</b><span>Our own app for scripts, breakdowns and call sheets. Free to use.</span></a></li>
         </ul>
+      </section>
+
+      <section className="nm-wrap x-sec" aria-labelledby="rules">
+        <h2 id="rules" className="p-kicker">Pitching, in three lines</h2>
+        <ul className="bigsay p-rules" data-stagger>{PITCH.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ul>
       </section>
 
       <section className="nm-wrap x-sec x-split p-pitch" aria-labelledby="pitch">

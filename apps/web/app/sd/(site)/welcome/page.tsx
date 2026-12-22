@@ -19,9 +19,9 @@ const FEATURES: [string, string][] = [
   ['Search by how it was shot', 'Filter by focal length, lens type, shot size, angle, movement, light quality and direction, time of day and colour. Free-text search covers the film, the DP, camera, lens, location and notes.'],
   ['The facts behind each frame', 'Every still can carry its camera, lens, aperture, shutter, stock and aspect ratio, the palette, and a note on how the shot was actually done.'],
   ['Notes and marks on the frame', 'Box the key light, pin the practical, write why the shot works. Notes are private unless you share them with everyone who sees the still.'],
-  ['Grab frames from any video', 'Open a file in almost any format, or a YouTube link, step through it frame by frame, and pick stills from a contact sheet that marks every cut. Nothing is uploaded until you choose.'],
+  ['Grab frames from any video', 'Open a file in almost any format, step through it frame by frame, and pick stills from a contact sheet that marks every cut. Nothing is uploaded until you choose.'],
   ['Collections you can share', 'Sort stills into collections for a project. Share one with a link, download it as a ZIP with the details, print a contact sheet, or send it to Cinderra as a mood board.'],
-  ['Built by the people who use it', 'Anyone can add a film and send a pack of stills. A Northem reviewer checks each pack for clean frames and correct details before it joins the public library.'],
+  ['Open to anyone', 'Anyone can add a film and send a pack of stills. A Northem reviewer checks each pack for clean frames and correct details before it joins the public library.'],
   ['Free, with one Northem account', 'Stillroom costs nothing and nothing is held back. It signs in with your Northem account, the same one as the portal, Screenplay Studio, Graphite and Cinderra.'],
   ['Private when you need it', 'Keep work-in-progress stills and your own films private, or share them only with your company. Private films skip review.'],
   ['Fast to work in', 'Keyboard through stills, drop whole folders of grabs, paste from the clipboard. Repeats are skipped and failed uploads retry.'],
@@ -29,9 +29,9 @@ const FEATURES: [string, string][] = [
 
 const FAQ: [string, string][] = [
   ['Is Stillroom really free?', 'Yes. Searching, collections, notes, the frame generator and sending packs are all free. You need a Northem account, which is also free.'],
-  ['Where do the stills come from?', 'From the people who use Stillroom: cinematographers, students, productions and distributors. Every pack for a public film is checked by a Northem reviewer before anyone else sees it.'],
+  ['Where do the stills come from?', 'From the people who add them. The first films in the library are Northem’s own; anyone with an account can send more. Every pack for a public film is checked by a Northem reviewer before anyone else sees it.'],
   ['Can I use the stills in my own mood boards and decks?', 'Yes, as reference for study and planning, with the film credited. The stills belong to the people who made the films, so don’t publish them as your own work.'],
-  ['What formats can I upload?', 'Stills in JPEG, PNG, WebP, TIFF, DPX, EXR, PSD, TGA and most other image formats. For video, almost any file (MP4, MOV, MKV, AVI, ProRes, MXF and more) or a YouTube link, and you pick the frames.'],
+  ['What formats can I upload?', 'Stills in JPEG, PNG, WebP, TIFF, DPX, EXR, PSD, TGA and most other image formats. For video, almost any file (MP4, MOV, MKV, AVI, ProRes, MXF and more), and you pick the frames. YouTube links sometimes work too, but YouTube often blocks them, so a file is the safe way.'],
   ['I made a film and want it in Stillroom (or out of it).', 'Add it yourself and send a pack, and say in the note that you worked on it. To have stills removed, see the copyright page.'],
   ['Does it work with Cinderra and the other Northem apps?', 'Yes. One Northem account signs you in everywhere, and you can send any selection of stills to a Cinderra board in one step.'],
 ];
@@ -72,8 +72,8 @@ export default async function Welcome() {
           {stats && stats.stills > 0 ? (
             <div className="stats">
               <div><b>{stats.stills.toLocaleString('en')}</b><span>reviewed stills</span></div>
-              <div><b>{stats.films.toLocaleString('en')}</b><span>films</span></div>
-              {stats.people ? <div><b>{stats.people.toLocaleString('en')}</b><span>contributors</span></div> : null}
+              <div><b>{stats.films.toLocaleString('en')}</b><span>{stats.films === 1 ? 'film' : 'films'}</span></div>
+              {stats.people ? <div><b>{stats.people.toLocaleString('en')}</b><span>{stats.people === 1 ? 'contributor' : 'contributors'}</span></div> : null}
             </div>
           ) : null}
         </div>

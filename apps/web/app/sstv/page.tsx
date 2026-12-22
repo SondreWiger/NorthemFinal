@@ -5,11 +5,10 @@ import { CrewList, EditList, RiderGrid, SubscribeSlab, VideoGrid } from '@/sstv-
 
 export const revalidate = 600;
 
-const METHOD = [
-  ['Scout first.', 'Every line is walked or ridden before it is filmed, and the landing, run-out and plan B are agreed on the spot.'],
-  ['The rider calls it.', 'A feature is hit when the rider says it is ready. Nobody gets pushed for a shot.'],
-  ['Few cameras, good angles.', 'A follow cam, a fixed angle on the feature and sound when it matters.'],
-  ['Cut by the film crew.', 'The edit is done by the same people who make Northem Productions films.'],
+const NOW = [
+  ['New name, same riding.', 'The channel used to be Riders Unite. Its videos are here too, marked Old channel, while we move.'],
+  ['Mostly bikes so far.', 'Trysil and Drammen bike parks fill most of the list. We want more skis and snowboards in it.'],
+  ['Room for more people.', 'If you ride, ski, film or edit, write to us.'],
 ];
 
 export default async function SstvHome() {
@@ -29,7 +28,7 @@ export default async function SstvHome() {
           <p className="v-mono v-hero-tag"><span>01 MTB</span><span>02 Ski</span><span>03 Snowboard</span></p>
           <Kinetic className="v-h1" lines={[<>Spoke</>, <>Society</>, <span key="tv" className="v-tv">TV</span>]} />
           <div className="v-hero-foot k-fade">
-            <p className="v-lede">Mountain biking, skiing and snowboarding, filmed properly. A YouTube channel from Northem Productions.</p>
+            <p className="v-lede">Mountain biking, skiing and snowboarding. A YouTube channel from Northem Productions.</p>
             <p className="v-cta">
               {sub ? <a className="v-btn" href={sub}>Subscribe on YouTube</a> : <a className="v-btn" href="/videos">Watch</a>}
               <a className="v-more" href="/riders">The riders</a>
@@ -50,7 +49,7 @@ export default async function SstvHome() {
         <section className="v-wrap v-sec" aria-labelledby="riders-h">
           <div className="v-head-row">
             <h2 id="riders-h" className="v-h2" data-reveal>Riders</h2>
-            <a className="v-more" href="/riders">All {riders.length} riders</a>
+            <a className="v-more" href="/riders">{riders.length === 1 ? 'Meet the rider' : `All ${riders.length} riders`}</a>
           </div>
           <RiderGrid riders={riders.slice(0, 8)} />
         </section>
@@ -86,11 +85,11 @@ export default async function SstvHome() {
 
       <section className="v-wrap v-sec v-split" aria-labelledby="method-h">
         <div>
-          <h2 id="method-h" className="v-h2" data-reveal>How we<br />film</h2>
+          <h2 id="method-h" className="v-h2" data-reveal>Where<br />we are</h2>
           {crew.length ? <p className="v-lede" style={{ marginTop: 20 }}><a href="/crew">Meet the crew</a></p> : null}
         </div>
         <ol className="v-rules" data-stagger>
-          {METHOD.map(([t, d], i) => <li key={t}><span className="v-mono">1.{i + 1}</span><b>{t}</b><p>{d}</p></li>)}
+          {NOW.map(([t, d], i) => <li key={t}><span className="v-mono">1.{i + 1}</span><b>{t}</b><p>{d}</p></li>)}
         </ol>
       </section>
 
@@ -111,7 +110,7 @@ export default async function SstvHome() {
         </div>
         <ul className="v-doors" data-stagger>
           <li><a href="/ride"><span className="v-mono">Riders</span><b>Have a line we should film?</b><p>Send clips and tell us where it is.</p><i aria-hidden="true">→</i></a></li>
-          <li><a href="/ride"><span className="v-mono">Brands</span><b>Work with the channel.</b><p>Bikes, skis, boards and kit, used and filmed where they belong.</p><i aria-hidden="true">→</i></a></li>
+          <li><a href="/ride"><span className="v-mono">Brands</span><b>Work with the channel.</b><p>Bikes, skis, boards and kit, filmed in use.</p><i aria-hidden="true">→</i></a></li>
           <li><a href="/ride"><span className="v-mono">Crew</span><b>Film or edit with us.</b><p>Camera operators who ride or ski, and editors who cut action.</p><i aria-hidden="true">→</i></a></li>
         </ul>
       </section>

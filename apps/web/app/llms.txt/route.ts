@@ -11,10 +11,10 @@ import { TOOLS } from '@/tools';
 // name or company type here.
 
 const HOUSES = [
-  ['prod', 'Northem Productions', 'documentaries, short films and ads about real people; casting runs at casting.prod.northem.group'],
-  ['dev', 'Northem Development', 'websites, apps and the tools Northem shoots with'],
-  ['specprod', 'Specprod', 'hard shoots: storms, glaciers, ridges, extreme cold; planned, rigged and run safely'],
-  ['so', 'SoNorthem', 'social series planned like TV and cut for the feed'],
+  ['prod', 'Northem Productions', 'narrative short films, and one documentary so far; casting runs at casting.prod.northem.group'],
+  ['dev', 'Northem Development', 'websites, apps and the tools listed below'],
+  ['specprod', 'Specprod', 'a crew for difficult shoots (ropes, drones, bad weather); being set up, no finished shoots yet'],
+  ['so', 'SoNorthem', 'social series made for the phone; being set up, no series out yet'],
 ] as const;
 
 function northem(site: keyof typeof SITE_CONFIG) {
@@ -22,19 +22,19 @@ function northem(site: keyof typeof SITE_CONFIG) {
   const u = (p: string) => siteUrl(site, p);
   const tools = TOOLS.filter((t) => t.url).map((t) => `- [${t.name}](${t.url}): ${t.line}`).join('\n');
   const head = site === 'landing'
-    ? `# Northem\n\n> ${c.description}\n\nNorthem is a small creative group in Oslo, Norway, organised as four houses with one crew. People come to Northem to pitch a film, get software built, book a difficult shoot, start a social series, join a production, or use the free tools.`
-    : `# ${c.name}\n\n> ${c.description}\n\n${c.name} is part of Northem, a small creative group in Oslo, Norway (${siteUrl('landing', '/')}).`;
+    ? `# Northem\n\n> ${c.description}\n\nNorthem is a small creative group in Larvik, Norway, organised as four houses: Productions and Development are running, Specprod and SoNorthem are being set up. You can pitch a film, get software built, apply for a role, or use the free tools.`
+    : `# ${c.name}\n\n> ${c.description}\n\n${c.name} is part of Northem, a small creative group in Larvik, Norway (${siteUrl('landing', '/')}).`;
   return `${head}
 
 ## The houses
 
 ${HOUSES.map(([k, name, line]) => `- [${name}](${siteUrl(k, '/')}): ${line}`).join('\n')}
-- [Spoke Society TV](${siteUrl('sstv', '/')}): Northem Productions' mountain-bike, ski and snowboard channel
+- [Spoke Society TV](${siteUrl('sstv', '/')}): Northem Productions' YouTube channel for mountain biking, ski and snowboard; the videos so far are mostly mountain biking
 
 ## Tools Northem makes
 
 ${tools}
-- [Northem Pro](${siteUrl('landing', '/pro')}): one licence that unlocks the Pro tier of every Northem tool
+- [Northem Pro](${siteUrl('landing', '/pro')}): one licence for the Pro tier of ${TOOLS.filter((t) => t.pro).map((t) => t.name).join(', ')}
 
 ## Pages
 
@@ -50,7 +50,7 @@ const stillroom = () => `# Stillroom
 
 - Free to use with a Northem account; public film pages can be browsed without one.
 - Search by lens, light and framing, keep stills in collections, send a batch to Cinderra as a mood board, and add the films you know.
-- Made by Northem Development in Oslo, Norway (${siteUrl('landing', '/')}).
+- Made by Northem Development in Larvik, Norway (${siteUrl('landing', '/')}).
 
 ## Pages
 

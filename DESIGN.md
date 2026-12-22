@@ -7,9 +7,10 @@ The public sites should look like a small, real studio with a lot of nerve made 
 Loud and specific, never generic. The calm pass made the sites tidy but interchangeable; now each house sounds like itself and every page moves. What reads as "AI template" is sameness and vagueness, not energy, so:
 
 - **Big, confident type.** Hero headlines run 9 to 13vw and rise in line by line (`Kinetic`). Section heads (`.x-h2`) are large and tight. The footer ends on the house name set huge.
-- **Each house in its own voice.** Productions: Playfair italic, grain, a film strip, a camera-report shoot day. Development: blueprint paper, mono only where it is code, the product index. Specprod: hazard tape, condensed caps, call-sheet stop rules, real daylight at the places we shoot. SoNorthem: heavy Bricolage, pink highlights, phone frames, tilted colour blocks. The landing hero sets each house's word in that house's face and colour.
+- **Each house in its own voice.** Productions: Playfair italic, grain, a film strip. Development: blueprint paper, mono only where it is code, the product index. Specprod: hazard tape, condensed caps, real daylight from Longyearbyen to Larvik. SoNorthem: heavy Bricolage, pink highlights, phone frames, tilted colour blocks. The landing hero sets each house's word in that house's face and colour.
 - **Motion with a job.** Lines rise on load, sections slide in once (`Motion`, `[data-reveal]`, `[data-stagger]`), the doors on the landing page open on hover, strips scroll sideways. Everything stops for reduced motion and nothing is hidden without JS.
 - **Real data only.** Numbers and tickers come from the database or the casting app (`getCasting()`), or are computed (daylight). Never invented stats, fake testimonials or placeholder logos.
+- **True, always.** Only claim what Northem has done. Based in Larvik. Productions: narrative shorts and one documentary. Specprod and SoNorthem are being set up, so their pages say so and hide work, crew and series until there are any. No invented process, certifications, reply times or numbers.
 - **Copy:** short, concrete, a bit cheeky. Sentence case. No em-dashes. Cut anything that could be on any agency's site.
 - **Still banned:** gradient text, glows, pulsing dots, typing cursors, emoji, stock photos, generated "art" where a real image belongs (use the plain title plate).
 

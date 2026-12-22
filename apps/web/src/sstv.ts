@@ -74,9 +74,9 @@ export function subscribeUrl(): string | null {
 
 export type Sport = 'mtb' | 'ski' | 'board';
 export const SPORTS: { key: Sport; n: string; name: string; line: string; what: string[] }[] = [
-  { key: 'mtb', n: '01', name: 'MTB', line: 'Downhill, enduro and jump lines, filmed with a follow cam on the trail and fixed angles on the features.', what: ['Downhill', 'Enduro', 'Jumps', 'Street'] },
-  { key: 'ski', n: '02', name: 'Ski', line: 'Big mountain lines, park and backcountry days, from the skin track to the last turn.', what: ['Big mountain', 'Park', 'Backcountry', 'Touring'] },
-  { key: 'board', n: '03', name: 'Snowboard', line: 'Park, powder and street rails through the winter, shot close and edited tight.', what: ['Park', 'Powder', 'Street', 'Splitboard'] },
+  { key: 'mtb', n: '01', name: 'MTB', line: 'Trails, jump lines and bike parks. Most of what is on the channel so far.', what: ['Downhill', 'Enduro', 'Jumps', 'Street'] },
+  { key: 'ski', n: '02', name: 'Ski', line: 'Big mountain, park and touring. If you ski a line worth showing, tell us where.', what: ['Big mountain', 'Park', 'Backcountry', 'Touring'] },
+  { key: 'board', n: '03', name: 'Snowboard', line: 'Park, powder and street rails. Riders with clips and a home spot: write to us.', what: ['Park', 'Powder', 'Street', 'Splitboard'] },
 ];
 
 /** Which sport a person or project belongs to, read from free text ("MTB, downhill", genres). */

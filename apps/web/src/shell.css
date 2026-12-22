@@ -167,7 +167,7 @@
 .x-sec > .x-h2, .x-sec > div > .x-h2:only-child, .x-split .x-h2 { margin-bottom: clamp(24px, 4vw, 44px); }
 .x-split .x-h2 { margin-bottom: 0; }
 /* Sideways strips start in line with the page column and run off the right edge. */
-.so-reel, .p-strip ul { padding-left: max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter))) !important; padding-right: var(--gutter) !important; }
+.so-reel, .p-strip ul { scroll-padding-left: max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter))); padding-left: max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter))) !important; padding-right: var(--gutter) !important; }
 .join-casting { background: var(--surface); border-top: 4px solid var(--accent); padding-top: 28px; padding-bottom: 28px; margin-bottom: 24px; }
 .join-casting .x-h2 { font-size: clamp(30px, 4vw, 52px); }
 .join-h { font-family: var(--font-display); font-size: 28px; margin: 12px 0 16px; }
@@ -175,3 +175,6 @@
 .proj-casting b { font-family: var(--font-display); font-size: 20px; }
 .proj-casting i { font-style: normal; margin-left: auto; font-weight: 600; }
 .proj-casting:hover i { text-decoration: underline; }
+
+/* For screen readers only. */
+.nm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

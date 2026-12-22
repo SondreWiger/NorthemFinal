@@ -4,11 +4,11 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const pub = process.argv[2];
 const H = [
-  ['landing','northem','#ff5a1f','Films, software, difficult shoots and social series. From Oslo.','northem.group'],
-  ['prod','productions','#e0b25e','Films, documentaries and commercials about the parts of people nobody films.','prod.northem.group'],
-  ['dev','development','#5fc8e6','Websites, apps, tools and platforms. Many of them built for people who make films.','dev.northem.group'],
-  ['specprod','specprod','#ff6a2b','Specialist crews for shoots in storms, cold, heights and other places cameras are not built for.','specprod.northem.group'],
-  ['so','sonorthem','#ff4d8d','Series and channels made for social, planned like television and cut for the phone.','so.northem.group'],
+  ['landing','northem','#ff5a1f','Films and software from Larvik, Norway.','northem.group'],
+  ['prod','productions','#e0b25e','Short films from Larvik, Norway.','prod.northem.group'],
+  ['dev','development','#5fc8e6','Websites, apps, tools and platforms. Many of ours are built for people who make films.','dev.northem.group'],
+  ['specprod','specprod','#ff6a2b','Shots that need ropes, drones and people who know bad weather. Being set up now.','specprod.northem.group'],
+  ['so','sonorthem','#ff4d8d','Series made for the phone. Being set up now.','so.northem.group'],
 ];
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });

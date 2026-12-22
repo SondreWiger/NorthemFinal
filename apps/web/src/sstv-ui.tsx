@@ -46,7 +46,7 @@ export function RiderGrid({ riders, numbered = true }: { riders: RosterMember[];
               <Portrait person={m.person} />
               {numbered ? <span className="v-no v-rider-no">{pad(i + 1)}</span> : null}
               <strong>{m.person.name}</strong>
-              <small className="v-mono">{m.person.known_for ?? sportName(sport) ?? 'Rider'}</small>
+              <small className="v-mono">{sport ? m.person.known_for ?? sportName(sport) : 'Rider'}</small>
             </a>
           </li>
         );

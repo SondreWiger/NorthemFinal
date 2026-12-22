@@ -49,11 +49,6 @@ body:has(.site-prod) { background: #120f0c; }
 .p-rules li:nth-child(2) b { padding-left: clamp(0px, 8vw, 140px); }
 .p-rules li:nth-child(3) b { padding-left: clamp(0px, 16vw, 280px); color: var(--accent); }
 
-/* A shoot day, logged like a camera report. */
-.p-log { list-style: none; margin: 0; padding: 0; }
-.p-log li { display: grid; grid-template-columns: 90px 1fr; gap: 20px; padding: 18px 0; border-top: 1px solid var(--line); font-size: 18px; line-height: 1.45; }
-.p-log time { font-family: var(--font-mono); color: var(--accent); font-size: 15px; padding-top: 3px; }
-
 /* Casting: the loudest block on the site, amber, straight from the casting app. */
 .p-casting { background: var(--accent); color: #140f0a; padding: clamp(56px, 8vw, 112px) 0; margin-top: clamp(80px, 12vw, 168px); }
 .p-casting .x-h2 { color: #140f0a; font-style: italic; }

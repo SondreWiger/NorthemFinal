@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Ride with us', description: 'Riders,
 
 const WHO = [
   ['Riders', 'Send two or three clips and tell us where you ride. Local spots are as interesting as famous ones.'],
-  ['Brands', 'Bikes, skis, boards and kit. We film gear where it gets used, and say clearly when a video is made with a brand.'],
+  ['Brands', 'Bikes, skis, boards and kit. Tell us what it is and where it should be filmed.'],
   ['Crew', 'Camera operators who can keep up on a bike or skis, drone pilots and editors who cut action.'],
   ['Places', 'Bike parks, resorts and landowners with terrain worth filming.'],
 ];

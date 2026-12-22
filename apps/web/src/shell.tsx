@@ -56,7 +56,7 @@ export function SiteShell({ site, children, logo, fonts = '' }: { site: SiteKey;
             <a href={`${env.portalUrl}/login`}>Crew login</a>
           </nav>
         </div>
-        <p className="site-foot-legal">© {year} Northem, Oslo</p>
+        <p className="site-foot-legal">© {year} Northem, Larvik</p>
       </footer>
       <DemoBanner show={isDemo} />
       <Motion />

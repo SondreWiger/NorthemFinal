@@ -17,7 +17,7 @@ body:has(.site-so) { background: #fbf6f1; color: #1d1320; }
 .site-so .x-h2, .site-so .site-foot-word { font-weight: 800; letter-spacing: -.055em; }
 .so-w { color: #fff; background: var(--accent); padding: 0 .12em; border-radius: .14em; display: inline-block; }
 .so-hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: center; padding-top: clamp(40px, 7vw, 96px); padding-bottom: clamp(32px, 5vw, 64px); max-width: 1440px; }
-.so-h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(56px, 9.4vw, 156px); line-height: .88; letter-spacing: -.06em; }
+.so-h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(56px, 8vw, 136px); line-height: .88; letter-spacing: -.06em; }
 .so-h1 .k-line:nth-child(3) > span { transform-origin: left; }
 .so-lede { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; color: var(--muted); max-width: 42ch; margin: 28px 0 0; }
 .so-phones { position: relative; height: clamp(360px, 40vw, 560px); }
@@ -25,6 +25,11 @@ body:has(.site-so) { background: #fbf6f1; color: #1d1320; }
   transform: rotate(var(--r)); box-shadow: 10px 14px 0 rgba(214,31,92,.22); transition: transform .4s var(--ease); }
 .so-phone:hover { transform: rotate(0) translateY(-10px); z-index: 2; }
 .so-phone .nm-poster { height: 100%; aspect-ratio: auto; border-radius: 0; }
+/* No series yet: the phones carry the format names instead of made-up shows. */
+.so-phone-f { padding: 22px 16px; color: #fff; font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 38px); line-height: .95; letter-spacing: -.04em; background: var(--accent); }
+.so-phone-f b { font-weight: 800; }
+.so-phone-1 { background: #ffd23d; color: #1d1320; }
+.so-phone-2 { background: #fff; color: #1d1320; }
 @media (max-width: 860px) { .so-hero { grid-template-columns: 1fr; } .so-phones { height: 380px; } }
 
 .so-reel { list-style: none; margin: 0; padding: 0 var(--gutter); display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
