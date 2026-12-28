@@ -6,7 +6,7 @@ Four Vercel projects from this one repo, one Supabase project, Resend for mail.
 
 | Vercel project | Root directory | Domains |
 | --- | --- | --- |
-| northem-web | `apps/web` | northem.group, www.northem.group, prod.northem.group, dev.northem.group, specprod.northem.group, so.northem.group, sstv.northem.group, sd.northem.group (Stillroom, see SHOTS.md) |
+| northem-web | `apps/web` | northem.group, www.northem.group, prod.northem.group, dev.northem.group, specprod.northem.group, so.northem.group, sstv.northem.group, sd.northem.group (Stillroom, see SHOTS.md), fjord.northem.group (the Fjord browser's page) |
 | northem-portal | `apps/portal` | portal.northem.group |
 | northem-admin | `apps/admin` | admin.northem.group |
 | northem-me | `apps/me` | meg.northem.group (private: only `ME_OWNER_EMAIL`, default sondre@northem.no) |
@@ -79,6 +79,7 @@ Add these to all four projects (Vercel team → Settings → Environment Variabl
 | `SUITE_ORIGINS_<APP>` | portal only, optional: extra allowed origins for an app, comma-separated |
 | `CRON_SECRET` | portal only: any long random string. Vercel Cron sends it to the nightly suite sync and the battery-charging reminders |
 | `NEXT_PUBLIC_CASTING_URL` | web, optional: the casting app. Default `https://casting.prod.northem.group` |
+| `NEXT_PUBLIC_FJORD_URL` | web, optional: the Fjord browser's page. Default `https://fjord.northem.group` |
 | `NEXT_PUBLIC_SSTV_URL` | web, optional: Spoke Society TV. Default `https://sstv.northem.group` |
 | `SSTV_YOUTUBE_URL`, `SSTV_YOUTUBE_CHANNEL_ID` | web, optional: the SSTV YouTube channel (defaults are the current channel) |
 | `SSTV_YOUTUBE_OLD_URL`, `SSTV_YOUTUBE_OLD_CHANNEL_ID` | web, optional: the old channel mixed into the video list. `off` as the channel id hides it |

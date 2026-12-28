@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { SD_URL, isStillroomHost } from '@/shots/seo';
 import { publicFilms } from '@/shots/data';
+import { FJORD_URL, isFjordHost } from '@/fjord';
 import { siteForHost, sitePaths } from '@/host-site';
 import { siteUrl } from '@northem/core/env';
 import { getDivisions, listPeople, listProjects } from '@northem/core/queries';
@@ -15,6 +16,7 @@ const headers = { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Contr
 
 export async function GET(req: NextRequest) {
   const host = req.headers.get('host') ?? '';
+  if (isFjordHost(host)) return new Response(wrap([`<url><loc>${FJORD_URL}/</loc></url>`]), { headers });
   // The houses and SSTV: home, nav and brand pages of the site on this host.
   if (!isStillroomHost(host, req.cookies.get('nm_site')?.value)) {
     const site = siteForHost(host);
