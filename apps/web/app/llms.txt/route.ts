@@ -66,8 +66,8 @@ const fjord = () => `# Fjord
 > ${FJORD_LINE}
 
 - It is a beta on every system. The features below describe the Mac version, which is the most complete and needs macOS 26 or newer.
-- The Windows version has most of them, but not saved passwords, extensions or translation. It has barely been tried on real PCs.
-- The Linux version is a first one with tabs, the start page, the command bar, the ad blocker and notes. It has not been run on a real Linux PC.
+- The Windows version has most of them, but not page translation, highlights in PDFs, or pages, notes and video in the overlay. It has barely been tried on real PCs.
+- The Linux version has the tab board, highlights, themes, saved passwords and profiles, but not the overlay, extensions or page translation. It has not been run on a real Linux PC.
 - An overlay puts notes, chats, websites and the volume of each app on top of any app or game (Control-Command-M).
 - Tabs can be laid out on a board and tied together with strings.
 - Blocks ads and known trackers, and shows which companies tried to follow you.
