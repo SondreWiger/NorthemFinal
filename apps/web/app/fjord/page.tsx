@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { siteUrl } from '@northem/core/env';
 import { NorthemMark } from '@northem/ui/micro';
 import { Kinetic } from '@/bits';
-import { FJORD_DOWNLOAD, FJORD_LINE, FJORD_RELEASES, FJORD_URL, fjordVersion } from '@/fjord';
+import { FJORD_DEB, FJORD_LINE, FJORD_LINUX, FJORD_MAC, FJORD_RELEASES, FJORD_URL, FJORD_WINDOWS, fjordVersion } from '@/fjord';
 import { TOOLS } from '@/tools';
 import { Board } from './board';
 import { Draw } from './draw';
@@ -18,25 +18,45 @@ export const revalidate = 3600;
 const link = (slug: string, name: string) => { const url = TOOLS.find((t) => t.slug === slug)?.url; return url ? <a href={url}>{name}</a> : name; };
 const ALSO: [name: string, text: React.ReactNode][] = [
   ['Codes from your own mail', 'A site asks for a sign-in code, and Fjord finds it in Gmail or Zoho Mail and copies it. If the code came from someone else, it warns you. Off until you turn it on.'],
-  ['Translation that stays home', 'Pages turn into your language where they stand. Your Mac does it, so the text isn’t sent anywhere.'],
+  ['Translation that stays home', 'Pages turn into your language where they stand. The Mac version does it on your own computer, so the text isn’t sent anywhere.'],
   ['Who’s following you', 'Fjord stops ads and known trackers, then lists the companies that tried and what they were after.'],
   ['Tell me when it changes', 'Point at a price, a stock label or any part of a page. Fjord keeps looking and tells you.'],
   ['Take a site apart', 'See the fonts, colours and tools behind any website, or restyle it and have it stay that way.'],
   ['Friends with our other apps', <>Send pages, notes and tab groups to {link('graphite', 'Graphite')} or {link('cinderra', 'Cinderra')}. Off until you turn it on, and nothing goes before you press Send.</>],
 ];
 
-const NOT_YET = [
-  ['It’s Mac only', 'And it needs macOS 26 or newer. Apple silicon and Intel both work.'],
-  ['YouTube’s own ads still play', 'They come from the same place as the videos. Ads on most other sites are stopped.'],
-  ['No passkeys', 'Passwords work and can be saved in the Mac’s keychain.'],
-  ['Some extensions won’t run', 'You can add ones made for Chrome, Firefox or Safari. Fjord tells you first if something in one won’t work.'],
+// What each system has and lacks. Written by hand: check it against the apps
+// before a release, and keep it honest.
+interface System { id: string; name: string; stage: string; about: string; needs: string; lacks: string[]; files: [label: string, url: string][]; steps: React.ReactNode[]; after: string }
+const SYSTEMS: System[] = [
+  {
+    id: 'mac', name: 'Mac', stage: 'Furthest along', about: 'Everything on this page is in it.', needs: 'macOS 26 or newer, Apple silicon or Intel',
+    lacks: ['Passkeys', 'Some extensions; it tells you which', 'YouTube’s own ads still play'],
+    files: [['Download for Mac', FJORD_MAC]],
+    steps: ['Drag Fjord to Applications and open it.', 'macOS says it can’t verify Fjord, because Apple hasn’t checked it. Click Done, not Move to Trash.', 'In System Settings, open Privacy & Security, scroll down and click Open Anyway.'],
+    after: 'Updates itself.',
+  },
+  {
+    id: 'windows', name: 'Windows', stage: 'Most of it is there', about: 'Barely tried on real PCs yet, so you’d be one of the first.', needs: '64-bit Windows',
+    lacks: ['Saved passwords', 'Extensions', 'Translation'],
+    files: [['Download for Windows', FJORD_WINDOWS]],
+    steps: ['Open Fjord-Setup.exe.', 'Windows may warn you, because the installer isn’t signed yet. Click More info, then Run anyway.', 'If there’s no such button, Windows has blocked it. Leave your security on and wait for a signed version.'],
+    after: 'Updates itself.',
+  },
+  {
+    id: 'linux', name: 'Linux', stage: 'The very first version', about: 'Tabs, the start page, the command bar, the ad blocker and notes. It hasn’t been run on a real Linux PC yet.', needs: 'a 64-bit Intel or AMD processor. The .deb is for Ubuntu 24.04, Debian 13 or newer',
+    lacks: ['Overlay, tab board and highlighter', 'Settings and themes', 'Netflix probably won’t play'],
+    files: [['Download .deb', FJORD_DEB], ['Download .tar.gz', FJORD_LINUX]],
+    steps: ['On Ubuntu or Debian, open the .deb and install it.', 'On Fedora, Arch and others, unpack the .tar.gz and run ./install.sh in a terminal. It says so if something is missing.'],
+    after: 'Doesn’t update itself yet. Come back here for new versions.',
+  },
 ];
 
 export default async function FjordPage() {
   const version = await fjordVersion();
   const ld = {
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Fjord', url: FJORD_URL, description: FJORD_LINE,
-    applicationCategory: 'BrowserApplication', operatingSystem: 'macOS 26 or newer', downloadUrl: FJORD_DOWNLOAD,
+    applicationCategory: 'BrowserApplication', operatingSystem: 'macOS 26 or newer, Windows, Linux', downloadUrl: `${FJORD_URL}/#install`,
     ...(version ? { softwareVersion: version } : {}), author: { '@type': 'Organization', name: 'Northem Development', url: siteUrl('dev', '/') },
   };
   return (
@@ -47,14 +67,15 @@ export default async function FjordPage() {
         <Image src="/fjord/evening.webp" alt="" fill priority sizes="100vw" className="fj-hero-pic" />
         <header className="fj-head">
           <a href={siteUrl('dev', '/')} className="fj-by"><NorthemMark className="fj-mark" /><span>Northem Development</span></a>
-          <nav aria-label="Main"><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#install">Install</a></nav>
+          <nav aria-label="Main"><a href="#try">Try it</a><a href="#themes">Themes</a><a href="#install">Download</a></nav>
         </header>
         <div className="fj-hero-foot">
-          <Kinetic className="fj-h1" lines={['Fjord']} />
+          <div className="fj-name"><Kinetic className="fj-h1" lines={['Fjord']} /><a className="fj-tag" href="#install">Beta</a></div>
           <div className="fj-hero-side k-fade">
-            <p>A browser for the Mac, with a start page you can draw on. So is this one.</p>
-            <a className="x-btn" href={FJORD_DOWNLOAD}>Download for Mac</a>
-            <small>{version ? `Version ${version}. ` : ''}Needs macOS 26.</small>
+            <p>A browser with a start page you can draw on, like this one. It’s in beta, so expect rough edges.</p>
+            <b>Download the beta</b>
+            <div className="fj-pick">{SYSTEMS.map((o) => <a key={o.id} className="x-btn" href={o.files.length > 1 ? `#${o.id}` : o.files[0]![1]}>{o.name}</a>)}</div>
+            <small><a href="#install">What works on which system</a></small>
           </div>
         </div>
         <Draw />
@@ -100,24 +121,29 @@ export default async function FjordPage() {
         <dl className="fj-also">{ALSO.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
       </section>
 
-      <section className="nm-wrap x-sec x-split" aria-labelledby="not">
-        <h2 id="not" className="x-h2" data-reveal>What it can’t do yet</h2>
-        <dl className="fj-not">{NOT_YET.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
-      </section>
-
-      <section id="install" className="nm-wrap x-sec" aria-labelledby="install-h">
-        <div className="x-head">
-          <h2 id="install-h" className="x-h2" data-reveal>Getting it open</h2>
-          <a className="x-more" href={FJORD_RELEASES}>What’s new in each version</a>
+      <section id="install" className="fj-beta" aria-labelledby="install-h">
+        <div className="nm-wrap">
+          <h2 id="install-h" data-reveal>It’s a beta</h2>
+          <p className="fj-beta-say">Things will break, look odd or go missing, on every system. Don’t make it your only browser yet, and <a href={siteUrl('dev', '/contact')}>tell us</a> what went wrong.</p>
+          <div className="fj-systems">
+            {SYSTEMS.map((o) => (
+              <article key={o.id} id={o.id}>
+                <h3>{o.name}</h3>
+                <p className="fj-stage-name">{o.stage}</p>
+                <p className="fj-about">{o.about}</p>
+                <div className="fj-get">{o.files.map(([label, url]) => <a key={url} className="x-btn" href={url}>{label}</a>)}</div>
+                <p className="fj-needs">{o.id === 'mac' && version ? `Version ${version}. ` : ''}Needs {o.needs}.</p>
+                <h4>Not there yet</h4>
+                <ul>{o.lacks.map((l) => <li key={l}>{l}</li>)}</ul>
+                <h4>Getting it open</h4>
+                <ol>{o.steps.map((l, i) => <li key={i}>{l}</li>)}</ol>
+                <p className="fj-needs">{o.after}</p>
+              </article>
+            ))}
+          </div>
+          <p className="fj-fine"><a href={FJORD_RELEASES}>What’s new in each version</a></p>
+          <p className="fj-fine">The game, the board and the text on this page are small copies of the Mac version. Nothing you do in them is saved or sent.</p>
         </div>
-        <ol className="fj-steps">
-          <li><strong>Drag Fjord to Applications</strong><p>Then open it from there.</p></li>
-          <li><strong>macOS says it can’t verify Fjord. Click Done.</strong><p>It says so because Apple hasn’t checked the app. Don’t click Move to Trash.</p></li>
-          <li><strong>Open System Settings, then Privacy &amp; Security</strong><p>Scroll down, click Open Anyway next to Fjord, and confirm.</p></li>
-        </ol>
-        <p className="fj-plain">You only do this once. After that Fjord updates itself when you quit it, and you can turn that off in Settings.</p>
-        <p className="x-cta"><a className="x-btn" href={FJORD_DOWNLOAD}>Download for Mac</a></p>
-        <p className="fj-plain fj-fine">The game, the board and the text on this page are small copies, made for trying things out. Nothing you do in them is saved or sent.</p>
       </section>
     </>
   );

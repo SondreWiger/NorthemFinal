@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { siteUrl } from '@northem/core/env';
 import { SD_URL, isStillroomHost } from '@/shots/seo';
-import { FJORD_DOWNLOAD, FJORD_LINE, FJORD_RELEASES, FJORD_URL, isFjordHost } from '@/fjord';
+import { FJORD_DEB, FJORD_LINE, FJORD_LINUX, FJORD_MAC, FJORD_RELEASES, FJORD_URL, FJORD_WINDOWS, isFjordHost } from '@/fjord';
 import { siteForHost } from '@/host-site';
 import { SITE_CONFIG } from '@/sites';
 import { TOOLS } from '@/tools';
@@ -65,19 +65,24 @@ const fjord = () => `# Fjord
 
 > ${FJORD_LINE}
 
-- Needs macOS 26 or newer, on Apple silicon or Intel. There is no version for other systems to download.
+- It is a beta on every system. The features below describe the Mac version, which is the most complete and needs macOS 26 or newer.
+- The Windows version has most of them, but not saved passwords, extensions or translation. It has barely been tried on real PCs.
+- The Linux version is a first one with tabs, the start page, the command bar, the ad blocker and notes. It has not been run on a real Linux PC.
 - An overlay puts notes, chats, websites and the volume of each app on top of any app or game (Control-Command-M).
 - Tabs can be laid out on a board and tied together with strings.
 - Blocks ads and known trackers, and shows which companies tried to follow you.
 - Has notes, highlights, citations, page translation on the Mac, split view and tools for people who make websites.
 - Can send pages, notes and tab groups to Graphite and Cinderra. Off until switched on in Settings.
-- Apple has not checked the app, so macOS warns the first time it is opened. The page explains how to open it.
+- The apps are not signed, so macOS and Windows may warn when they are first opened. The page explains what to do.
 - Made by Northem Development in Larvik, Norway (${siteUrl('dev', '/')}).
 
 ## Pages
 
 - [About Fjord](${FJORD_URL}/)
-- [Download](${FJORD_DOWNLOAD})
+- [Download for Mac](${FJORD_MAC})
+- [Download for Windows](${FJORD_WINDOWS})
+- [Download for Ubuntu and Debian](${FJORD_DEB})
+- [Download for other Linux](${FJORD_LINUX})
 - [All versions](${FJORD_RELEASES})
 `;
 

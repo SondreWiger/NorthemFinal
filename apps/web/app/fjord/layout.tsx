@@ -3,7 +3,7 @@ import { siteUrl } from '@northem/core/env';
 import { NorthemMark } from '@northem/ui/micro';
 import { Motion } from '@/motion';
 import { TOOLS } from '@/tools';
-import { FJORD_DOWNLOAD, FJORD_LINE, FJORD_RELEASES, FJORD_URL } from '@/fjord';
+import { FJORD_LINE, FJORD_RELEASES, FJORD_URL } from '@/fjord';
 import { jet } from '@/fonts/jet';
 import { sans } from '@/fonts/sans';
 import { space } from '@/fonts/space';
@@ -16,8 +16,8 @@ import './site.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(FJORD_URL),
-  title: { absolute: 'Fjord, a small browser for the Mac', template: '%s · Fjord' },
-  description: 'A web browser for the Mac with a start page you can draw on, tabs you can tie together, and notes that stay on top of your game. Try it on the page.',
+  title: { absolute: 'Fjord, a browser in beta for Mac, Windows and Linux', template: '%s · Fjord' },
+  description: 'A web browser in beta for Mac, Windows and Linux, with a start page you can draw on, tabs you can tie together, and notes that stay on top of your game. Try it on the page.',
   alternates: { canonical: '/' },
   openGraph: { siteName: 'Fjord', type: 'website', url: '/', images: [{ url: '/fjord/share.jpg', width: 1200, height: 630, alt: 'The word Fjord over a misty fjord, with a small sailing boat drawn on top' }] },
   twitter: { card: 'summary_large_image', images: ['/fjord/share.jpg'] },
@@ -36,7 +36,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <a className="fj-foot-by" href={siteUrl('dev', '/')}><NorthemMark className="fj-mark" /><span>Made by Northem Development in Larvik, Norway</span></a>
           <nav aria-label="Fjord">
             <b>Fjord</b>
-            <a href={FJORD_DOWNLOAD}>Download</a>
+            <a href="#install">Download the beta</a>
             <a href={FJORD_RELEASES}>All versions</a>
             <a href={siteUrl('dev', '/contact')}>Contact</a>
           </nav>
