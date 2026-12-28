@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { siteUrl } from '@northem/core/env';
 import { SD_URL, isStillroomHost } from '@/shots/seo';
+import { FJORD_URL, isFjordHost } from '@/fjord';
 import { siteForHost } from '@/host-site';
 
 // One deployment serves several hosts, so robots.txt depends on the host.
@@ -13,6 +14,6 @@ export function GET(req: NextRequest) {
        '', `Sitemap: ${SD_URL}/sitemap.xml`, ''].join('\n')
     // Everything on the house sites is public and meant to be found, by search
     // engines and by AI assistants (which only recommend what they have read).
-    : ['User-agent: *', 'Allow: /', '', `Sitemap: ${siteUrl(siteForHost(host), '/sitemap.xml')}`, ''].join('\n');
+    : ['User-agent: *', 'Allow: /', '', `Sitemap: ${isFjordHost(host) ? `${FJORD_URL}/sitemap.xml` : siteUrl(siteForHost(host), '/sitemap.xml')}`, ''].join('\n');
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }

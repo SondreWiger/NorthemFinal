@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { siteUrl } from '@northem/core/env';
 import { SD_URL, isStillroomHost } from '@/shots/seo';
+import { FJORD_DOWNLOAD, FJORD_LINE, FJORD_RELEASES, FJORD_URL, isFjordHost } from '@/fjord';
 import { siteForHost } from '@/host-site';
 import { SITE_CONFIG } from '@/sites';
 import { TOOLS } from '@/tools';
@@ -60,8 +61,25 @@ const stillroom = () => `# Stillroom
 - [Copyright and takedowns](${SD_URL}/copyright)
 `;
 
+const fjord = () => `# Fjord
+
+> ${FJORD_LINE} About 10 MB, built in Rust on the web engine that is already in macOS.
+
+- Needs macOS 26 or newer, on Apple silicon or Intel. There is no version for other systems to download.
+- Blocks ads and known trackers, and shows which companies tried to follow you.
+- Has notes, highlights, citations, page translation on the Mac, split view and tools for people who make websites.
+- Apple has not checked the app, so macOS warns the first time it is opened. The page explains how to open it.
+- Made by Northem Development in Larvik, Norway (${siteUrl('dev', '/')}).
+
+## Pages
+
+- [About Fjord](${FJORD_URL}/)
+- [Download](${FJORD_DOWNLOAD})
+- [All versions](${FJORD_RELEASES})
+`;
+
 export function GET(req: NextRequest) {
   const host = req.headers.get('host') ?? '';
-  const body = isStillroomHost(host, req.cookies.get('nm_site')?.value) ? stillroom() : northem(siteForHost(host));
+  const body = isStillroomHost(host, req.cookies.get('nm_site')?.value) ? stillroom() : isFjordHost(host) ? fjord() : northem(siteForHost(host));
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }
