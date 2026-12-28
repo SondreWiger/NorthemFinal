@@ -38,17 +38,17 @@ const SYSTEMS: System[] = [
   },
   {
     id: 'windows', name: 'Windows', stage: 'Most of it is there', about: 'Barely tried on real PCs yet, so you’d be one of the first.', needs: '64-bit Windows',
-    lacks: ['Saved passwords', 'Extensions', 'Translation'],
+    lacks: ['Pages, notes and video in the overlay', 'Page translation and asking about a page', 'Highlights in PDFs', 'Calendar on the start page', 'Your own modules', 'Extension buttons and older extensions', 'Bringing over passwords from Chrome'],
     files: [['Download for Windows', FJORD_WINDOWS]],
     steps: ['Open Fjord-Setup.exe.', 'Windows may warn you, because the installer isn’t signed yet. Click More info, then Run anyway.', 'If there’s no such button, Windows has blocked it. Leave your security on and wait for a signed version.'],
     after: 'Updates itself.',
   },
   {
-    id: 'linux', name: 'Linux', stage: 'The very first version', about: 'Tabs, the start page, the command bar, the ad blocker and notes. It hasn’t been run on a real Linux PC yet.', needs: 'a 64-bit Intel or AMD processor. The .deb is for Ubuntu 24.04, Debian 13 or newer',
-    lacks: ['Overlay, tab board and highlighter', 'Settings and themes', 'Netflix probably won’t play'],
+    id: 'linux', name: 'Linux', stage: 'The newest one', about: 'It has the tab board, highlighter, themes, passwords and profiles. It hasn’t been run on a real Linux PC yet.', needs: 'a 64-bit Intel or AMD processor. The .deb is for Ubuntu 24.04, Debian 13 or newer',
+    lacks: ['The overlay, sound mixer and mini player', 'Extensions', 'Page translation and asking about pages', 'Start page widgets', 'Letting Claude control it', 'Bringing things over from other browsers', 'Netflix probably won’t play'],
     files: [['Download .deb', FJORD_DEB], ['Download .tar.gz', FJORD_LINUX]],
     steps: ['On Ubuntu or Debian, open the .deb and install it.', 'On Fedora, Arch and others, unpack the .tar.gz and run ./install.sh in a terminal. It says so if something is missing.'],
-    after: 'Doesn’t update itself yet. Come back here for new versions.',
+    after: 'Updates itself. If you have 0.46, download it once more first.',
   },
 ];
 
