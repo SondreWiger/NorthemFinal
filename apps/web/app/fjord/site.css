@@ -58,6 +58,14 @@
 .fj-keys kbd { display: grid; place-items: center; width: 46px; height: 46px; font: 500 20px/1 -apple-system, var(--f-sans), system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 1px solid var(--fg); border-bottom-width: 4px; border-radius: var(--radius); transition: transform .12s, border-width .12s; }
 .fj-group li:hover kbd { transform: translateY(3px); border-bottom-width: 1px; margin-bottom: 3px; }
 
+.fj-ours { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--fg); }
+.fj-ours li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) auto; gap: 10px 40px; align-items: baseline; padding: clamp(22px, 3vw, 36px) 0; border-bottom: 1px solid var(--line); }
+.fj-ours h3 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 5vw, 68px); line-height: 1; letter-spacing: -.035em; margin: 0; }
+.fj-ours a { color: inherit; text-decoration: none; }
+.fj-ours a:hover { color: var(--accent); }
+.fj-ours p { color: var(--muted); font-size: 18px; line-height: 1.5; margin: 0; max-width: 46ch; }
+.fj-ours code { font-family: var(--font-mono); font-size: 16px; }
+
 .fj-shot { margin: clamp(32px, 5vw, 64px) 0 0; }
 .fj-shot img { display: block; width: 100%; height: auto; border-radius: 10px; }
 .fj-shot figcaption { font-size: 14px; color: var(--muted); margin-top: 12px; }
@@ -97,7 +105,7 @@
 
 @media (max-width: 1000px) { .fj-looks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 14px; } }
 @media (max-width: 860px) {
-  .fj-group { grid-template-columns: 1fr; }
+  .fj-group, .fj-ours li { grid-template-columns: 1fr; }
   .fj-foot-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 600px) {

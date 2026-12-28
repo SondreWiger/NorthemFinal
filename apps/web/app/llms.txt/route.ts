@@ -68,6 +68,7 @@ const fjord = () => `# Fjord
 - Needs macOS 26 or newer, on Apple silicon or Intel. There is no version for other systems to download.
 - Blocks ads and known trackers, and shows which companies tried to follow you.
 - Has notes, highlights, citations, page translation on the Mac, split view and tools for people who make websites.
+- Can send pages, notes and tab groups to Graphite and Cinderra. Off until switched on in Settings.
 - Apple has not checked the app, so macOS warns the first time it is opened. The page explains how to open it.
 - Made by Northem Development in Larvik, Norway (${siteUrl('dev', '/')}).
 

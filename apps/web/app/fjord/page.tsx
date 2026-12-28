@@ -3,6 +3,7 @@ import { siteUrl } from '@northem/core/env';
 import { NorthemMark } from '@northem/ui/micro';
 import { Kinetic } from '@/bits';
 import { FJORD_DOWNLOAD, FJORD_LINE, FJORD_RELEASES, FJORD_URL, fjordVersion } from '@/fjord';
+import { TOOLS } from '@/tools';
 import { Looks } from './looks';
 
 export const revalidate = 3600;
@@ -50,6 +51,12 @@ const SPEED = [
   ['Memory with six tabs', '398 MB', '752 MB'],
   ['From launch to a loaded page', '770 ms', '791 ms'],
 ];
+
+// Fjord's own connections to our other apps, off until switched on (0.44.0).
+const CONNECTED = [
+  ['graphite', '@graphite', 'Send a page with your highlights, a note, your sources or a whole tab group. Then find your Graphite pages from the bar.'],
+  ['cinderra', '@cinderra', 'Send pages, pictures, clips and drawings to a board. A tab board goes over with its strings.'],
+].flatMap(([slug, key, text]) => TOOLS.filter((t) => t.slug === slug && t.url).map((t) => ({ name: t.name, url: t.url!, key: key!, text: text! })));
 
 const NOT_YET = [
   ['It’s Mac only', 'And it needs macOS 26 or newer. Apple silicon and Intel both work.'],
@@ -132,6 +139,20 @@ export default async function FjordPage() {
         </figure>
       </section>
 
+      <section className="nm-wrap x-sec" aria-labelledby="ours">
+        <h2 id="ours" className="x-h2" data-reveal>It knows our other apps</h2>
+        <p className="x-lede fj-under">Use Graphite or Cinderra? Switch them on in Settings, under Features. They’re off until you do, nothing goes over until you press Send, and private tabs never send anything.</p>
+        <ul className="fj-ours">
+          {CONNECTED.map((a) => (
+            <li key={a.name}>
+              <h3><a href={a.url}>{a.name}</a></h3>
+              <p>{a.text}</p>
+              <code>{a.key}</code>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section id="themes" className="fj-band" aria-labelledby="themes-h">
         <div className="nm-wrap">
           <h2 id="themes-h" className="x-h2" data-reveal>Pick a colour.<br />This page will too.</h2>
@@ -147,7 +168,7 @@ export default async function FjordPage() {
         <div>
           <h2 id="privacy" className="x-h2" data-reveal>See who’s following you</h2>
           <p className="x-lede fj-gap">Fjord stops ads and known trackers, then shows you which companies tried, on which sites, and what they were after.</p>
-          <p className="fj-plain">There’s no account. The list stays on your Mac, and so do your history and notes. Addresses are checked for fraud and malware on the Mac too.</p>
+          <p className="fj-plain">There’s no account. The list stays on your Mac, and so do your history and your notes, unless you send one somewhere yourself. Addresses are checked for fraud and malware on the Mac too.</p>
         </div>
         <figure className="fj-shot" data-reveal>
           <Image src="/fjord/privacy.webp" alt="Fjord’s privacy page, with trackers blocked and let through for each day" width={1760} height={1210} sizes="(max-width: 860px) 100vw, 680px" />
