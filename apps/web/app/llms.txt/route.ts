@@ -63,9 +63,11 @@ const stillroom = () => `# Stillroom
 
 const fjord = () => `# Fjord
 
-> ${FJORD_LINE} About 10 MB, built in Rust on the web engine that is already in macOS.
+> ${FJORD_LINE}
 
 - Needs macOS 26 or newer, on Apple silicon or Intel. There is no version for other systems to download.
+- An overlay puts notes, chats, websites and the volume of each app on top of any app or game (Control-Command-M).
+- Tabs can be laid out on a board and tied together with strings.
 - Blocks ads and known trackers, and shows which companies tried to follow you.
 - Has notes, highlights, citations, page translation on the Mac, split view and tools for people who make websites.
 - Can send pages, notes and tab groups to Graphite and Cinderra. Off until switched on in Settings.

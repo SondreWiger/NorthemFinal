@@ -5,7 +5,7 @@ export const FJORD_URL = (process.env.NEXT_PUBLIC_FJORD_URL ?? 'https://fjord.no
 export const FJORD_RELEASES = 'https://github.com/SondreWiger/fjord/releases';
 // Always the newest release, so the button never needs an update here.
 export const FJORD_DOWNLOAD = `${FJORD_RELEASES}/latest/download/Fjord.dmg`;
-export const FJORD_LINE = 'A small, fast web browser for the Mac.';
+export const FJORD_LINE = 'A web browser for the Mac, with a start page you can draw on and notes that stay on top of your game.';
 
 /** Same hostname rule as proxy.ts, for files the proxy leaves alone (robots.txt, sitemap.xml, llms.txt). */
 export function isFjordHost(host: string | null): boolean {

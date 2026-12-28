@@ -17,9 +17,9 @@ import './site.css';
 export const metadata: Metadata = {
   metadataBase: new URL(FJORD_URL),
   title: { absolute: 'Fjord, a small browser for the Mac', template: '%s · Fjord' },
-  description: `${FJORD_LINE} About 10 MB, blocks ads and trackers, and has notes, highlights and tools for websites built in.`,
+  description: 'A web browser for the Mac with a start page you can draw on, tabs you can tie together, and notes that stay on top of your game. Try it on the page.',
   alternates: { canonical: '/' },
-  openGraph: { siteName: 'Fjord', type: 'website', url: '/', images: [{ url: '/fjord/share.jpg', width: 1200, height: 630, alt: 'Fjord, a small, fast web browser for the Mac' }] },
+  openGraph: { siteName: 'Fjord', type: 'website', url: '/', images: [{ url: '/fjord/share.jpg', width: 1200, height: 630, alt: 'The word Fjord over a misty fjord, with a small sailing boat drawn on top' }] },
   twitter: { card: 'summary_large_image', images: ['/fjord/share.jpg'] },
   icons: { icon: [{ url: '/fjord/icon-32.png', sizes: '32x32', type: 'image/png' }], apple: [{ url: '/fjord/icon-180.png', sizes: '180x180' }] },
 };
